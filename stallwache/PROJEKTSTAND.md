@@ -1,4 +1,4 @@
-# 🐔 Hühnerhotel – Projektstand (20.11.2026)
+# 🐔 Hühnerhotel – Projektstand (29.11.2026)
 
 Kurzüberblick für den Wiedereinstieg. Ausführliche Bedienung: `README.md`, LOGO-Umbau: `LOGO_Aenderungen.pdf`.
 
@@ -26,14 +26,16 @@ Die LOGO bleibt der Chef: Astro-Uhr fährt die Klappe auch ohne Pi. Die App gibt
 | App (`index.html`, `sw.js`) | ✅ live. Schlüssel (Reihenfolge): Klappe, Kamera, Ziegen, Umzug Stall, Eier, Pflege, Herde, Tränke, Netzwerk, Personal (Admin). Gesundheit entfernt (Daten bleiben in `hs_items`, tile `gesundheit`). Motel-Design (Neonschild, Schlüsselanhänger, Bungee + Figtree). Passwort-Login, Registrieren, Passwort vergessen (kein E-Mail-Link-Login), Einladungslink, Push. |
 | Supabase | ✅ eingerichtet und getestet |
 | Wetter (Open-Meteo) | ✅ läuft (alle 3 h, Warn-Push 17:13 UTC ≈ 18 Uhr) |
-| Raspberry Pi | ⏳ noch nicht installiert → `bash install.sh` (fragt LOGO-IP, Kamera, Gast-WLAN ab) |
+| Raspberry Pi | 🟡 SD-Karte (32 GB) fertig: Raspberry Pi OS Lite 64-bit, Hostname `huehnerhotel`, Benutzer `pi`, SSH an, Zeitzone Berlin. Hühnerhotel-Paket liegt auf der Karte unter `/boot/firmware/huehnerhotel/`. Nächster Schritt: Pi starten, `ssh pi@huehnerhotel.local`, dann `bash /boot/firmware/huehnerhotel/install.sh`. Pi-Passwort trägt der Nutzer selbst in der App unter Netzwerk → Pi 3B+ ein. |
 | LOGO-Programm | ⏳ Änderungen laut `LOGO_Aenderungen.pdf` noch umzusetzen |
 | Kamera | ⏳ verschoben. Hängt im FRITZ!Box-Gastnetz (192.168.179.11). Pi muss per WLAN ins Gastnetz, Haken „Gastgeräte dürfen untereinander kommunizieren“. App-Name/RTSP-Pfad noch unbekannt (Vorschlag `/11`). |
 | Ziegentür | ⏳ Hardware fehlt (FDX-B-Chips, Reader, WT32-ETH01, fail-secure-Schloss). Im Pi `[ziegen] aktiv = no`. |
 
 ## Netzwerk Haus → Stall (Schlüssel „Netzwerk“)
 FRITZ!Box → Switch (+ Raspberry Pi 3B+) → Zyxel PLA5215 (Powerline innen) ⚡ Zyxel PLA5215 (Balkon) → AdaLov CPE660 ┄ 400 m Richtfunk ┄ CPE660 → Linksys WRT54GL (Stall) → LOGO, Kamera (192.168.179.11).
-Offen: Steckt die CPE am Linksys im Internet-Port (eigenes Netz) oder in Port 1–4? Steckt der Switch an FRITZ!Box-LAN 4 als Gastzugang? Der Pi 3B+ hängt im Haus am Switch nach der FRITZ!Box; er muss LOGO und Kamera hinter dem Linksys erreichen (geht nur, wenn der Linksys als Access Point läuft oder Portweiterleitungen hat).
+- Geklärt: Die CPE steckt am Linksys in **Port 1–4** → Linksys arbeitet nur als Verteiler, Pi am Switch erreicht die Geräte am Stall direkt. DHCP am Linksys sollte aus sein.
+- Offen: Steckt der Switch an FRITZ!Box-LAN 4 als **Gastzugang**? Die Kamera hat 192.168.179.x (Gastnetz). Die LOGO hatte bisher **192.168.0.3** (anderer Bereich als Heim- und Gastnetz) → feste IP passend zum Netz der Strecke vergeben.
+- Offen: Der Nutzer möchte den Pi evtl. ins **normale WLAN** hängen statt ans Kabel. Klappt für die LOGO nur, wenn die Stall-Strecke im Heimnetz liegt; die Kamera im Gastnetz wäre dann nicht erreichbar (Pi hat nur ein WLAN-Modul). WLAN nachrüsten: `sudo nmcli dev wifi connect "NAME" --ask`.
 Zugangsdaten je Gerät in der App (Tabelle `hs_geraete`, Passwörter mit pgcrypto verschlüsselt, Schlüssel in `fhq_private.hs_keys`).
 
 ## LOGO-Belegung (Programm des Nutzers + Ergänzungen)
@@ -82,7 +84,7 @@ Zugangsdaten je Gerät in der App (Tabelle `hs_geraete`, Passwörter mit pgcrypt
 
 ## Offene Punkte / nächste Schritte
 1. LOGO-Programm nach `LOGO_Aenderungen.pdf` ändern (Berlin → Gitzensteig!, NI1/NI2, NI4, Modbus, feste IP)
-2. Pi: `bash install.sh`
+2. Pi starten, per SSH anmelden, `bash /boot/firmware/huehnerhotel/install.sh`; vorher klären, an welchem FRITZ!Box-Port der Switch hängt (Gast oder Heimnetz)
 3. Kamera: Pi ins Gast-WLAN, Kamera-App/RTSP-Pfad klären
 4. Ziegentür-Hardware beschaffen, Sketch aufspielen, `[ziegen] aktiv = yes`
 5. Ideen, noch nicht gebaut: Versorgungsplan/Urlaubsvertretung (3), Kosten & Eier-Bilanz (4), Ziegen-Gesundheit (5), Fuchs-Wache per Bewegungserkennung (6), Füllstand Wasser/Futter (8), Brutkalender (10)
