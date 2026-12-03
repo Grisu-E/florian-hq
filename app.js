@@ -2071,6 +2071,10 @@ async function route(){
   if(!S.profile || S.profile.id!==S.me){
     let {data}=await sb.from('profiles').select('*').eq('id',S.me).maybeSingle();
     if(!data){ await new Promise(r=>setTimeout(r,800)); ({data}=await sb.from('profiles').select('*').eq('id',S.me).maybeSingle()); }
+    if(!data){ // Konto aus einer anderen App (z. B. Alarmstufe Pink): Beitritt zu Florian HQ anfragen
+      const {error}=await sb.rpc('fhq_request_access');
+      if(error) console.warn('Beitritt',error); else ({data}=await sb.from('profiles').select('*').eq('id',S.me).maybeSingle());
+    }
     S.profile=data?norm(data):{id:S.me,role:'pending',name:''};
   }
   subscribe();
