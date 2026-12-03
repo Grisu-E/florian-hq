@@ -1339,9 +1339,9 @@ async function invApply(zero){
     n++;
   }
   if(zero) for(const st of D('clothing_stock')){
-    if(!(invKey(st.item,st.size) in v.counts) && +st.qty) await sb.from('clothing_stock').update({qty:0,updated_at:now}).eq('id',st.id);
+    if(!(invKey(st.item,st.size) in v.counts) && +st.qty){ const {error}=await sb.from('clothing_stock').update({qty:0,updated_at:now}).eq('id',st.id); if(error){ toast(errText(error)); await load('clothing_stock'); schedule(); return; } }
   }
-  localStorage.removeItem(INV_KEY); await load('clothing_stock');
+  localStorage.removeItem(INV_KEY); S.invZero=false; await load('clothing_stock');
   S.clothTab='stock'; toast(`Bestand übernommen: ${n} Artikel`); render();
 }
 const itemOpts=sel=>CLOTH_ITEMS.map(i=>`<option ${i===sel?'selected':''}>${esc(i)}</option>`).join('');
@@ -1377,9 +1377,9 @@ function renderInv(){
         <div class="actions stock-ctl"><button class="btn ghost small" data-act="inv-step" data-k="${esc(r.k)}" data-v="-1" aria-label="weniger">−</button><b>${r.n}</b><button class="btn ghost small" data-act="inv-step" data-k="${esc(r.k)}" data-v="1" aria-label="mehr">+</button></div></div>`;}).join('')
     : `<div class="empty" style="padding:16px 20px">Noch nichts gezählt. Scanne den ersten Artikel oder gib einen Code ein.</div>`;
   if(rows.length) html+=`<div class="inv-apply">
-      <label class="check"><input type="checkbox" id="inv-zero"> Nicht gezählte Lagerartikel auf 0 setzen</label>
+      <label class="check"><input type="checkbox" id="inv-zero" ${S.invZero?'checked':''}> Nicht gezählte Lagerartikel auf 0 setzen</label>
       <div class="actions"><button class="btn ${S.confirm==='inv-clear'?'danger':'ghost'}" data-act="inv-clear">${S.confirm==='inv-clear'?'Wirklich verwerfen?':'Zählung verwerfen'}</button>
-      <button class="btn primary" data-act="inv-apply">${S.confirm==='inv-apply'?'Ja, Lager jetzt überschreiben':'Als Lagerbestand übernehmen'}</button></div></div>`;
+      <button class="btn ${S.confirm==='inv-apply'?'danger':'primary'}" data-act="inv-apply">${S.confirm==='inv-apply'?'Ja, Lager jetzt überschreiben':'Als Lagerbestand übernehmen'}</button></div></div>`;
   html+=`<details class="inv-codes"><summary>Angelernte Codes (${codes.length})</summary>${codes.length?codes.map(c=>`<div class="row"><div class="info"><h3 style="font-size:15px">${esc(c.item)}${c.size?' · Gr. '+esc(c.size):''}</h3><span class="sub"><code>${esc(c.code)}</code></span></div><div class="actions">${delBtn('clothing_codes',c.id,'Vergessen')}</div></div>`).join(''):'<div class="empty" style="padding:12px 20px">Noch keine.</div>'}</details>`;
   return loadingOr(['clothing_codes','clothing_stock'],html);
 }
@@ -1483,6 +1483,7 @@ document.addEventListener('submit',async e=>{
     if(ok){ beep(); scanCount(); scanResume(`✓ Gemerkt: ${item}${size?' · Gr. '+size:''} – 1 gezählt`); } else btn.disabled=false;
   }
 });
+document.addEventListener('change',e=>{ if(e.target.id==='inv-zero') S.invZero=e.target.checked; });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && SC.stream) scanClose(); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden' && SC.stream) scanClose(); });
 window.addEventListener('hashchange',()=>{ if(SC.stream) scanStop(); });
@@ -1703,7 +1704,7 @@ document.addEventListener('click', async e=>{
   else if(act==='inv-scan'){ scanOpen(); }
   else if(act==='inv-step'){ invAdd(...b.dataset.k.split('|'),+b.dataset.v); }
   else if(act==='inv-cancel'){ S.invPending=null; S.skipRestore=true; render(); }
-  else if(act==='inv-apply'){ if(S.confirm==='inv-apply'){ S.confirm=null; await invApply(document.getElementById('inv-zero')?.checked); } else { S.confirm='inv-apply'; render(); } }
+  else if(act==='inv-apply'){ if(S.confirm==='inv-apply'){ S.confirm=null; await invApply(!!S.invZero); } else { S.confirm='inv-apply'; render(); } }
   else if(act==='inv-clear'){ if(S.confirm==='inv-clear'){ S.confirm=null; localStorage.removeItem(INV_KEY); toast('Zählung verworfen'); render(); } else { S.confirm='inv-clear'; render(); } }
   else if(act==='cloth-tab'){ S.clothTab=id; S.errs={}; S.skipRestore=true; render(); }
   else if(act==='gear-return'){ await upd('clothing_issued',id,{returned_on:today()},'Als zurückgegeben markiert'); }
