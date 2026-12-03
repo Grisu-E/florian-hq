@@ -126,7 +126,10 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 .seg-big span{border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
 .seg-big input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
 .seg-big input:focus-visible+span{box-shadow:0 0 0 3px var(--red-soft)}
-.grp{display:flex;align-items:baseline;gap:10px;margin:14px 2px 0;padding-bottom:4px;border-bottom:2px solid var(--red)}
+.grp{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:10px 4px 8px;border:0;border-bottom:2px solid var(--red);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.grp .car{flex:none;width:22px;font-size:16px;color:var(--red);transition:transform .15s}
+.grp.open .car{transform:rotate(90deg)}
+.grp .sub{margin-left:auto}
 .grp h3{margin:0;font-size:18px}
 .grp:first-child{margin-top:0}
 .rowend{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -147,7 +150,7 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "kleiderkammer";
-const VERSION = 12;
+const VERSION = 13;
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
 const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
@@ -159,7 +162,7 @@ const XFIX = FIX.filter(([k]) => k.startsWith("x:")).map(([k]) => k.slice(2));
 // Reihenfolge der Angaben ohne Beschriftung im Code: Info, Info 2, … Info 7
 const POS = ["x:Marke", "groesse", "name", "x:VZ", "herstellung", "x:Feuerwehr", "x:Lining VZ"];
 const PUSH_CATS = [["neu", "Neues Kleidungsstück erfasst"], ["defekt", "Kleidung als defekt gemeldet"]];
-const S = { auth: "loading", authTab: "login", items: [], members: [], q: "", f: {}, me: null, uid: null, recovery: false };
+const S = { exp: {}, auth: "loading", authTab: "login", items: [], members: [], q: "", f: {}, me: null, uid: null, recovery: false };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lvl = t => !S.me ? "none" : S.me.role === "admin" ? "edit" : (S.me.tiles?.[t] || "none");
@@ -358,10 +361,13 @@ function renderList() {
   const groups = {};
   list.forEach(it => { const k = it.name || ""; (groups[k] = groups[k] || []).push(it); });
   const artIdx = a => { const i = ARTEN.indexOf(a || ""); return i < 0 ? 99 : i; };
+  const fltOn = !!(S.q || Object.values(S.f).some(Boolean)); // bei Suche/Filter alles aufgeklappt
+  const isOpen = k => S.exp[k] ?? fltOn;
   const rows = Object.keys(groups).sort((a, b) => !a - !b || a.localeCompare(b, "de")).map(k => {
     const its = groups[k].sort((a, b) => artIdx(a.felder?.Art) - artIdx(b.felder?.Art));
     const ein = its.filter(i => i.status === "Im Einsatz").length;
-    return `<div class="grp"><h3>${esc(k || "Ohne Inhaber")}</h3><span class="sub">${its.length} ${its.length === 1 ? "Teil" : "Teile"}${ein ? ` · ${ein} im Einsatz` : ""}</span></div>${its.map(rowHtml).join("")}`;
+    const op = isOpen(k);
+    return `<button type="button" class="grp${op ? " open" : ""}" data-act="grp" data-k="${esc(k)}" aria-expanded="${op}"><span class="car">▶</span><h3>${esc(k || "Ohne Inhaber")}</h3><span class="sub">${its.length} ${its.length === 1 ? "Teil" : "Teile"}${ein ? ` · ${ein} im Einsatz` : ""}</span></button>${op ? its.map(rowHtml).join("") : ""}`;
   }).join("");
   return `<button class="back" data-go="">‹ Übersicht</button>
     <div class="panel"><div class="head"><div class="grow"><h2>Kleidung</h2><span class="sub">${list.length} von ${S.items.length} Stück</span></div>
@@ -603,6 +609,7 @@ document.addEventListener("click", async e => {
   if (act === "tab") { S.authTab = a.dataset.t; render(); }
   else if (act === "logout") { await sb.auth.signOut(); location.hash = ""; }
   else if (act === "recheck") { const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
+  else if (act === "grp") { const k = a.dataset.k, fltOn = !!(S.q || Object.values(S.f).some(Boolean)); S.exp[k] = !(S.exp[k] ?? fltOn); render(); }
   else if (act === "home") { scanStop(); if ($("#modal").innerHTML) closeModal(); location.hash = ""; render(); }
   else if (act === "scan") scanOpen();
   else if (act === "hardreload") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (_) {} location.replace(location.pathname + "?neu=" + Date.now()); }
