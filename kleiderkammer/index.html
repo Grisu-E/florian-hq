@@ -143,7 +143,7 @@ const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
 const stc = s => "st-" + String(s || "").replace(/\s+/g, "");
 // Feste Felder: Spalten in der Tabelle oder feste Schlüssel in "felder" (x:…)
-const ARTEN = ["Einsatzjacke", "Hose", "Schuhe", "Helm", "Handschuhe", "Bundhose"];
+const ARTEN = ["Einsatzjacke", "Hose", "Schuhe", "Helm", "Handschuhe", "Bundhose", "Feuerwehrhaltegurt"];
 const FIX = [["x:Art", "Art"], ["name", "Name/Inhaber"], ["x:Marke", "Marke"], ["groesse", "Größe"], ["x:VZ", "VZ"], ["x:Lining VZ", "Lining VZ"], ["herstellung", "Herstellerdatum"], ["x:Feuerwehr", "Feuerwehr"], ["sn", "SN"]];
 const XFIX = FIX.filter(([k]) => k.startsWith("x:")).map(([k]) => k.slice(2));
 // Reihenfolge der Angaben ohne Beschriftung im Code: Info, Info 2, … Info 7
