@@ -38,7 +38,7 @@ const FN_NAME = {kommandant:'Kommandant', gruppenfuehrer:'Gruppenführer', gerae
 const VIEWS = ['home','news','duty-aktive','duty-jugend','events','org','who','doc','members','me','quiz','clothing','todo','assign','defects','push','lead','expenses','inventur'];
 const catName = k => k==='eis'?'Crushed-Eis':((CATS.find(c=>c.k===k)||{}).n || k);
 
-const TABLES = ['profiles','items','reservations','docs','news','duties','events','shifts','signups','ice','org','duty_rsvp','defects','push_subs','qual_types','member_quals','duty_attendance','expenses','res_contacts','absences','clothing_sizes','clothing_requests','quiz_questions','quiz_results','cal_tokens','clothing_issued','clothing_stock','todo_lists','todos','role_assign','clothing_codes'];
+const TABLES = ['profiles','items','reservations','docs','news','duties','events','shifts','signups','ice','org','duty_rsvp','defects','push_subs','qual_types','member_quals','duty_attendance','expenses','res_contacts','absences','clothing_sizes','clothing_requests','quiz_questions','quiz_results','cal_tokens','clothing_issued','clothing_stock','todo_lists','todos','role_assign','clothing_codes','clothing_sizes_ext'];
 const S = {
   view:'home', openCat:null, data:{}, loaded:{},
   me:null, profile:null,
@@ -1293,7 +1293,14 @@ function clothAdmin(){
       ${st.length?st.map(s=>`<div class="row"><div class="info"><h3 style="font-size:16px">${esc(s.item)}${s.size?' · Gr. '+esc(s.size):''}</h3></div>
         <div class="actions stock-ctl"><button class="btn ghost small" data-act="stock-step" data-id="${esc(s.id)}" data-v="-1" aria-label="weniger">−</button><b class="${+s.qty?'':'zero'}">${+s.qty}</b><button class="btn ghost small" data-act="stock-step" data-id="${esc(s.id)}" data-v="1" aria-label="mehr">+</button>${delBtn('clothing_stock',s.id,'Entfernen')}</div></div>`).join(''):`<div class="empty" style="padding:16px 20px">Noch kein Lagerbestand erfasst.</div>`}`;
   } else {
-    html+=`<div class="qtable-wrap" style="padding:14px 20px"><table class="qtable"><thead><tr><th>Name</th>${CLOTH_SIZES.map(([,n])=>`<th>${esc(n.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${people().map(p=>{const s=((D('clothing_sizes').find(x=>x.userId===p.id)||{}).sizes)||{};return `<tr><th>${esc(p.name||'')}</th>${CLOTH_SIZES.map(([k])=>`<td>${esc(s[k]||'–')}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div>`;
+    const ext=D('clothing_sizes_ext'), ed=S.szExt?ext.find(x=>x.id===S.szExt):null, es=(ed&&ed.sizes)||{};
+    const rows=[...people().map(p=>({name:p.name||p.email||'',s:((D('clothing_sizes').find(x=>x.userId===p.id)||{}).sizes)||{}})),
+      ...ext.map(x=>({name:x.name,s:x.sizes||{},ext:x}))].sort((a,b)=>a.name.localeCompare(b.name,'de'));
+    html+=`<form class="inline sizes" data-form="sz-ext" style="margin:14px 20px">
+        <label for="sx-name" class="span-all">${ed?'Größen ändern für':'Person ohne App eintragen'}<input id="sx-name" maxlength="80" required placeholder="Vor- und Nachname" value="${esc(ed?ed.name:'')}"></label>
+        ${CLOTH_SIZES.map(([k,n])=>`<label for="sx-${k}">${n}<input id="sx-${k}" maxlength="12" value="${esc(es[k]||'')}"></label>`).join('')}
+        <div class="form-actions"><button class="btn primary" type="submit">${ed?'Änderung speichern':'Person hinzufügen'}</button>${ed?'<button class="btn ghost" type="button" data-act="sx-cancel">Abbrechen</button>':''}</div>${errP('szext')}</form>
+      <div class="qtable-wrap" style="padding:14px 20px"><table class="qtable"><thead><tr><th>Name</th>${CLOTH_SIZES.map(([,n])=>`<th>${esc(n.split(' ')[0])}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr><th>${esc(r.name)}${r.ext?' <span class="chip">ohne App</span>':''}</th>${CLOTH_SIZES.map(([k])=>`<td>${esc(r.s[k]||'–')}</td>`).join('')}<td>${r.ext?`<button class="btn ghost small" data-act="sx-edit" data-id="${esc(r.ext.id)}">Ändern</button>${delBtn('clothing_sizes_ext',r.ext.id,'Entfernen')}`:''}</td></tr>`).join('')}</tbody></table></div>`;
   }
   return html+'</div>';
 }
@@ -1387,7 +1394,7 @@ function renderInv(){
 }
 function renderInventur(){
   if(!canGear()) return `<div class="panel"><div class="empty">Die Bestandsaufnahme ist für Gerätewart, Kommandant und App-Master.</div></div>`;
-  return loadingOr(['clothing_codes','clothing_stock','clothing_requests','clothing_sizes','clothing_issued'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderverwaltung · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>` + clothAdmin());
+  return loadingOr(['clothing_codes','clothing_stock','clothing_requests','clothing_sizes','clothing_issued','clothing_sizes_ext'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderverwaltung · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>` + clothAdmin());
 }
 
 /* Kamera-Scanner: eigenes Vollbild-Fenster, damit das Neuzeichnen der Seite das Video nicht abbricht */
@@ -1615,7 +1622,7 @@ function go(view){
 }
 
 /* ---------- Klicks ---------- */
-const DEL_MSG={items:'Eintrag gelöscht',reservations:'Reservierung storniert',docs:'Liste gelöscht',news:'Beitrag gelöscht',duties:'Dienst gelöscht',events:'Veranstaltung gelöscht',shifts:'Arbeitsdienst gelöscht',ice:'Eis-Anmeldung storniert',org:'Funktion entfernt',defects:'Mangel gelöscht',member_quals:'Eintrag entfernt',expenses:'Ausgabe gelöscht',qual_types:'Aus dem Katalog entfernt',absences:'Abwesenheit entfernt',clothing_requests:'Anfrage gelöscht',quiz_questions:'Frage gelöscht',clothing_issued:'Eintrag gelöscht',clothing_stock:'Aus dem Lager entfernt',clothing_codes:'Code vergessen',todos:'Aufgabe gelöscht',todo_lists:'Liste gelöscht'};
+const DEL_MSG={items:'Eintrag gelöscht',reservations:'Reservierung storniert',docs:'Liste gelöscht',news:'Beitrag gelöscht',duties:'Dienst gelöscht',events:'Veranstaltung gelöscht',shifts:'Arbeitsdienst gelöscht',ice:'Eis-Anmeldung storniert',org:'Funktion entfernt',defects:'Mangel gelöscht',member_quals:'Eintrag entfernt',expenses:'Ausgabe gelöscht',qual_types:'Aus dem Katalog entfernt',absences:'Abwesenheit entfernt',clothing_requests:'Anfrage gelöscht',quiz_questions:'Frage gelöscht',clothing_issued:'Eintrag gelöscht',clothing_stock:'Aus dem Lager entfernt',clothing_codes:'Code vergessen',clothing_sizes_ext:'Person entfernt',todos:'Aufgabe gelöscht',todo_lists:'Liste gelöscht'};
 
 document.addEventListener('click', async e=>{
   const gt=e.target.closest('[data-goto]'); if(gt){ go(gt.dataset.goto); return; }
@@ -1712,6 +1719,8 @@ document.addEventListener('click', async e=>{
   else if(act==='inv-cancel'){ S.invPending=null; S.skipRestore=true; render(); }
   else if(act==='inv-apply'){ if(S.confirm==='inv-apply'){ S.confirm=null; await invApply(!!S.invZero); } else { S.confirm='inv-apply'; render(); } }
   else if(act==='inv-clear'){ if(S.confirm==='inv-clear'){ S.confirm=null; localStorage.removeItem(INV_KEY); toast('Zählung verworfen'); render(); } else { S.confirm='inv-clear'; render(); } }
+  else if(act==='sx-edit'){ S.szExt=id; S.errs.szext=null; S.skipRestore=true; render(); window.scrollTo({top:(document.getElementById('sx-name')||{}).offsetTop-90||0,behavior:'smooth'}); }
+  else if(act==='sx-cancel'){ S.szExt=null; S.errs.szext=null; S.skipRestore=true; render(); }
   else if(act==='cloth-tab'){ S.clothTab=id; S.errs={}; S.skipRestore=true; render(); }
   else if(act==='gear-return'){ await upd('clothing_issued',id,{returned_on:today()},'Als zurückgegeben markiert'); }
   else if(act==='stock-step'){ const st=D('clothing_stock').find(y=>y.id===id); if(st) await upd('clothing_stock',id,{qty:Math.max(0,(+st.qty||0)+(+b.dataset.v)),updated_at:new Date().toISOString()}); }
@@ -1882,6 +1891,15 @@ document.addEventListener('submit', async e=>{
   else if(kind==='sizes'){
     const sizes={}; CLOTH_SIZES.forEach(([k])=>{ const v=val('sz-'+k); if(v) sizes[k]=v; });
     await run('clothing_sizes', sb.from('clothing_sizes').upsert({user_id:S.me,sizes,updated_at:new Date().toISOString()}), 'Größen gespeichert');
+  }
+  else if(kind==='sz-ext'){
+    const name=val('sx-name'); if(!name) return fail('szext','Bitte einen Namen eintragen.');
+    const sizes={}; CLOTH_SIZES.forEach(([k])=>{ const v=val('sx-'+k); if(v) sizes[k]=v; });
+    const id=S.szExt, row={name,sizes,updated_at:new Date().toISOString()};
+    const {error}=id?await sb.from('clothing_sizes_ext').update(row).eq('id',id):await sb.from('clothing_sizes_ext').insert(row);
+    if(error) return fail('szext',errText(error));
+    S.szExt=null; S.errs.szext=null; S.skipRestore=true; await load('clothing_sizes_ext');
+    toast(id?'Größen geändert':name+' eingetragen'); render();
   }
   else if(kind==='cloth-req'){
     const item=val('cr-item'), size=val('cr-size'), qty=parseInt(val('cr-qty'),10)||1, note=val('cr-note');
