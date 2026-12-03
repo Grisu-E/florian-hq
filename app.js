@@ -37,7 +37,7 @@ const FN_NAME = {kommandant:'Kommandant', gruppenfuehrer:'Gruppenführer', gerae
 const VIEWS = ['home','news','duty-aktive','duty-jugend','events','org','who','doc','members','me','quiz','clothing','todo','assign','defects','push','lead','expenses'];
 const catName = k => k==='eis'?'Crushed-Eis':((CATS.find(c=>c.k===k)||{}).n || k);
 
-const TABLES = ['profiles','items','reservations','docs','news','duties','events','shifts','signups','ice','org','duty_rsvp','defects','push_subs','qual_types','member_quals','duty_attendance','expenses','res_contacts','absences','clothing_sizes','clothing_requests','quiz_questions','quiz_results','cal_tokens','clothing_issued','clothing_stock','todo_lists','todos','role_assign'];
+const TABLES = ['profiles','items','reservations','docs','news','duties','events','shifts','signups','ice','org','duty_rsvp','defects','push_subs','qual_types','member_quals','duty_attendance','expenses','res_contacts','absences','clothing_sizes','clothing_requests','quiz_questions','quiz_results','cal_tokens','clothing_issued','clothing_stock','todo_lists','todos','role_assign','clothing_codes'];
 const S = {
   view:'home', openCat:null, data:{}, loaded:{},
   me:null, profile:null,
@@ -1252,7 +1252,7 @@ function gearLine(g,admin){
     ${admin?`<div class="actions">${g.returned_on?'':`<button class="btn small" data-act="gear-return" data-id="${esc(g.id)}">Zurückgegeben</button>`}${delBtn('clothing_issued',g.id,'Löschen')}</div>`:''}</div>`;
 }
 function clothAdmin(){
-  const tabs=[['req','Anfragen'],['issued','Ausgegeben'],['stock','Lager'],['sizes','Größen']];
+  const tabs=[['req','Anfragen'],['issued','Ausgegeben'],['stock','Lager'],['inv','Bestandsaufnahme'],['sizes','Größen']];
   const tab=S.clothTab||'req';
   const openReq=D('clothing_requests').filter(x=>x.status==='offen'||x.status==='bestellt');
   let html=`<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Verwaltung</h2><p class="sub">Für Gerätewart, Kommandant und App-Master.</p></div></div>
@@ -1288,6 +1288,8 @@ function clothAdmin(){
         <div class="form-actions"><button class="btn primary" type="submit">Zum Lager hinzufügen</button></div>${errP('stock')}</form>
       ${st.length?st.map(s=>`<div class="row"><div class="info"><h3 style="font-size:16px">${esc(s.item)}${s.size?' · Gr. '+esc(s.size):''}</h3></div>
         <div class="actions stock-ctl"><button class="btn ghost small" data-act="stock-step" data-id="${esc(s.id)}" data-v="-1" aria-label="weniger">−</button><b class="${+s.qty?'':'zero'}">${+s.qty}</b><button class="btn ghost small" data-act="stock-step" data-id="${esc(s.id)}" data-v="1" aria-label="mehr">+</button>${delBtn('clothing_stock',s.id,'Entfernen')}</div></div>`).join(''):`<div class="empty" style="padding:16px 20px">Noch kein Lagerbestand erfasst.</div>`}`;
+  } else if(tab==='inv'){
+    html+=renderInv();
   } else {
     html+=`<div class="qtable-wrap" style="padding:14px 20px"><table class="qtable"><thead><tr><th>Name</th>${CLOTH_SIZES.map(([,n])=>`<th>${esc(n.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${people().map(p=>{const s=((D('clothing_sizes').find(x=>x.userId===p.id)||{}).sizes)||{};return `<tr><th>${esc(p.name||'')}</th>${CLOTH_SIZES.map(([k])=>`<td>${esc(s[k]||'–')}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div>`;
   }
@@ -1300,6 +1302,190 @@ async function clothIssueFromRequest(x){
   await sb.from('clothing_issued').insert(rows);
   await Promise.all([load('clothing_stock'),load('clothing_issued')]);
 }
+
+/* ---------- Kleiderkammer: Bestandsaufnahme (Scanner + Handeingabe) ----------
+   Die laufende Zählung liegt auf dem Gerät (übersteht Neuladen), die Zuordnung
+   Code → Artikel in Supabase (clothing_codes), damit jeder Code nur einmal angelernt wird. */
+const INV_KEY='fhq-inventur';
+const invGet=()=>{ try{ const v=JSON.parse(localStorage.getItem(INV_KEY)); if(v&&v.counts) return v; }catch(_){} return {counts:{},log:[]}; };
+const invKey=(item,size)=>item+'|'+(size||'');
+function invAdd(item,size,n=1,code=''){
+  const v=invGet(); const k=invKey(item,size);
+  v.counts[k]=Math.max(0,(v.counts[k]||0)+n); const now=v.counts[k];
+  if(!now) delete v.counts[k];
+  if(!v.started) v.started=new Date().toISOString();
+  localStorage.setItem(INV_KEY,JSON.stringify(v)); schedule(); return now;
+}
+const codeOf=c=>D('clothing_codes').find(x=>x.code===c);
+function invHandleCode(raw){
+  const code=String(raw||'').trim().slice(0,200);
+  const m=codeOf(code);
+  if(m) return {known:true,item:m.item,size:m.size||'',n:invAdd(m.item,m.size,1,code)};
+  return {known:false,code};
+}
+async function invAssign(code,item,size){
+  const {error}=await sb.from('clothing_codes').upsert({code,item,size},{onConflict:'code'});
+  if(error){ toast(errText(error)); return false; }
+  await load('clothing_codes'); invAdd(item,size,1,code); return true;
+}
+async function invApply(zero){
+  const v=invGet(); const now=new Date().toISOString(); let n=0;
+  await load('clothing_stock');
+  for(const [k,q] of Object.entries(v.counts)){
+    const [item,size]=k.split('|'); const st=stockOf(item,size);
+    const {error}= st ? await sb.from('clothing_stock').update({qty:q,updated_at:now}).eq('id',st.id)
+                      : await sb.from('clothing_stock').insert({item,size,qty:q});
+    if(error){ toast(errText(error)); await load('clothing_stock'); schedule(); return; }
+    n++;
+  }
+  if(zero) for(const st of D('clothing_stock')){
+    if(!(invKey(st.item,st.size) in v.counts) && +st.qty) await sb.from('clothing_stock').update({qty:0,updated_at:now}).eq('id',st.id);
+  }
+  localStorage.removeItem(INV_KEY); await load('clothing_stock');
+  S.clothTab='stock'; toast(`Bestand übernommen: ${n} Artikel`); render();
+}
+const itemOpts=sel=>CLOTH_ITEMS.map(i=>`<option ${i===sel?'selected':''}>${esc(i)}</option>`).join('');
+function renderInv(){
+  const v=invGet();
+  const rows=Object.entries(v.counts).map(([k,n])=>{const [item,size]=k.split('|'); return {k,item,size,n,st:stockOf(item,size)};})
+    .sort((a,b)=>a.item.localeCompare(b.item,'de')||String(a.size).localeCompare(String(b.size),'de',{numeric:true}));
+  const total=rows.reduce((a,r)=>a+r.n,0);
+  const codes=[...D('clothing_codes')].sort((a,b)=>a.item.localeCompare(b.item,'de')||String(a.size).localeCompare(String(b.size),'de',{numeric:true}));
+  let html=`<div class="inv-start">
+      <button class="btn primary inv-scan" data-act="inv-scan"><span aria-hidden="true">📷</span> Mit Kamera scannen</button>
+      <p class="sub">QR-Code, Data Matrix oder Strichcode. Jeder Scan zählt ein Stück. Unbekannte Codes ordnest du einmal einem Artikel zu, danach erkennt die App sie.</p></div>
+    <form class="inline" data-form="inv-code" style="margin:0 20px 12px">
+      <label for="inv-code" class="span-all">Code von Hand eingeben<input id="inv-code" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. 4012345678901"></label>
+      <div class="form-actions"><button class="btn primary" type="submit">Zählen</button></div>${errP('inv-code')}</form>`;
+  if(S.invPending){
+    const last=(rows[0]||{});
+    html+=`<form class="inline inv-assign" data-form="inv-assign" style="margin:0 20px 12px">
+      <p class="span-all"><b>Neuer Code:</b> <code>${esc(S.invPending)}</code><br>Zu welchem Artikel gehört er?</p>
+      <label for="ia-item">Was<select id="ia-item">${itemOpts(last.item)}</select></label>
+      <label for="ia-size">Größe<input id="ia-size" maxlength="20" placeholder="z. B. 52 oder L"></label>
+      <div class="form-actions"><button class="btn primary" type="submit">Merken &amp; zählen</button><button class="btn ghost" type="button" data-act="inv-cancel">Abbrechen</button></div></form>`;
+  }
+  html+=`<form class="inline" data-form="inv-manual" style="margin:0 20px 14px">
+      <label for="inv-item">Ohne Code: Was<select id="inv-item">${itemOpts()}</select></label>
+      <label for="inv-size">Größe<input id="inv-size" maxlength="20"></label>
+      <label for="inv-qty">Anzahl<input id="inv-qty" type="number" min="1" max="999" value="1"></label>
+      <div class="form-actions"><button class="btn" type="submit">Dazuzählen</button></div>${errP('inv-manual')}</form>
+    <div class="day-head"><span class="when">Gezählt: ${total} Stück · ${rows.length} Artikel${v.started?' · seit '+esc(fmtDate(v.started.slice(0,10))):''}</span></div>`;
+  html+= rows.length ? rows.map(r=>{const have=r.st?+r.st.qty:0; const diff=r.n-have;
+      return `<div class="row"><div class="info"><h3 style="font-size:16px">${esc(r.item)}${r.size?' · Gr. '+esc(r.size):''}</h3>
+        <span class="sub">Lager bisher: ${have}${diff?` · <span class="chip ${diff>0?'done':'busy'}">${diff>0?'+':''}${diff}</span>`:' · <span class="chip done">stimmt</span>'}</span></div>
+        <div class="actions stock-ctl"><button class="btn ghost small" data-act="inv-step" data-k="${esc(r.k)}" data-v="-1" aria-label="weniger">−</button><b>${r.n}</b><button class="btn ghost small" data-act="inv-step" data-k="${esc(r.k)}" data-v="1" aria-label="mehr">+</button></div></div>`;}).join('')
+    : `<div class="empty" style="padding:16px 20px">Noch nichts gezählt. Scanne den ersten Artikel oder gib einen Code ein.</div>`;
+  if(rows.length) html+=`<div class="inv-apply">
+      <label class="check"><input type="checkbox" id="inv-zero"> Nicht gezählte Lagerartikel auf 0 setzen</label>
+      <div class="actions"><button class="btn ${S.confirm==='inv-clear'?'danger':'ghost'}" data-act="inv-clear">${S.confirm==='inv-clear'?'Wirklich verwerfen?':'Zählung verwerfen'}</button>
+      <button class="btn primary" data-act="inv-apply">${S.confirm==='inv-apply'?'Ja, Lager jetzt überschreiben':'Als Lagerbestand übernehmen'}</button></div></div>`;
+  html+=`<details class="inv-codes"><summary>Angelernte Codes (${codes.length})</summary>${codes.length?codes.map(c=>`<div class="row"><div class="info"><h3 style="font-size:15px">${esc(c.item)}${c.size?' · Gr. '+esc(c.size):''}</h3><span class="sub"><code>${esc(c.code)}</code></span></div><div class="actions">${delBtn('clothing_codes',c.id,'Vergessen')}</div></div>`).join(''):'<div class="empty" style="padding:12px 20px">Noch keine.</div>'}</details>`;
+  return loadingOr(['clothing_codes','clothing_stock'],html);
+}
+
+/* Kamera-Scanner: eigenes Vollbild-Fenster, damit das Neuzeichnen der Seite das Video nicht abbricht */
+const SCAN_FORMATS=['qr_code','data_matrix','ean_13','ean_8','code_128','code_39','code_93','upc_a','upc_e','itf','codabar','pdf417','aztec'];
+const SC={stream:null,timer:0,busy:false,last:'',lastAt:0,paused:false,det:null,audio:null,pending:null};
+async function getDetector(){
+  if(SC.det) return SC.det;
+  if('BarcodeDetector' in window){ // Android/Chrome: eingebaut
+    try{ const sup=await window.BarcodeDetector.getSupportedFormats();
+      if(['qr_code','data_matrix','ean_13','code_128'].every(f=>sup.includes(f))) return SC.det=new window.BarcodeDetector({formats:SCAN_FORMATS.filter(f=>sup.includes(f))}); }catch(_){}
+  }
+  // iPhone/Safari & Rest: ZXing (WebAssembly) nachladen
+  const m=await import('https://cdn.jsdelivr.net/npm/barcode-detector@2.3.1/dist/es/pure.js');
+  return SC.det=new m.BarcodeDetector({formats:SCAN_FORMATS});
+}
+function scanMsg(t,cls=''){ const m=document.getElementById('scan-msg'); if(m){ m.textContent=t; m.className='scan-msg '+cls; } }
+function beep(ok=true){
+  try{ const a=SC.audio; if(!a) return; const o=a.createOscillator(), g=a.createGain();
+    o.frequency.value=ok?1400:520; g.gain.value=.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+(ok?.09:.22)); }catch(_){}
+}
+async function scanOpen(){
+  try{ SC.audio=SC.audio||new (window.AudioContext||window.webkitAudioContext)(); SC.audio.resume(); }catch(_){}
+  let ov=document.getElementById('scan-ov');
+  if(!ov){ ov=document.createElement('div'); ov.id='scan-ov'; ov.className='scan-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Scanner'); document.body.appendChild(ov); }
+  ov.innerHTML=`<div class="scan-box">
+    <div class="scan-head"><b>Bestandsaufnahme</b><span id="scan-count" class="sub"></span><button class="btn" type="button" data-scanact="close">Fertig</button></div>
+    <div class="scan-video"><video id="scan-video" playsinline muted autoplay></video><div class="scan-frame"></div></div>
+    <div id="scan-msg" class="scan-msg">Kamera wird gestartet …</div>
+    <div id="scan-assign"></div>
+    <form class="scan-manual" data-scan="manual"><input id="scan-code" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code von Hand eingeben" aria-label="Code von Hand eingeben"><button class="btn" type="submit">Zählen</button></form>
+  </div>`;
+  ov.hidden=false; document.documentElement.classList.add('scan-open'); scanCount();
+  SC.paused=false; SC.last=''; SC.pending=null;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('Dieser Browser gibt die Kamera nicht frei'),{name:'NoCam'});
+    SC.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const vd=document.getElementById('scan-video'); if(!vd){ scanStop(); return; }
+    vd.srcObject=SC.stream; await vd.play().catch(()=>{});
+    scanMsg('Scanner wird geladen …');
+    const det=await getDetector();
+    if(!SC.stream) return;
+    scanMsg('Code ins Bild halten …');
+    const tick=async()=>{
+      if(!SC.stream) return;
+      if(!SC.paused && !SC.busy && vd.readyState>=2){
+        SC.busy=true;
+        try{ const res=await det.detect(vd); if(res&&res.length) scanHit(res[0].rawValue); }catch(_){}
+        SC.busy=false;
+      }
+      SC.timer=setTimeout(tick,140);
+    };
+    tick();
+  }catch(err){
+    scanMsg(err.name==='NotAllowedError'?'Kamera-Zugriff wurde nicht erlaubt. Bitte in den Einstellungen erlauben – oder den Code unten eintippen.'
+      :'Kamera nicht verfügbar ('+(err.message||err.name)+'). Code unten eintippen.','err');
+    document.querySelector('.scan-video')?.classList.add('off');
+  }
+}
+function scanCount(){ const c=document.getElementById('scan-count'); if(c){ const t=Object.values(invGet().counts).reduce((a,b)=>a+b,0); c.textContent=t?t+' gezählt':''; } }
+function scanHit(code){
+  code=String(code||'').trim(); if(!code) return;
+  const now=Date.now(); if(code===SC.last && now-SC.lastAt<1800) return; // derselbe Code nicht doppelt hintereinander
+  SC.last=code; SC.lastAt=now;
+  const r=invHandleCode(code);
+  if(r.known){ beep(); navigator.vibrate?.(60); scanMsg(`✓ ${r.item}${r.size?' · Gr. '+r.size:''} – jetzt ${r.n} gezählt`,'ok'); scanCount(); }
+  else { beep(false); navigator.vibrate?.([40,60,40]); SC.paused=true; scanAssignForm(code); }
+}
+function scanAssignForm(code){
+  SC.pending=code; const box=document.getElementById('scan-assign'); if(!box) return;
+  scanMsg('Unbekannter Code – bitte einmal zuordnen','warn');
+  box.innerHTML=`<form class="scan-assign" data-scan="assign">
+    <p><b>Neuer Code:</b> <code>${esc(code)}</code></p>
+    <label for="sa-item">Was<select id="sa-item">${itemOpts()}</select></label>
+    <label for="sa-size">Größe<input id="sa-size" maxlength="20" placeholder="z. B. 52 oder L"></label>
+    <div class="form-actions"><button class="btn primary" type="submit">Merken &amp; zählen</button><button class="btn ghost" type="button" data-scanact="skip">Überspringen</button></div></form>`;
+}
+function scanResume(msg){ SC.pending=null; const b=document.getElementById('scan-assign'); if(b) b.innerHTML=''; SC.paused=false; SC.lastAt=Date.now(); if(msg) scanMsg(msg,'ok'); }
+function scanStop(){
+  clearTimeout(SC.timer); SC.timer=0;
+  if(SC.stream){ SC.stream.getTracks().forEach(t=>t.stop()); SC.stream=null; }
+  const ov=document.getElementById('scan-ov'); if(ov){ ov.hidden=true; ov.innerHTML=''; }
+  document.documentElement.classList.remove('scan-open');
+}
+function scanClose(){ scanStop(); S.skipRestore=true; render(); }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-scanact]'); if(!b) return;
+  if(b.dataset.scanact==='close') scanClose();
+  else if(b.dataset.scanact==='skip') scanResume('Übersprungen – weiter scannen');
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('form[data-scan]'); if(!f) return; e.preventDefault();
+  if(f.dataset.scan==='manual'){
+    const inp=document.getElementById('scan-code'); const code=(inp?.value||'').trim(); if(!code) return;
+    inp.value=''; SC.last=''; scanHit(code);
+  } else if(f.dataset.scan==='assign' && SC.pending){
+    const item=document.getElementById('sa-item').value, size=document.getElementById('sa-size').value.trim();
+    const btn=f.querySelector('button[type=submit]'); btn.disabled=true;
+    const ok=await invAssign(SC.pending,item,size);
+    if(ok){ beep(); scanCount(); scanResume(`✓ Gemerkt: ${item}${size?' · Gr. '+size:''} – 1 gezählt`); } else btn.disabled=false;
+  }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && SC.stream) scanClose(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden' && SC.stream) scanClose(); });
+window.addEventListener('hashchange',()=>{ if(SC.stream) scanStop(); });
 
 /* ---------- Aufgabenlisten (To-Do) ---------- */
 const todoWho=t=>t.assignee?nameOf(t.assignee):(t.assignee_txt||'');
@@ -1422,7 +1608,7 @@ function go(view){
 }
 
 /* ---------- Klicks ---------- */
-const DEL_MSG={items:'Eintrag gelöscht',reservations:'Reservierung storniert',docs:'Liste gelöscht',news:'Beitrag gelöscht',duties:'Dienst gelöscht',events:'Veranstaltung gelöscht',shifts:'Arbeitsdienst gelöscht',ice:'Eis-Anmeldung storniert',org:'Funktion entfernt',defects:'Mangel gelöscht',member_quals:'Eintrag entfernt',expenses:'Ausgabe gelöscht',qual_types:'Aus dem Katalog entfernt',absences:'Abwesenheit entfernt',clothing_requests:'Anfrage gelöscht',quiz_questions:'Frage gelöscht',clothing_issued:'Eintrag gelöscht',clothing_stock:'Aus dem Lager entfernt',todos:'Aufgabe gelöscht',todo_lists:'Liste gelöscht'};
+const DEL_MSG={items:'Eintrag gelöscht',reservations:'Reservierung storniert',docs:'Liste gelöscht',news:'Beitrag gelöscht',duties:'Dienst gelöscht',events:'Veranstaltung gelöscht',shifts:'Arbeitsdienst gelöscht',ice:'Eis-Anmeldung storniert',org:'Funktion entfernt',defects:'Mangel gelöscht',member_quals:'Eintrag entfernt',expenses:'Ausgabe gelöscht',qual_types:'Aus dem Katalog entfernt',absences:'Abwesenheit entfernt',clothing_requests:'Anfrage gelöscht',quiz_questions:'Frage gelöscht',clothing_issued:'Eintrag gelöscht',clothing_stock:'Aus dem Lager entfernt',clothing_codes:'Code vergessen',todos:'Aufgabe gelöscht',todo_lists:'Liste gelöscht'};
 
 document.addEventListener('click', async e=>{
   const gt=e.target.closest('[data-goto]'); if(gt){ go(gt.dataset.goto); return; }
@@ -1514,6 +1700,11 @@ document.addEventListener('click', async e=>{
   else if(act==='push-off'){ await disablePush(); }
   else if(act==='cal-create'){ await ensureCalToken(); render(); }
   else if(act==='cloth-st'){ const x=D('clothing_requests').find(y=>y.id===id); const ok=await upd('clothing_requests',id,{status:b.dataset.status,done_by:S.me},'Status: '+(CST[b.dataset.status]||{}).n); if(ok&&x&&b.dataset.status==='ausgegeben'){ await clothIssueFromRequest(x); toast('Ausgegeben – bei der Person eingetragen'); render(); } }
+  else if(act==='inv-scan'){ scanOpen(); }
+  else if(act==='inv-step'){ invAdd(...b.dataset.k.split('|'),+b.dataset.v); }
+  else if(act==='inv-cancel'){ S.invPending=null; S.skipRestore=true; render(); }
+  else if(act==='inv-apply'){ if(S.confirm==='inv-apply'){ S.confirm=null; await invApply(document.getElementById('inv-zero')?.checked); } else { S.confirm='inv-apply'; render(); } }
+  else if(act==='inv-clear'){ if(S.confirm==='inv-clear'){ S.confirm=null; localStorage.removeItem(INV_KEY); toast('Zählung verworfen'); render(); } else { S.confirm='inv-clear'; render(); } }
   else if(act==='cloth-tab'){ S.clothTab=id; S.errs={}; S.skipRestore=true; render(); }
   else if(act==='gear-return'){ await upd('clothing_issued',id,{returned_on:today()},'Als zurückgegeben markiert'); }
   else if(act==='stock-step'){ const st=D('clothing_stock').find(y=>y.id===id); if(st) await upd('clothing_stock',id,{qty:Math.max(0,(+st.qty||0)+(+b.dataset.v)),updated_at:new Date().toISOString()}); }
@@ -1698,6 +1889,23 @@ document.addEventListener('submit', async e=>{
     const ok=await ins('clothing_issued',row,item+' ausgegeben an '+nameOf(user_id));
     if(ok && document.getElementById('gr-stock')?.checked){ const st=stockOf(item,size); if(st&&+st.qty>0) await upd('clothing_stock',st.id,{qty:+st.qty-1,updated_at:new Date().toISOString()}); }
     if(ok){ S.errs.gear=null; ['gr-size','gr-inv','gr-note','gr-repl'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';}); }
+  }
+  else if(kind==='inv-code'){
+    const code=val('inv-code'); if(!code) return fail('inv-code','Bitte einen Code eingeben.');
+    S.errs['inv-code']=null; const r=invHandleCode(code);
+    if(r.known){ toast(`${r.item}${r.size?' · Gr. '+r.size:''}: ${r.n} gezählt`); S.invPending=null; }
+    else S.invPending=code;
+    S.skipRestore=true; render(); document.getElementById(r.known?'inv-code':'ia-size')?.focus();
+  }
+  else if(kind==='inv-assign'){
+    const code=S.invPending; if(!code) return;
+    const ok=await invAssign(code,val('ia-item'),val('ia-size'));
+    if(ok){ S.invPending=null; toast('Code gemerkt und gezählt'); S.skipRestore=true; render(); document.getElementById('inv-code')?.focus(); }
+  }
+  else if(kind==='inv-manual'){
+    const qty=parseInt(val('inv-qty'),10)||0; if(qty<1) return fail('inv-manual','Bitte eine Anzahl angeben.');
+    const item=val('inv-item'), size=val('inv-size'); S.errs['inv-manual']=null;
+    const n=invAdd(item,size,qty); toast(`${item}${size?' · Gr. '+size:''}: ${n} gezählt`);
   }
   else if(kind==='stock'){
     const item=val('st-item'), size=val('st-size'), qty=parseInt(val('st-qty'),10)||0;
