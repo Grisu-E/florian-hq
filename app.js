@@ -206,7 +206,20 @@ function renderTiles(){
     tile('me','Meine Seite', myOpenDuties?`${myOpenDuties} Dienste ohne Rückmeldung`:'Dienste, Fristen, Kalender',{attr:'data-goto="me"',alert:myOpenDuties>0}) +
     tile('quiz','Wissenstest & Leistungs\u00ADabzeichen', `${D('quiz_questions').length} Übungsfragen`,{attr:'data-goto="quiz"'}) +
     tile('clothing','Kleiderkammer', 'Größen & Bedarf melden',{attr:'data-goto="clothing"'});
+  fitTiles();
 }
+/* Lange Kachelnamen (z. B. „Kleiderverwaltung“) am Handy kleiner setzen, damit sie in der Kachel bleiben; trennen nur als letzter Ausweg */
+function fitTiles(){
+  document.querySelectorAll('.tile .name').forEach(n=>{
+    n.style.fontSize=''; n.classList.remove('hyph');
+    if(!n.clientWidth) return;
+    let fs=parseFloat(getComputedStyle(n).fontSize);
+    while(n.scrollWidth>n.clientWidth+1 && fs>13){ fs-=.5; n.style.fontSize=fs+'px'; }
+    if(n.scrollWidth>n.clientWidth+1) n.classList.add('hyph');
+  });
+}
+let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(fitTiles,120); });
+if(document.fonts) document.fonts.ready.then(fitTiles);
 function catTile(c,n){
   const items=D('items').filter(i=>i.cat===c.k).length;
   const busy=D('reservations').filter(r=>r.cat===c.k && r.to>n).length;
