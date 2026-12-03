@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#B5121B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kleiderkammer">
+<title>Kleiderkammer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --bg:#F4F3F1; --surface:#fff; --sunken:#ECEAE6; --ink:#17171A; --muted:#6B6A70; --line:#E3E0DB;
+  --red:#B5121B; --red-ink:#fff; --red-soft:#FBE4E5;
+  --ok:#14874F; --ok-soft:#DCF3E7; --warn:#A86400; --warn-soft:#FCEED6; --crit:#C42330; --crit-soft:#FCE1E3; --info:#2E5BFF; --info-soft:#E6ECFF; --grey-soft:#EAE8E4;
+  --shadow:0 1px 2px rgba(20,20,25,.04),0 8px 24px rgba(20,20,25,.06); --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+header.top{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 18px 14px;display:flex;align-items:center;gap:12px}
+header.top .logo{width:38px;height:38px;flex:none}
+header.top h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em;flex:1;cursor:pointer}
+header.top .who{font-size:13px;opacity:.85;text-align:right}
+header.top .who button{background:none;border:0;color:#fff;text-decoration:underline;padding:0;font-size:13px;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.tile{background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:18px;text-align:left;cursor:pointer;min-height:132px;display:flex;flex-direction:column;gap:8px}
+.tile:hover{transform:translateY(-1px)}
+.tile .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--red-soft);color:var(--red);font-size:22px}
+.tile b{font-size:17px}
+.tile span{color:var(--muted);font-size:13px}
+.tile.primary{background:var(--red);color:#fff}.tile.primary .ic{background:rgba(255,255,255,.18);color:#fff}.tile.primary span{color:rgba(255,255,255,.85)}
+.panel{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.panel+.panel{margin-top:14px}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.head .grow{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px;font-size:14px;border-radius:10px}
+.btn.danger{color:var(--crit);border-color:var(--crit-soft)}
+.btn:disabled{opacity:.5}
+.back{background:none;border:0;color:var(--muted);font-weight:700;padding:4px 0 10px;cursor:pointer}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px;margin-top:10px}
+.filters label{margin:0 0 3px}
+.filters select.on{border-color:var(--red);background:var(--red-soft);font-weight:700}
+.search{position:relative}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--red-soft);color:var(--red);border:0;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.row{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:13px 15px;display:flex;gap:12px;align-items:center;cursor:pointer;border:0;text-align:left;width:100%}
+.row .info{flex:1;min-width:0}
+.row h3{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:13px;margin-top:2px}
+.meta b{color:var(--ink);font-weight:600}
+.size{flex:none;min-width:48px;height:48px;border-radius:12px;background:var(--sunken);display:grid;place-items:center;font-weight:800;font-size:15px;padding:0 6px}
+.badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+.st-Lager{background:var(--ok-soft);color:var(--ok)}.st-Ausgegeben{background:var(--info-soft);color:var(--info)}.st-Reinigung{background:var(--warn-soft);color:var(--warn)}.st-Defekt{background:var(--crit-soft);color:var(--crit)}.st-Ausgesondert{background:var(--grey-soft);color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;background:var(--red);color:#fff;border:0;border-radius:999px;padding:15px 20px;font-weight:800;box-shadow:0 8px 24px rgba(181,18,27,.35);cursor:pointer;font-size:16px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,15,20,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--surface);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:22px}}
+.modal .actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.modal .actions .grow{flex:1}
+.note{background:var(--info-soft);color:#1d3db3;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:6px}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.err{background:var(--crit-soft);color:var(--crit)}
+.xrow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;margin-top:6px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:700;margin-top:12px}
+pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);padding:10px;border-radius:10px;font-size:12px;margin:6px 0 0}
+.scan-ov{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column;color:#fff}
+.scan-ov .bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+.scan-ov .bar b{flex:1;font-size:18px}
+.scan-ov .vid{flex:1;position:relative;overflow:hidden}
+.scan-ov video{width:100%;height:100%;object-fit:cover}
+.scan-ov .frame{position:absolute;left:50%;top:50%;width:min(70vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+.scan-ov .msg{padding:10px 16px;text-align:center;font-size:14px;min-height:40px}
+.scan-ov form{display:flex;gap:8px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+.scan-ov textarea{background:#1c1c1f;border-color:#333;color:#fff;min-height:46px;height:46px;resize:vertical}
+.scan-ov .btn{background:#fff;color:#000;border:0}
+.auth{max-width:400px;margin:30px auto}
+.tabs{display:flex;gap:6px;background:var(--sunken);border-radius:12px;padding:4px;margin-bottom:6px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.member{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding:14px 0}
+.member:first-of-type{border-top:0}
+.member .line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.member .line .grow{flex:1;min-width:160px}
+.member select{width:auto;padding:7px 10px}
+.switch{width:50px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.switch span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch[aria-checked=true]{background:var(--red)}.switch[aria-checked=true] span{left:23px}
+.prefline{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.prefline .grow{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#17171A;color:#fff;padding:11px 16px;border-radius:12px;z-index:50;font-weight:600;font-size:14px;max-width:90vw}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stat{background:var(--sunken);border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer;border:0}
+.stat b{font-size:15px}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#fff"/><path d="M32 14a5 5 0 0 1 5 5c0 2.2-1.4 3.4-3 4.3-1 .6-1.6 1.2-1.6 2.2v1.3l17.4 11.6c2 1.3 1.1 4.6-1.3 4.6H15.5c-2.4 0-3.3-3.3-1.3-4.6L31.6 26.8v-1.3c0-2.4 1.5-3.7 3-4.6 1-.6 1.4-1 1.4-1.9a4 4 0 0 0-8 0" fill="none" stroke="#B5121B" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="21" y="45" width="22" height="5" rx="2" fill="#F2B705"/></svg>
+  <h1 data-go="">Kleiderkammer</h1>
+  <div class="who" id="who"></div>
+</header>
+<main id="app"><div class="empty">Lädt …</div></main>
+<div id="modal"></div>
+
+<script>
+/* ---------- Grundlagen ---------- */
+const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
+const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
+const APP = "kleiderkammer";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
+const TILES = [["kleidung", "Kleidung"]];
+const STATUS = ["Lager", "Ausgegeben", "Reinigung", "Defekt", "Ausgesondert"];
+const FIX = [["name", "Name"], ["groesse", "Größe"], ["sn", "SN"], ["herstellung", "Herstellung"]];
+const PUSH_CATS = [["neu", "Neues Kleidungsstück erfasst"], ["defekt", "Kleidung als defekt gemeldet"]];
+const S = { auth: "loading", authTab: "login", items: [], members: [], q: "", f: {}, me: null, uid: null, recovery: false };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lvl = t => !S.me ? "none" : S.me.role === "admin" ? "edit" : (S.me.tiles?.[t] || "none");
+const canView = t => ["view", "edit"].includes(lvl(t));
+const canEdit = t => lvl(t) === "edit";
+const isAdmin = () => S.me?.role === "admin" && S.me?.status === "approved";
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+
+/* ---------- Langtext aus QR-/Barcode zerlegen ----------
+   Beispiel: "Name: Einsatzjacke HuPF; Größe: 52; SN: A12345; Herstellung: 03/2021; Hersteller: Texport"
+   Bekannte Beschriftungen landen in Name/Größe/SN/Herstellung, alle anderen als eigene Felder (→ eigene Filter). */
+const FIELD_RE = {
+  sn: /^(sn|s\/n|s\.n\.?|ser\.?\s*-?\s*nr\.?|serien\s*-?\s*(nr\.?|nummer)|seriennr\.?|seriennummer|serial(\s*(no\.?|number))?)$/i,
+  groesse: /^(gr(ö|oe|o)(ß|ss|s)e|gr\.?|size|konfektion(sgr(ö|oe)(ß|ss)e)?)$/i,
+  herstellung: /^(herstellung(sdatum|sjahr|smonat)?|herstelldatum|herst\.?\s*-?\s*datum|hergestellt(\s*am)?|produktion(sdatum)?|prod\.?\s*-?\s*datum|baujahr|mfg|manufactured|date of manufacture)$/i,
+  name: /^(name|bezeichnung|benennung|artikel(bezeichnung|name)?|produkt(name)?|modell|typ|art)$/i
+};
+const LBL = "[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9./_-]{0,24}";
+function splitPairs(raw) {
+  let pairs = [];
+  try { const o = JSON.parse(raw); if (o && typeof o === "object" && !Array.isArray(o)) pairs = Object.entries(o).map(([k, v]) => [k, String(v ?? "")]); } catch (_) {}
+  if (!pairs.length) { try { const u = new URL(raw); if ([...u.searchParams].length) pairs = [...u.searchParams]; } catch (_) {} }
+  if (pairs.length) return pairs;
+  const segs = raw.split(/\r?\n|;|\||\t/).map(s => s.trim()).filter(Boolean);
+  for (const seg of segs) {
+    const first = seg.match(/^([^:=]{1,30}?)\s*[:=]\s*/);
+    if (!first || !/[A-Za-zÄÖÜäöüß]/.test(first[1])) { pairs.push(["", seg]); continue; }
+    let label = first[1].trim(), rest = seg.slice(first[0].length);
+    // weitere "Label:" in derselben Zeile (z. B. "Name: Jacke Größe: 52 SN: 123")
+    const re = new RegExp("[\\s,]+(" + LBL + ")\\s*[:=]\\s*", "g"); let m, last = 0;
+    while ((m = re.exec(rest))) { pairs.push([label, rest.slice(last, m.index).trim()]); label = m[1]; last = m.index + m[0].length; }
+    pairs.push([label, rest.slice(last).trim()]);
+  }
+  return pairs.filter(([, v]) => v !== "");
+}
+function parseCode(raw) {
+  raw = String(raw || "").trim();
+  const out = { code: raw, name: "", groesse: "", sn: "", herstellung: "", felder: {} };
+  const pairs = splitPairs(raw);
+  let n = 0;
+  for (let [k, v] of pairs) {
+    k = k.replace(/[.\s]+$/, "").trim(); v = v.replace(/^[,\s]+|[,\s]+$/g, "");
+    const f = Object.keys(FIELD_RE).find(f => k && FIELD_RE[f].test(k));
+    if (f && !out[f]) out[f] = v;
+    else { let key = k || "Info"; while (out.felder[key] !== undefined) key = (k || "Info") + " " + (++n + 1); out.felder[key] = v; }
+  }
+  // Nur ein einzelner Wert ohne Beschriftung (z. B. reiner Strichcode) → als SN-Vorschlag
+  if (pairs.length === 1 && !pairs[0][0] && !/\s/.test(raw) && raw.length <= 80) { out.sn = raw; out.felder = {}; }
+  return out;
+}
+
+/* ---------- Anmeldung ---------- */
+async function boot() {
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === "PASSWORD_RECOVERY") { S.recovery = true; render(); return; }
+    if (ev === "SIGNED_OUT") { Object.assign(S, { auth: "out", me: null, uid: null, items: [] }); render(); }
+  });
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await afterLogin(session); else { S.auth = "out"; render(); }
+}
+async function afterLogin(session) {
+  S.uid = session.user.id;
+  let { data: m } = await sb.from("kk_members").select("*").eq("user_id", S.uid).maybeSingle();
+  if (!m) {
+    await sb.from("kk_members").insert({ user_id: S.uid, name: session.user.user_metadata?.name || "" });
+    ({ data: m } = await sb.from("kk_members").select("*").eq("user_id", S.uid).maybeSingle());
+  }
+  S.me = m; S.auth = m?.status === "approved" ? "in" : "pending";
+  if (S.auth === "in") await loadAll();
+  render();
+}
+async function loadAll() {
+  const jobs = [];
+  if (canView("kleidung")) jobs.push(sb.from("kk_items").select("*").order("name").order("groesse").then(({ data, error }) => { if (error) toast("Laden hat nicht geklappt."); S.items = data || []; }));
+  if (isAdmin()) jobs.push(sb.from("kk_members").select("*").order("created_at").then(({ data }) => { S.members = data || []; }));
+  await Promise.all(jobs);
+}
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && S.auth === "in" && !$("#modal").innerHTML && !$(".scan-ov")) { await loadAll(); render(); } });
+
+function renderAuth() {
+  if (S.recovery) return `<div class="auth panel"><h2>Neues Passwort</h2><form data-form="newpw"><label>Neues Passwort</label><input name="pw" type="password" minlength="8" required autocomplete="new-password"><div class="actions" style="margin-top:14px"><button class="btn primary">Speichern</button></div></form></div>`;
+  const t = S.authTab;
+  return `<div class="auth panel">
+    <h2>Willkommen</h2><p class="sub">Kleidung der Feuerwehr erfassen, scannen und wiederfinden.</p>
+    <div class="tabs"><button data-act="tab" data-t="login" class="${t === "login" ? "on" : ""}">Anmelden</button><button data-act="tab" data-t="signup" class="${t === "signup" ? "on" : ""}">Registrieren</button></div>
+    <form data-form="${t}">
+      ${t === "signup" ? `<label>Name</label><input name="name" required autocomplete="name">` : ""}
+      ${t !== "reset" ? "" : `<p class="sub">Wir schicken dir einen Link zum Zurücksetzen.</p>`}
+      <label>E-Mail</label><input name="email" type="email" required autocomplete="email">
+      ${t !== "reset" ? `<label>Passwort</label><input name="pw" type="password" ${t === "signup" ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"'} required>` : ""}
+      <div id="autherr"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:16px"><button class="btn primary">${t === "signup" ? "Konto anlegen" : t === "reset" ? "Link schicken" : "Anmelden"}</button>
+      ${t === "login" ? `<button type="button" class="back" style="padding:0" data-act="tab" data-t="reset">Passwort vergessen?</button>` : ""}</div>
+    </form></div>`;
+}
+async function authSubmit(form) {
+  const fd = new FormData(form), email = String(fd.get("email") || "").trim(), pw = String(fd.get("pw") || "");
+  const err = t => { $("#autherr").innerHTML = `<div class="note err" style="margin-top:10px">${esc(t)}</div>`; };
+  const btn = form.querySelector("button.primary"); btn.disabled = true;
+  try {
+    if (form.dataset.form === "signup") {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname, data: { app: APP, name: String(fd.get("name") || "").trim() } } });
+      if (error) return err(error.message.includes("registered") ? "Diese E-Mail ist schon registriert – bitte anmelden." : "Registrieren hat nicht geklappt: " + error.message);
+      if (data.session) return afterLogin(data.session);
+      return err("Fast geschafft: Bitte bestätige den Link in deiner E-Mail und melde dich dann an.");
+    }
+    if (form.dataset.form === "reset") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      return error ? err("Hat nicht geklappt: " + error.message) : err("Link ist unterwegs – schau in dein Postfach.");
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) return err("E-Mail oder Passwort stimmt nicht.");
+    await afterLogin(data.session);
+  } finally { if (document.body.contains(btn)) btn.disabled = false; }
+}
+
+/* ---------- Seiten ---------- */
+function route() { const h = location.hash.slice(1); return h.startsWith("item=") ? "kleidung" : (h || "home"); }
+function render() {
+  $("#who").innerHTML = S.me && S.auth !== "out" ? `${esc(S.me.name || S.me.email || "")}<br><button data-act="logout">Abmelden</button>` : "";
+  const app = $("#app");
+  document.querySelector(".fab")?.remove();
+  if (S.auth === "loading") { app.innerHTML = `<div class="empty">Lädt …</div>`; return; }
+  if (S.auth === "out" || S.recovery) { app.innerHTML = renderAuth(); return; }
+  if (S.auth === "pending") { app.innerHTML = `<div class="auth panel"><h2>Noch nicht freigegeben</h2><p class="sub">Dein Konto ist angelegt. Sobald die Verwaltung dich freigibt, siehst du hier die Kleiderkammer.</p><div style="margin-top:14px;display:flex;gap:8px"><button class="btn primary" data-act="recheck">Nochmal prüfen</button><button class="btn ghost" data-act="logout">Abmelden</button></div></div>`; return; }
+  const r = route();
+  app.innerHTML = r === "kleidung" && canView("kleidung") ? renderList() : r === "personen" && isAdmin() ? renderMembers() : r === "push" ? renderPush() : renderHome();
+  if (r === "kleidung" && canEdit("kleidung")) document.body.insertAdjacentHTML("beforeend", `<button class="fab" data-act="scan">📷 Scannen</button>`);
+  if (r === "push") refreshPush();
+  const m = location.hash.match(/^#item=(.+)$/);
+  if (m && !$("#modal").innerHTML) { const it = S.items.find(i => i.id === m[1]); if (it) openItem(it); }
+}
+function renderHome() {
+  const tiles = [];
+  if (canEdit("kleidung")) tiles.push(`<button class="tile primary" data-act="scan"><div class="ic">📷</div><b>Scannen</b><span>QR- oder Strichcode lesen</span></button>`);
+  if (canView("kleidung")) {
+    const n = S.items.length, def = S.items.filter(i => i.status === "Defekt").length;
+    tiles.push(`<button class="tile" data-go="kleidung"><div class="ic">🧥</div><b>Kleidung</b><span>${n} Stück${def ? ` · ${def} defekt` : ""}</span></button>`);
+  }
+  if (isAdmin()) { const p = S.members.filter(m => m.status !== "approved").length; tiles.push(`<button class="tile" data-go="personen"><div class="ic">👥</div><b>Personen & Freigaben</b><span>${p ? `${p} wartet auf Freigabe` : `${S.members.length} Personen`}</span></button>`); }
+  tiles.push(`<button class="tile" data-go="push"><div class="ic">🔔</div><b>Benachrichtigungen</b><span>Push aufs Handy</span></button>`);
+  return `<div class="tiles">${tiles.join("")}</div>${!canView("kleidung") ? `<p class="sub" style="margin-top:16px">Für die Kleidung hast du noch keine Freigabe.</p>` : ""}`;
+}
+
+/* Filter: feste Felder + jede Beschriftung aus dem Langtext als eigener Filter */
+function filterDefs() {
+  const extra = new Set(); S.items.forEach(i => Object.keys(i.felder || {}).forEach(k => extra.add(k)));
+  return [...FIX.filter(([k]) => k !== "sn"), ["status", "Status"], ["traeger", "Träger"], ...[...extra].sort((a, b) => a.localeCompare(b, "de")).map(k => ["x:" + k, k])];
+}
+const valOf = (it, key) => key.startsWith("x:") ? String((it.felder || {})[key.slice(2)] ?? "") : String(it[key] ?? "");
+const sizeSort = (a, b) => { const na = parseFloat(a), nb = parseFloat(b); const order = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "XXXL", "4XL", "5XL"]; const ia = order.indexOf(a.toUpperCase()), ib = order.indexOf(b.toUpperCase()); if (ia >= 0 && ib >= 0) return ia - ib; if (!isNaN(na) && !isNaN(nb)) return na - nb; return a.localeCompare(b, "de", { numeric: true }); };
+function filtered(except) {
+  const q = S.q.trim().toLowerCase();
+  return S.items.filter(it => {
+    for (const [k, v] of Object.entries(S.f)) if (v !== "" && k !== except && (v === "__leer" ? valOf(it, k) !== "" : valOf(it, k) !== v)) return false;
+    if (q) { const hay = [it.name, it.groesse, it.sn, it.herstellung, it.status, it.traeger, it.notiz, it.code, ...Object.entries(it.felder || {}).flat()].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
+    return true;
+  });
+}
+function renderList() {
+  const defs = filterDefs(), list = filtered();
+  const selects = defs.map(([k, l]) => {
+    const pool = filtered(k), counts = {};
+    pool.forEach(it => { const v = valOf(it, k); if (v) counts[v] = (counts[v] || 0) + 1; });
+    const cur = S.f[k] || "";
+    if (cur && cur !== "__leer" && !counts[cur]) counts[cur] = 0;
+    const vals = Object.keys(counts).sort(k === "groesse" ? sizeSort : (a, b) => a.localeCompare(b, "de", { numeric: true }));
+    const empty = pool.filter(it => !valOf(it, k)).length;
+    return `<div><label for="f-${esc(k)}">${esc(l)}</label><select id="f-${esc(k)}" data-filter="${esc(k)}" class="${cur ? "on" : ""}"><option value="">Alle</option>${vals.map(v => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(v)} (${counts[v]})</option>`).join("")}${empty ? `<option value="__leer" ${cur === "__leer" ? "selected" : ""}>– ohne Angabe – (${empty})</option>` : ""}</select></div>`;
+  }).join("");
+  const active = Object.entries(S.f).filter(([, v]) => v);
+  const byStatus = STATUS.map(s => [s, list.filter(i => i.status === s).length]).filter(([, n]) => n);
+  const rows = list.map(it => `<button class="row" data-open="${it.id}">
+      <div class="size">${esc(it.groesse || "–")}</div>
+      <div class="info"><h3>${esc(it.name || "Ohne Namen")}</h3>
+        <div class="meta">${it.sn ? `<span>SN <b class="mono">${esc(it.sn)}</b></span>` : ""}${it.herstellung ? `<span>Herst. <b>${esc(it.herstellung)}</b></span>` : ""}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
+      <span class="badge st-${esc(it.status)}">${esc(it.status)}</span></button>`).join("");
+  return `<button class="back" data-go="">‹ Übersicht</button>
+    <div class="panel"><div class="head"><div class="grow"><h2>Kleidung</h2><span class="sub">${list.length} von ${S.items.length} Stück</span></div>
+      ${S.items.length ? `<button class="btn small ghost" data-act="csv">CSV-Export</button>` : ""}${canEdit("kleidung") ? `<button class="btn small" data-act="new">+ Von Hand</button>` : ""}</div>
+      <div class="search"><input type="search" id="q" placeholder="Suchen: Name, SN, Träger, Text …" value="${esc(S.q)}" autocomplete="off"></div>
+      ${S.items.length ? `<div class="filters">${selects}</div>` : ""}
+      ${active.length || S.q ? `<div class="chips">${active.map(([k, v]) => `<button class="chip" data-unf="${esc(k)}">${esc((defs.find(d => d[0] === k) || [, k])[1])}: ${esc(v === "__leer" ? "ohne Angabe" : v)} ✕</button>`).join("")}<button class="chip" data-act="clearf" style="background:var(--sunken);color:var(--ink)">Alle Filter löschen</button></div>` : ""}
+      ${byStatus.length > 1 ? `<div class="stats">${byStatus.map(([s, n]) => `<button class="stat" data-setf="status" data-v="${s}"><b>${n}</b> ${s}</button>`).join("")}</div>` : ""}
+    </div>
+    <div class="list">${rows || `<div class="empty">${S.items.length ? "Nichts gefunden. Filter anpassen?" : "Noch keine Kleidung erfasst. Tippe unten auf <b>Scannen</b>."}</div>`}</div>`;
+}
+
+/* ---------- Kleidungsstück: anzeigen / bearbeiten ---------- */
+let DRAFT = null;
+function openItem(it, opts = {}) {
+  const isNew = !it?.id, ro = !canEdit("kleidung");
+  DRAFT = { id: it?.id || null, code: it?.code || "", felder: { ...(it?.felder || {}) }, dupOk: false };
+  const v = k => esc(it?.[k] ?? "");
+  const traeger = [...new Set(S.items.map(i => i.traeger).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const xrows = Object.entries(DRAFT.felder).map(([k, val]) => xrow(k, val, ro)).join("");
+  $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="Kleidungsstück">
+    <form data-form="item">
+      <h2>${isNew ? "Neues Kleidungsstück" : esc(it.name || "Kleidungsstück")}</h2>
+      ${opts.hint ? `<div class="note ${opts.hintCls || ""}" style="margin-top:8px">${opts.hint}</div>` : ""}
+      <fieldset ${ro ? "disabled" : ""} style="border:0;padding:0;margin:0">
+      <label>Name</label><input name="name" value="${v("name")}" maxlength="120" placeholder="z. B. Einsatzjacke HuPF Teil 1">
+      <div class="grid2"><div><label>Größe</label><input name="groesse" value="${v("groesse")}" maxlength="40"></div>
+        <div><label>SN</label><input name="sn" class="mono" value="${v("sn")}" maxlength="80"></div></div>
+      <div class="grid2"><div><label>Herstellung</label><input name="herstellung" value="${v("herstellung")}" maxlength="80" placeholder="z. B. 03/2021"></div>
+        <div><label>Status</label><select name="status">${STATUS.map(s => `<option ${s === (it?.status || "Lager") ? "selected" : ""}>${s}</option>`).join("")}</select></div></div>
+      <label>Träger / ausgegeben an</label><input name="traeger" value="${v("traeger")}" maxlength="80" list="dl-traeger" placeholder="leer = im Lager"><datalist id="dl-traeger">${traeger.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+      <label>Weitere Angaben aus dem Code</label>
+      <div id="xrows">${xrows || (ro ? `<span class="sub">keine</span>` : "")}</div>
+      ${ro ? "" : `<button type="button" class="btn small ghost" style="margin-top:8px" data-act="xadd">+ Angabe</button>`}
+      <label>Notiz</label><textarea name="notiz" maxlength="500" rows="2">${v("notiz")}</textarea>
+      </fieldset>
+      ${DRAFT.code ? `<details><summary>Gescannter Langtext</summary><pre class="raw">${esc(DRAFT.code)}</pre></details>` : ""}
+      ${!isNew ? `<p class="sub" style="font-size:12px;margin-top:10px">Zuletzt geändert ${new Date(it.updated_at).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}</p>` : ""}
+      <div id="itemerr"></div>
+      <div class="actions">${ro ? "" : `<button class="btn primary">${isNew ? "Speichern" : "Änderungen speichern"}</button>`}<button type="button" class="btn ghost" data-act="close">${ro ? "Schließen" : "Abbrechen"}</button><span class="grow"></span>${!isNew && !ro ? `<button type="button" class="btn danger" data-act="del">Löschen</button>` : ""}</div>
+    </form></div></div>`;
+  if (!isNew && location.hash !== "#item=" + it.id) history.replaceState(null, "", "#item=" + it.id);
+}
+const xrow = (k, v, ro) => `<div class="xrow"><input name="xk" value="${esc(k)}" placeholder="Bezeichnung" maxlength="40" ${ro ? "disabled" : ""}><input name="xv" value="${esc(v)}" placeholder="Wert" maxlength="200" ${ro ? "disabled" : ""}>${ro ? "<span></span>" : `<button type="button" class="btn small ghost" data-act="xdel" aria-label="Angabe entfernen">✕</button>`}</div>`;
+function closeModal() { $("#modal").innerHTML = ""; DRAFT = null; if (location.hash.startsWith("#item=")) history.replaceState(null, "", "#kleidung"); }
+async function saveItem(form) {
+  const fd = new FormData(form), g = k => String(fd.get(k) || "").trim();
+  const felder = {}; const ks = fd.getAll("xk"), vs = fd.getAll("xv");
+  ks.forEach((k, i) => { k = String(k).trim(); const v = String(vs[i] || "").trim(); if (k && v) felder[k] = v; });
+  const row = { name: g("name"), groesse: g("groesse"), sn: g("sn"), herstellung: g("herstellung"), status: g("status") || "Lager", traeger: g("traeger"), notiz: g("notiz"), felder, code: DRAFT.code || "" };
+  if (row.traeger && row.status === "Lager") row.status = "Ausgegeben";
+  const err = t => { $("#itemerr").innerHTML = `<div class="note err" style="margin-top:12px">${t}</div>`; };
+  if (!row.name && !row.sn) return err("Bitte mindestens Name oder SN eintragen.");
+  const dup = row.sn && S.items.find(i => i.sn === row.sn && i.id !== DRAFT.id);
+  if (dup && !DRAFT.dupOk) { DRAFT.dupOk = true; return err(`Die SN <b>${esc(row.sn)}</b> gibt es schon („${esc(dup.name)}“, Gr. ${esc(dup.groesse || "–")}). Nochmal auf Speichern tippen, um trotzdem zu speichern.`); }
+  const btn = form.querySelector("button.primary"); btn.disabled = true;
+  const q = DRAFT.id ? sb.from("kk_items").update(row).eq("id", DRAFT.id).select().single() : sb.from("kk_items").insert(row).select().single();
+  const { data, error } = await q;
+  btn.disabled = false;
+  if (error) return err("Speichern hat nicht geklappt. " + esc(error.message));
+  const i = S.items.findIndex(x => x.id === data.id); if (i >= 0) S.items[i] = data; else S.items.push(data);
+  S.items.sort((a, b) => (a.name || "").localeCompare(b.name || "", "de") || sizeSort(a.groesse || "", b.groesse || ""));
+  const wasNew = !DRAFT.id; closeModal();
+  toast(wasNew ? "Gespeichert ✓" : "Änderungen gespeichert");
+  if (route() !== "kleidung") location.hash = "kleidung"; else render();
+}
+async function delItem(btn) {
+  if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "Wirklich löschen?"; return; }
+  const { error } = await sb.from("kk_items").delete().eq("id", DRAFT.id);
+  if (error) return toast("Löschen hat nicht geklappt.");
+  S.items = S.items.filter(i => i.id !== DRAFT.id); closeModal(); toast("Gelöscht"); render();
+}
+function exportCsv() {
+  const list = filtered(), extra = [...new Set(list.flatMap(i => Object.keys(i.felder || {})))];
+  const head = ["Name", "Größe", "SN", "Herstellung", "Status", "Träger", ...extra, "Notiz"];
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const lines = [head.map(q).join(";"), ...list.map(i => [i.name, i.groesse, i.sn, i.herstellung, i.status, i.traeger, ...extra.map(k => (i.felder || {})[k]), i.notiz].map(q).join(";"))];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `kleiderkammer-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Scanner (QR, Data Matrix, Strichcodes) ---------- */
+const SCAN_FORMATS = ["qr_code", "data_matrix", "ean_13", "ean_8", "code_128", "code_39", "code_93", "upc_a", "upc_e", "itf", "codabar", "pdf417", "aztec"];
+const SC = { det: null, stream: null, timer: 0, busy: false };
+async function detector() {
+  if (SC.det) return SC.det;
+  if ("BarcodeDetector" in window) {
+    try { const sup = await window.BarcodeDetector.getSupportedFormats(); if (["qr_code", "data_matrix", "code_128"].every(f => sup.includes(f))) return SC.det = new window.BarcodeDetector({ formats: SCAN_FORMATS.filter(f => sup.includes(f)) }); } catch (_) {}
+  }
+  const m = await import("https://cdn.jsdelivr.net/npm/barcode-detector@2.3.1/dist/es/pure.js"); // iPhone/Safari
+  return SC.det = new m.BarcodeDetector({ formats: SCAN_FORMATS });
+}
+async function scanOpen() {
+  closeModal();
+  const ov = document.createElement("div"); ov.className = "scan-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Scanner");
+  ov.innerHTML = `<div class="bar"><b>Code scannen</b><button class="btn small" data-act="scanclose">Schließen</button></div>
+    <div class="vid"><video id="scan-video" playsinline muted autoplay></video><div class="frame"></div></div>
+    <div class="msg" id="scan-msg">Kamera wird gestartet …</div>
+    <form data-form="scanmanual"><textarea id="scan-text" placeholder="Oder Langtext hier einfügen" aria-label="Langtext von Hand einfügen" autocapitalize="off" spellcheck="false"></textarea><button class="btn">OK</button></form>`;
+  document.body.appendChild(ov);
+  const msg = t => { const m = $("#scan-msg"); if (m) m.textContent = t; };
+  try {
+    SC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
+    const v = $("#scan-video"); if (!v) return scanStop();
+    v.srcObject = SC.stream; await v.play().catch(() => {});
+    const det = await detector();
+    msg("Code ins Feld halten");
+    const tick = async () => {
+      if (!$(".scan-ov")) return;
+      if (!SC.busy && v.readyState >= 2) {
+        SC.busy = true;
+        try { const r = await det.detect(v); if (r && r.length) { navigator.vibrate?.(60); const raw = r[0].rawValue; scanStop(); return handleScan(raw); } } catch (_) {}
+        SC.busy = false;
+      }
+      SC.timer = setTimeout(tick, 160);
+    };
+    tick();
+  } catch (e) { console.warn(e); msg("Kamera geht nicht (Erlaubnis?). Du kannst den Text unten einfügen."); }
+}
+function scanStop() { clearTimeout(SC.timer); SC.busy = false; SC.stream?.getTracks().forEach(t => t.stop()); SC.stream = null; document.querySelector(".scan-ov")?.remove(); }
+function handleScan(raw) {
+  raw = String(raw || "").trim(); if (!raw) return;
+  const p = parseCode(raw);
+  const found = S.items.find(i => i.code === raw) || (p.sn && S.items.find(i => i.sn === p.sn));
+  if (route() !== "kleidung") history.replaceState(null, "", "#kleidung");
+  render();
+  if (found) return openItem(found, { hint: "Dieses Teil ist schon erfasst. Du kannst es hier ändern, z. B. Status oder Träger." });
+  const known = FIX.filter(([k]) => p[k]).map(([, l]) => l), extra = Object.keys(p.felder);
+  openItem({ ...p, status: "Lager" }, { hint: known.length || extra.length ? `Erkannt: ${[...known, ...extra].map(esc).join(", ")}. Bitte kurz prüfen und speichern.` : "Nichts beschriftet erkannt – bitte Felder ausfüllen.", hintCls: known.length ? "" : "warn" });
+}
+
+/* ---------- Personen & Freigaben ---------- */
+function renderMembers() {
+  return `<button class="back" data-go="">‹ Übersicht</button><div class="panel"><h2>Personen & Freigaben</h2><p class="sub">Neue Personen freigeben und pro Bereich festlegen: privat (sieht nichts), ansehen oder bearbeiten.</p>
+    ${S.members.map(m => { const self = m.user_id === S.uid; return `<div class="member" data-uid="${m.user_id}">
+      <div class="line"><div class="grow"><b>${esc(m.name || "–")}</b>${self ? " (du)" : ""}<div class="sub">${esc(m.email || "")}</div></div>
+        ${m.status !== "approved" ? `<span class="badge st-Reinigung">wartet</span>` : m.role === "admin" ? `<span class="badge st-Ausgegeben">Admin</span>` : ""}</div>
+      ${self ? "" : `<div class="line">${TILES.map(([t, l]) => `<label style="margin:0">${esc(l)}</label><select data-mtile="${t}">${[["none", "privat"], ["view", "ansehen"], ["edit", "bearbeiten"]].map(([k, n]) => `<option value="${k}" ${(m.tiles?.[t] || "none") === k ? "selected" : ""}>${n}</option>`).join("")}</select>`).join("")}
+        <span class="grow"></span>
+        ${m.status !== "approved" ? `<button class="btn small primary" data-act="mapprove">Freigeben</button>` : `<button class="btn small ghost" data-act="mrole">${m.role === "admin" ? "Admin entziehen" : "Zum Admin machen"}</button>`}
+        <button class="btn small danger" data-act="mdel">Entfernen</button></div>`}
+    </div>`; }).join("")}</div>
+    <div class="panel"><h2 style="font-size:17px">Dein Name</h2><form data-form="myname" style="display:flex;gap:8px;margin-top:8px"><input name="n" value="${esc(S.me.name || "")}" maxlength="80"><button class="btn">Speichern</button></form></div>`;
+}
+async function memberUpdate(uid, patch) {
+  const { error } = await sb.from("kk_members").update(patch).eq("user_id", uid);
+  if (error) return toast("Hat nicht geklappt.");
+  const m = S.members.find(x => x.user_id === uid); Object.assign(m, patch); toast("Gespeichert"); render();
+}
+
+/* ---------- Push ---------- */
+const PUSH = { row: null, supported: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window };
+const b64ToBytes = b64 => { const pad = "=".repeat((4 - b64.length % 4) % 4); const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+async function refreshPush() {
+  PUSH.row = null;
+  if (PUSH.supported) { try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { const { data } = await sb.from("kk_push_subs").select("*").eq("endpoint", sub.endpoint).maybeSingle(); PUSH.row = data; } } catch (_) {} }
+  const el = $("#pushbox"); if (el) el.innerHTML = pushBox();
+}
+function renderPush() { return `<button class="back" data-go="">‹ Übersicht</button><div class="panel"><h2>Benachrichtigungen</h2><p class="sub">Push-Meldungen auf dieses Gerät. Am iPhone geht das nur, wenn die App über „Zum Home-Bildschirm“ installiert ist.</p><div id="pushbox" style="margin-top:12px"><span class="sub">Prüfe …</span></div></div>`; }
+function pushBox() {
+  if (!PUSH.supported) return `<div class="note warn">Dieses Gerät/dieser Browser kann hier keine Push-Meldungen. Am iPhone: Teilen → „Zum Home-Bildschirm“, dann aus der installierten App öffnen.</div>`;
+  if (!PUSH.row) return `<button class="btn primary" data-act="pushon">Benachrichtigungen einschalten</button>`;
+  return PUSH_CATS.map(([k, n]) => { const on = (PUSH.row.prefs || {})[k] !== false; return `<div class="prefline"><span class="grow">${esc(n)}</span><button class="switch" role="switch" aria-checked="${on}" aria-label="${esc(n)}" data-act="pushpref" data-k="${k}"><span></span></button></div>`; }).join("")
+    + `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="pushtest">Testnachricht</button><button class="btn ghost danger" data-act="pushoff">Auf diesem Gerät ausschalten</button></div>`;
+}
+async function pushOn(btn) {
+  btn.disabled = true; btn.textContent = "Wird eingeschaltet …";
+  try {
+    if (await Notification.requestPermission() !== "granted") { toast("Nicht erlaubt – lässt sich in den Handy-Einstellungen ändern."); return; }
+    const { publicKey } = await (await fetch(SB_URL + "/functions/v1/kk-push", { headers: { apikey: SB_KEY } })).json();
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+    const j = sub.toJSON();
+    const { error } = await sb.from("kk_push_subs").upsert({ user_id: S.uid, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, prefs: Object.fromEntries(PUSH_CATS.map(([k]) => [k, true])) }, { onConflict: "endpoint" });
+    if (error) throw error;
+    toast("Benachrichtigungen sind an");
+  } catch (e) { console.warn(e); toast("Einschalten hat nicht geklappt."); }
+  finally { refreshPush(); }
+}
+async function pushOff() { try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await sb.from("kk_push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); } } catch (e) { console.warn(e); } toast("Ausgeschaltet"); refreshPush(); }
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("click", async e => {
+  const go = e.target.closest("[data-go]"); if (go) { location.hash = go.dataset.go; return; }
+  const op = e.target.closest("[data-open]"); if (op) { const it = S.items.find(i => i.id === op.dataset.open); if (it) openItem(it); return; }
+  const un = e.target.closest("[data-unf]"); if (un) { delete S.f[un.dataset.unf]; render(); return; }
+  const sf = e.target.closest("[data-setf]"); if (sf) { S.f[sf.dataset.setf] = S.f[sf.dataset.setf] === sf.dataset.v ? "" : sf.dataset.v; render(); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act, mEl = a.closest("[data-uid]");
+  if (act === "bgclose") { if (e.target === a) closeModal(); return; }
+  if (act === "tab") { S.authTab = a.dataset.t; render(); }
+  else if (act === "logout") { await sb.auth.signOut(); location.hash = ""; }
+  else if (act === "recheck") { const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
+  else if (act === "scan") scanOpen();
+  else if (act === "scanclose") scanStop();
+  else if (act === "new") openItem(null);
+  else if (act === "close") closeModal();
+  else if (act === "del") delItem(a);
+  else if (act === "xadd") $("#xrows").insertAdjacentHTML("beforeend", xrow("", "", false));
+  else if (act === "xdel") a.closest(".xrow").remove();
+  else if (act === "clearf") { S.f = {}; S.q = ""; render(); }
+  else if (act === "csv") exportCsv();
+  else if (act === "mapprove") memberUpdate(mEl.dataset.uid, { status: "approved" });
+  else if (act === "mrole") { const m = S.members.find(x => x.user_id === mEl.dataset.uid); memberUpdate(m.user_id, { role: m.role === "admin" ? "member" : "admin" }); }
+  else if (act === "mdel") { if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich?"; return; } const { error } = await sb.from("kk_members").delete().eq("user_id", mEl.dataset.uid); if (error) return toast("Hat nicht geklappt."); S.members = S.members.filter(x => x.user_id !== mEl.dataset.uid); render(); }
+  else if (act === "pushon") pushOn(a);
+  else if (act === "pushoff") pushOff();
+  else if (act === "pushtest") { a.disabled = true; const { data, error } = await sb.functions.invoke("kk-push", { body: { test: true } }); a.disabled = false; toast(error ? "Testnachricht hat nicht geklappt." : data?.sent ? "Testnachricht verschickt" : "Kein Gerät gefunden."); }
+  else if (act === "pushpref") { const on = a.getAttribute("aria-checked") !== "true"; const prefs = { ...(PUSH.row.prefs || {}), [a.dataset.k]: on }; const { error } = await sb.from("kk_push_subs").update({ prefs }).eq("id", PUSH.row.id); if (!error) { PUSH.row.prefs = prefs; a.setAttribute("aria-checked", on); } }
+});
+document.addEventListener("change", e => {
+  const f = e.target.closest("[data-filter]"); if (f) { S.f[f.dataset.filter] = f.value; render(); return; }
+  const t = e.target.closest("[data-mtile]"); if (t) { const uid = t.closest("[data-uid]").dataset.uid, m = S.members.find(x => x.user_id === uid); memberUpdate(uid, { tiles: { ...(m.tiles || {}), [t.dataset.mtile]: t.value } }); }
+});
+let qT; document.addEventListener("input", e => { if (e.target.id === "q") { S.q = e.target.value; clearTimeout(qT); qT = setTimeout(() => { const pos = e.target.selectionStart; render(); const q = $("#q"); q.focus(); q.setSelectionRange(pos, pos); }, 200); } });
+document.addEventListener("submit", async e => {
+  const form = e.target.closest("[data-form]"); if (!form) return; e.preventDefault();
+  const k = form.dataset.form;
+  if (["login", "signup", "reset"].includes(k)) authSubmit(form);
+  else if (k === "newpw") { const { error } = await sb.auth.updateUser({ password: new FormData(form).get("pw") }); if (error) return toast("Hat nicht geklappt: " + error.message); S.recovery = false; toast("Passwort geändert"); const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
+  else if (k === "item") saveItem(form);
+  else if (k === "scanmanual") { const t = $("#scan-text").value; if (t.trim()) { scanStop(); handleScan(t); } }
+  else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("kk_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($(".scan-ov")) scanStop(); else if ($("#modal").innerHTML) closeModal(); } });
+addEventListener("hashchange", () => { if (!location.hash.startsWith("#item=")) $("#modal").innerHTML = ""; render(); });
+boot();
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>
