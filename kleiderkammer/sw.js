@@ -1,5 +1,5 @@
 // Kleiderkammer – Service Worker: App-Hülle offline verfügbar, Daten immer frisch aus Supabase
-const CACHE = "kleiderkammer-v8";
+const CACHE = "kleiderkammer-v9";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

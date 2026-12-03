@@ -141,6 +141,7 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "kleiderkammer";
+const VERSION = 9;
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
 const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
@@ -308,7 +309,7 @@ function renderHome() {
   }
   if (isAdmin()) { const p = S.members.filter(m => m.status !== "approved").length; tiles.push(`<button class="tile" data-go="personen"><div class="ic">👥</div><b>Personen & Freigaben</b><span>${p ? `${p} wartet auf Freigabe` : `${S.members.length} Personen`}</span></button>`); }
   tiles.push(`<button class="tile" data-go="push"><div class="ic">🔔</div><b>Benachrichtigungen</b><span>Push aufs Handy</span></button>`);
-  return `<div class="tiles">${tiles.join("")}</div>${!canView("kleidung") ? `<p class="sub" style="margin-top:16px">Für die Kleidung hast du noch keine Freigabe.</p>` : ""}`;
+  return `<div class="tiles">${tiles.join("")}</div><p class="sub" style="margin-top:28px;text-align:center">Version ${VERSION} · <button class="back" style="padding:0;text-decoration:underline" data-act="hardreload">App neu laden</button></p>${!canView("kleidung") ? `<p class="sub" style="margin-top:16px">Für die Kleidung hast du noch keine Freigabe.</p>` : ""}`;
 }
 
 /* Filter: feste Felder + jede Beschriftung aus dem Langtext als eigener Filter */
@@ -559,6 +560,7 @@ document.addEventListener("click", async e => {
   else if (act === "logout") { await sb.auth.signOut(); location.hash = ""; }
   else if (act === "recheck") { const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
   else if (act === "scan") scanOpen();
+  else if (act === "hardreload") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (_) {} location.replace(location.pathname + "?neu=" + Date.now()); }
   else if (act === "quick") quickStatus(a.dataset.id, a.dataset.s);
   else if (act === "scanclose") scanStop();
   else if (act === "new") openItem(null);
