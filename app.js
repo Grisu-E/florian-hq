@@ -182,7 +182,7 @@ function renderTiles(){
   $('#tiles-res').innerHTML = CATS.map(c=>catTile(c,n)).join('') +
     tile('eis','Crushed-Eis', `${iceToday} Säcke heute · ${iceUp.length} Anmeldungen`,{attr:'data-cat="eis"',pressed:S.openCat==='eis'}) +
     (canGear()?(()=>{ const nInv=Object.values(invGet().counts).reduce((a,b)=>a+b,0);
-      return tile('inventur','Kleiderkammer', nInv?`Bestandsaufnahme läuft · ${nInv} gezählt`:'Bestandsaufnahme · scannen',{attr:'data-goto="inventur"',alert:nInv>0}); })():'');
+      return tile('inventur','Kleiderverwaltung', nInv?`Bestandsaufnahme läuft · ${nInv} gezählt`:'Bestandsaufnahme · scannen',{attr:'data-goto="inventur"',alert:nInv>0}); })():'');
   let org = tile('org','Organigramm', D('org').length?`${D('org').length} Funktionen`:'Noch nicht hinterlegt',{attr:'data-goto="org"'}) +
     (()=>{ const open=D('todos').filter(x=>!x.done); const mine=open.filter(x=>x.assignee===S.me).length;
       return tile('todo','Aufgaben', mine?`${mine} für mich offen`:(open.length?`${open.length} offen`:(mgr()?'To-do-Listen':'Nichts offen')),{attr:'data-goto="todo"',alert:mine>0}); })() +
@@ -1386,7 +1386,7 @@ function renderInv(){
 }
 function renderInventur(){
   if(!canGear()) return `<div class="panel"><div class="empty">Die Bestandsaufnahme ist für Gerätewart, Kommandant und App-Master.</div></div>`;
-  return loadingOr(['clothing_codes','clothing_stock'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderkammer · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>`);
+  return loadingOr(['clothing_codes','clothing_stock'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderverwaltung · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>`);
 }
 
 /* Kamera-Scanner: eigenes Vollbild-Fenster, damit das Neuzeichnen der Seite das Video nicht abbricht */
