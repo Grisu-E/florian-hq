@@ -121,6 +121,9 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 .seg-big span{border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
 .seg-big input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
 .seg-big input:focus-visible+span{box-shadow:0 0 0 3px var(--red-soft)}
+.grp{display:flex;align-items:baseline;gap:10px;margin:14px 2px 0;padding-bottom:4px;border-bottom:2px solid var(--red)}
+.grp h3{margin:0;font-size:18px}
+.grp:first-child{margin-top:0}
 .rowend{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 </style>
 </head>
@@ -337,12 +340,21 @@ function renderList() {
   const active = Object.entries(S.f).filter(([, v]) => v);
   const byStatus = STATUS.map(s => [s, list.filter(i => i.status === s).length]).filter(([, n]) => n);
   const ed = canEdit("kleidung");
-  const rows = list.map(it => `<div class="row" role="button" tabindex="0" data-open="${it.id}">
+  const rowHtml = it => `<div class="row" role="button" tabindex="0" data-open="${it.id}">
       <div class="size">${esc(it.groesse || "–")}</div>
-      <div class="info"><h3>${it.felder?.Art ? `<span style="color:var(--red)">${esc(it.felder.Art)}</span> · ` : ""}${esc(it.name || it.felder?.Marke || "Ohne Namen")}</h3>
+      <div class="info"><h3>${esc(it.felder?.Art || "Art fehlt")}</h3>
         <div class="meta">${[["Marke", it.felder?.Marke], ["FW", it.felder?.Feuerwehr], ["VZ", it.felder?.VZ], ["Herst.", it.herstellung], ["SN", it.sn]].filter(([, x]) => x).map(([l, x]) => `<span>${l} <b>${esc(x)}</b></span>`).join("")}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
       <div class="rowend">${ed ? `<div class="seg" role="group" aria-label="Status">${["Im Einsatz", "Lager"].map(st => `<button type="button" class="${stc(st).slice(3)}${it.status === st ? " on" : ""}" data-act="quick" data-id="${it.id}" data-s="${st}" aria-pressed="${it.status === st}">${st}</button>`).join("")}</div>` : ""}
-        ${!ed || !["Im Einsatz", "Lager"].includes(it.status) ? `<span class="badge ${stc(it.status)}">${esc(it.status)}</span>` : ""}</div></div>`).join("");
+        ${!ed || !["Im Einsatz", "Lager"].includes(it.status) ? `<span class="badge ${stc(it.status)}">${esc(it.status)}</span>` : ""}</div></div>`;
+  // Überschrift je Inhaber, darunter seine Sachen (nach Art sortiert)
+  const groups = {};
+  list.forEach(it => { const k = it.name || ""; (groups[k] = groups[k] || []).push(it); });
+  const artIdx = a => { const i = ARTEN.indexOf(a || ""); return i < 0 ? 99 : i; };
+  const rows = Object.keys(groups).sort((a, b) => !a - !b || a.localeCompare(b, "de")).map(k => {
+    const its = groups[k].sort((a, b) => artIdx(a.felder?.Art) - artIdx(b.felder?.Art));
+    const ein = its.filter(i => i.status === "Im Einsatz").length;
+    return `<div class="grp"><h3>${esc(k || "Ohne Inhaber")}</h3><span class="sub">${its.length} ${its.length === 1 ? "Teil" : "Teile"}${ein ? ` · ${ein} im Einsatz` : ""}</span></div>${its.map(rowHtml).join("")}`;
+  }).join("");
   return `<button class="back" data-go="">‹ Übersicht</button>
     <div class="panel"><div class="head"><div class="grow"><h2>Kleidung</h2><span class="sub">${list.length} von ${S.items.length} Stück</span></div>
       ${S.items.length ? `<button class="btn small ghost" data-act="csv">CSV-Export</button>` : ""}${canEdit("kleidung") ? `<button class="btn small" data-act="new">+ Von Hand</button>` : ""}</div>
