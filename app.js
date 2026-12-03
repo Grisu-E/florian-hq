@@ -182,7 +182,8 @@ function renderTiles(){
   $('#tiles-res').innerHTML = CATS.map(c=>catTile(c,n)).join('') +
     tile('eis','Crushed-Eis', `${iceToday} Säcke heute · ${iceUp.length} Anmeldungen`,{attr:'data-cat="eis"',pressed:S.openCat==='eis'}) +
     (canGear()?(()=>{ const nInv=Object.values(invGet().counts).reduce((a,b)=>a+b,0);
-      return tile('inventur','Kleiderverwaltung', nInv?`Bestandsaufnahme läuft · ${nInv} gezählt`:'Bestandsaufnahme · scannen',{attr:'data-goto="inventur"',alert:nInv>0}); })():'');
+      const nReq=D('clothing_requests').filter(x=>x.status==='offen').length;
+      return tile('inventur','Kleiderverwaltung', nInv?`Bestandsaufnahme läuft · ${nInv} gezählt`:(nReq?`${nReq} offene Anfrage${nReq>1?'n':''}`:'Bestandsaufnahme · Lager · Anfragen'),{attr:'data-goto="inventur"',alert:nInv>0||nReq>0}); })():'');
   let org = tile('org','Organigramm', D('org').length?`${D('org').length} Funktionen`:'Noch nicht hinterlegt',{attr:'data-goto="org"'}) +
     (()=>{ const open=D('todos').filter(x=>!x.done); const mine=open.filter(x=>x.assignee===S.me).length;
       return tile('todo','Aufgaben', mine?`${mine} für mich offen`:(open.length?`${open.length} offen`:(mgr()?'To-do-Listen':'Nichts offen')),{attr:'data-goto="todo"',alert:mine>0}); })() +
@@ -204,7 +205,7 @@ function renderTiles(){
   $('#tiles-me').innerHTML =
     tile('me','Meine Seite', myOpenDuties?`${myOpenDuties} Dienste ohne Rückmeldung`:'Dienste, Fristen, Kalender',{attr:'data-goto="me"',alert:myOpenDuties>0}) +
     tile('quiz','Wissenstest & Leistungs\u00ADabzeichen', `${D('quiz_questions').length} Übungsfragen`,{attr:'data-goto="quiz"'}) +
-    tile('clothing','Kleiderkammer', canGear()?(clOpen.length?`${clOpen.length} offene Anfragen`:'Nichts offen'):'Größen & Bedarf melden',{attr:'data-goto="clothing"',alert:canGear()&&clOpen.length>0});
+    tile('clothing','Kleiderkammer', 'Größen & Bedarf melden',{attr:'data-goto="clothing"'});
 }
 function catTile(c,n){
   const items=D('items').filter(i=>i.cat===c.k).length;
@@ -1244,7 +1245,7 @@ function renderClothing(){
     </div>`;
   if(mine.length) html+=`<div class="day-head"><span class="when">Meine Anfragen</span></div>`+mine.map(x=>clothRow(x,false)).join('');
   html+='</div>';
-  if(canGear()) html+=clothAdmin();
+  if(canGear()) html+=`<div class="panel" style="margin-top:14px"><div class="row"><div class="info"><h3 style="font-size:16px">Verwaltung</h3><span class="sub">Anfragen, Ausgaben, Lager und Größen findest du jetzt in der Kleiderverwaltung.</span></div><div class="actions"><button class="btn" data-goto="inventur">Zur Kleiderverwaltung</button></div></div></div>`;
   return loadingOr(['clothing_requests','clothing_sizes','clothing_issued','clothing_stock'], html);
 }
 function gearLine(g,admin){
