@@ -125,6 +125,7 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 .seg-big label{margin:0;display:inline-flex}.seg-big input{position:absolute;opacity:0;width:1px;height:1px}
 .seg-big span{border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
 .seg-big input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.ss-wrap{margin-top:10px}.ss-wrap[hidden]{display:none}
 .seg-big input:focus-visible+span{box-shadow:0 0 0 3px var(--red-soft)}
 .grp{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:10px 4px 8px;border:0;border-bottom:2px solid var(--red);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .grp .car{flex:none;width:22px;font-size:16px;color:var(--red);transition:transform .15s}
@@ -150,7 +151,7 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "kleiderkammer";
-const VERSION = 13;
+const VERSION = 14;
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
 const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
@@ -353,7 +354,7 @@ function renderList() {
   const ed = canEdit("kleidung");
   const rowHtml = it => `<div class="row" role="button" tabindex="0" data-open="${it.id}">
       <div class="size">${esc(it.groesse || "–")}</div>
-      <div class="info"><h3>${esc(it.felder?.Art || "Art fehlt")}</h3>
+      <div class="info"><h3>${esc(it.felder?.Art || "Art fehlt")}${it.felder?.Schnittschutz ? " · 🪚 Schnittschutz" : ""}</h3>
         <div class="meta">${[["Marke", it.felder?.Marke], ["FW", it.felder?.Feuerwehr], ["VZ", it.felder?.VZ], ["Herst.", it.herstellung], ["SN", it.sn]].filter(([, x]) => x).map(([l, x]) => `<span>${l} <b>${esc(x)}</b></span>`).join("")}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
       <div class="rowend">${ed ? `<div class="seg" role="group" aria-label="Status">${["Im Einsatz", "Lager"].map(st => `<button type="button" class="${stc(st).slice(3)}${it.status === st ? " on" : ""}" data-act="quick" data-id="${it.id}" data-s="${st}" aria-pressed="${it.status === st}">${st}</button>`).join("")}</div>` : ""}
         ${!ed || !["Im Einsatz", "Lager"].includes(it.status) ? `<span class="badge ${stc(it.status)}">${esc(it.status)}</span>` : ""}</div></div>`;
@@ -420,12 +421,13 @@ function openItem(it, opts = {}) {
   DRAFT = { id: it?.id || null, code: it?.code || "", felder: { ...(it?.felder || {}) }, dupOk: false };
   const v = k => esc(it?.[k] ?? "");
   const traeger = seen("traeger");
-  const xrows = Object.entries(DRAFT.felder).filter(([k]) => !XFIX.includes(k)).map(([k, val]) => xrow(k, val, ro)).join("");
+  const xrows = Object.entries(DRAFT.felder).filter(([k]) => !XFIX.includes(k) && k !== "Schnittschutz").map(([k, val]) => xrow(k, val, ro)).join("");
   const fv = k => esc(k.startsWith("x:") ? (DRAFT.felder[k.slice(2)] ?? "") : (it?.[k] ?? ""));
   const inp = ([k, l]) => `<div><label>${esc(l)}</label><input name="f:${esc(k)}" value="${fv(k)}" maxlength="${k === "name" ? 120 : 80}"${k === "sn" ? ' class="mono"' : ""}${ro || k === "sn" ? "" : ` list="${dlId(k)}" autocomplete="off"`}>${ro || k === "sn" ? "" : dlist(dlId(k), seen(k, k === "name" && prev ? [prev] : []))}</div>`;
   const curArt = DRAFT.felder.Art || "";
   const artOpts = curArt && !ARTEN.includes(curArt) ? [...ARTEN, curArt] : ARTEN;
   const fixHtml = `<label>Art</label><div class="seg-big" role="radiogroup" aria-label="Art">${artOpts.map(a => `<label><input type="radio" name="f:x:Art" value="${esc(a)}" ${a === curArt ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div>
+      <div class="seg-big ss-wrap" id="ss-wrap" ${/schuh/i.test(curArt) ? "" : "hidden"}><label><input type="checkbox" name="ss" value="Ja" ${DRAFT.felder.Schnittschutz ? "checked" : ""}><span>🪚 Schnittschutz</span></label></div>
       <div class="grid2">${FIX.filter(([k]) => k !== "x:Art").map(inp).join("")}</div>`;
   $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="Kleidungsstück">
     <form data-form="item">
@@ -455,6 +457,7 @@ async function saveItem(form) {
   const felder = {}; const ks = fd.getAll("xk"), vs = fd.getAll("xv");
   ks.forEach((k, i) => { k = String(k).trim(); const v = String(vs[i] || "").trim(); if (k && v) felder[k] = v; });
   XFIX.forEach(k => { const v = g("f:x:" + k); if (v) felder[k] = v; else delete felder[k]; });
+  if (/schuh/i.test(felder.Art || "") && fd.get("ss")) felder.Schnittschutz = "Ja"; else delete felder.Schnittschutz;
   const row = { name: g("f:name"), groesse: g("f:groesse"), sn: g("f:sn"), herstellung: g("f:herstellung"), status: g("status") || "Lager", traeger: g("traeger"), notiz: g("notiz"), felder, code: DRAFT.code || "" };
   for (const k of ["name", "groesse", "herstellung", "traeger"]) row[k] = canon(k, row[k]);
   const xk = allXKeys(); for (const k of Object.keys(felder)) { const kk = XFIX.includes(k) ? k : (xk.find(x => normV(x) === normV(k)) || k); const v = canon("x:" + kk, felder[k]); delete felder[k]; felder[kk] = v; }
@@ -644,6 +647,8 @@ document.addEventListener("submit", async e => {
   else if (k === "scanmanual") { const t = $("#scan-text").value; if (t.trim()) { scanStop(); handleScan(t); } }
   else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("kk_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
 });
+// Schnittschutz-Button nur bei Schuhen
+document.addEventListener("change", e => { if (e.target.name === "f:x:Art") { const w = $("#ss-wrap"); if (w) w.hidden = !/schuh/i.test(e.target.value); } });
 // Neue Zusatzangabe: sobald die Bezeichnung steht, passende Werte vorschlagen
 document.addEventListener("change", e => {
   const k = e.target.closest?.('input[name="xk"]'); if (!k) return;
