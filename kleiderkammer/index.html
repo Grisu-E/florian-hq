@@ -132,7 +132,11 @@ const APP = "kleiderkammer";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
 const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Ausgegeben", "Reinigung", "Defekt", "Ausgesondert"];
-const FIX = [["name", "Name"], ["groesse", "Größe"], ["sn", "SN"], ["herstellung", "Herstellung"]];
+// Feste Felder: Spalten in der Tabelle oder feste Schlüssel in "felder" (x:…)
+const FIX = [["name", "Name/Inhaber"], ["x:Marke", "Marke"], ["groesse", "Größe"], ["x:VZ", "VZ"], ["x:Lining VZ", "Lining VZ"], ["herstellung", "Herstellerdatum"], ["x:Feuerwehr", "Feuerwehr"], ["sn", "SN"]];
+const XFIX = FIX.filter(([k]) => k.startsWith("x:")).map(([k]) => k.slice(2));
+// Reihenfolge der Angaben ohne Beschriftung im Code: Info, Info 2, … Info 7
+const POS = ["x:Marke", "groesse", "name", "x:VZ", "herstellung", "x:Feuerwehr", "x:Lining VZ"];
 const PUSH_CATS = [["neu", "Neues Kleidungsstück erfasst"], ["defekt", "Kleidung als defekt gemeldet"]];
 const S = { auth: "loading", authTab: "login", items: [], members: [], q: "", f: {}, me: null, uid: null, recovery: false };
 const $ = s => document.querySelector(s);
@@ -149,8 +153,12 @@ function toast(t) { const d = document.createElement("div"); d.className = "toas
 const FIELD_RE = {
   sn: /^(sn|s\/n|s\.n\.?|ser\.?\s*-?\s*nr\.?|serien\s*-?\s*(nr\.?|nummer)|seriennr\.?|seriennummer|serial(\s*(no\.?|number))?)$/i,
   groesse: /^(gr(ö|oe|o)(ß|ss|s)e|gr\.?|size|konfektion(sgr(ö|oe)(ß|ss)e)?)$/i,
-  herstellung: /^(herstellung(sdatum|sjahr|smonat)?|herstelldatum|herst\.?\s*-?\s*datum|hergestellt(\s*am)?|produktion(sdatum)?|prod\.?\s*-?\s*datum|baujahr|mfg|manufactured|date of manufacture)$/i,
-  name: /^(name|bezeichnung|benennung|artikel(bezeichnung|name)?|produkt(name)?|modell|typ|art)$/i
+  "x:Lining VZ": /^(lining\s*-?\s*vz|liner\s*-?\s*vz|lining)$/i,
+  "x:VZ": /^vz$/i,
+  "x:Marke": /^(marke|brand|hersteller|fabrikat)$/i,
+  "x:Feuerwehr": /^(feuerwehr|ff|wehr|fw)$/i,
+  herstellung: /^(herstellung(sdatum|sjahr|smonat)?|herstell?erdatum|herstelldatum|herst\.?\s*-?\s*datum|hergestellt(\s*am)?|produktion(sdatum)?|prod\.?\s*-?\s*datum|baujahr|mfg|manufactured|date of manufacture)$/i,
+  name: /^(name|inhaber|name\s*\/\s*inhaber|träger|traeger|bezeichnung|benennung|artikel(bezeichnung|name)?|produkt(name)?|modell|typ|art)$/i
 };
 const LBL = "[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9./_-]{0,24}";
 function splitPairs(raw) {
@@ -170,21 +178,28 @@ function splitPairs(raw) {
   }
   return pairs.filter(([, v]) => v !== "");
 }
+const getF = (o, k) => k.startsWith("x:") ? (o.felder[k.slice(2)] || "") : (o[k] || "");
+const setF = (o, k, v) => { if (k.startsWith("x:")) o.felder[k.slice(2)] = v; else o[k] = v; };
 function parseCode(raw) {
   raw = String(raw || "").trim();
   const out = { code: raw, name: "", groesse: "", sn: "", herstellung: "", felder: {} };
   const pairs = splitPairs(raw);
-  let n = 0;
-  for (let [k, v] of pairs) {
-    // ohne Doppelpunkt: "Gr. 52", "SN 12345", "Größe 52"
-    if (!k) { const m = v.match(/^([A-Za-zÄÖÜäöüß/]{1,15}\.?)\s+(\S.*)$/); if (m && Object.values(FIELD_RE).some(r => r.test(m[1].replace(/\.$/, "")) || r.test(m[1]))) { k = m[1]; v = m[2]; } }
-    k = k.replace(/[.\s]+$/, "").trim(); v = v.replace(/^[,\s]+|[,\s]+$/g, "");
-    const f = Object.keys(FIELD_RE).find(f => k && FIELD_RE[f].test(k));
-    if (f && !out[f]) out[f] = v;
-    else { let key = k || "Info"; while (out.felder[key] !== undefined) key = (k || "Info") + " " + (++n + 1); out.felder[key] = v; }
-  }
   // Nur ein einzelner Wert ohne Beschriftung (z. B. reiner Strichcode) → als SN-Vorschlag
-  if (pairs.length === 1 && !pairs[0][0] && !/\s/.test(raw) && raw.length <= 80) { out.sn = raw; out.felder = {}; }
+  if (pairs.length === 1 && !pairs[0][0] && !/\s/.test(raw) && raw.length <= 80) { out.sn = raw; return out; }
+  let pos = 0, n = 1;
+  for (let [k, v] of pairs) {
+    k = k.replace(/[.\s]+$/, "").trim(); v = v.replace(/^[,\s]+|[,\s]+$/g, "");
+    if (!v) continue;
+    if (!k) { // ohne Beschriftung: nach Reihenfolge (Info = Marke, Info 2 = Größe, …)
+      const slot = POS[pos++];
+      if (slot && !getF(out, slot)) { setF(out, slot, v); continue; }
+      let key = "Info " + (pos); while (out.felder[key] !== undefined) key = "Info " + (++n + pos);
+      out.felder[key] = v; continue;
+    }
+    const f = Object.keys(FIELD_RE).find(f => FIELD_RE[f].test(k));
+    if (f && !getF(out, f)) setF(out, f, v);
+    else { let key = k; while (out.felder[key] !== undefined) key = k + " " + (++n); out.felder[key] = v; }
+  }
   return out;
 }
 
@@ -283,8 +298,8 @@ function renderHome() {
 
 /* Filter: feste Felder + jede Beschriftung aus dem Langtext als eigener Filter */
 function filterDefs() {
-  const extra = new Set(); S.items.forEach(i => Object.keys(i.felder || {}).forEach(k => extra.add(k)));
-  return [...FIX.filter(([k]) => k !== "sn"), ["status", "Status"], ["traeger", "Träger"], ...[...extra].sort((a, b) => a.localeCompare(b, "de")).map(k => ["x:" + k, k])];
+  const extra = new Set(); S.items.forEach(i => Object.keys(i.felder || {}).forEach(k => { if (!XFIX.includes(k)) extra.add(k); }));
+  return [...FIX.filter(([k]) => k !== "sn"), ["status", "Status"], ["traeger", "Ausgegeben an"], ...[...extra].sort((a, b) => a.localeCompare(b, "de")).map(k => ["x:" + k, k])];
 }
 const valOf = (it, key) => key.startsWith("x:") ? String((it.felder || {})[key.slice(2)] ?? "") : String(it[key] ?? "");
 const sizeSort = (a, b) => { const na = parseFloat(a), nb = parseFloat(b); const order = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "XXXL", "4XL", "5XL"]; const ia = order.indexOf(a.toUpperCase()), ib = order.indexOf(b.toUpperCase()); if (ia >= 0 && ib >= 0) return ia - ib; if (!isNaN(na) && !isNaN(nb)) return na - nb; return a.localeCompare(b, "de", { numeric: true }); };
@@ -311,8 +326,8 @@ function renderList() {
   const byStatus = STATUS.map(s => [s, list.filter(i => i.status === s).length]).filter(([, n]) => n);
   const rows = list.map(it => `<button class="row" data-open="${it.id}">
       <div class="size">${esc(it.groesse || "–")}</div>
-      <div class="info"><h3>${esc(it.name || "Ohne Namen")}</h3>
-        <div class="meta">${it.sn ? `<span>SN <b class="mono">${esc(it.sn)}</b></span>` : ""}${it.herstellung ? `<span>Herst. <b>${esc(it.herstellung)}</b></span>` : ""}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
+      <div class="info"><h3>${esc(it.name || it.felder?.Marke || "Ohne Namen")}</h3>
+        <div class="meta">${[["Marke", it.felder?.Marke], ["FW", it.felder?.Feuerwehr], ["VZ", it.felder?.VZ], ["Herst.", it.herstellung], ["SN", it.sn]].filter(([, x]) => x).map(([l, x]) => `<span>${l} <b>${esc(x)}</b></span>`).join("")}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
       <span class="badge st-${esc(it.status)}">${esc(it.status)}</span></button>`).join("");
   return `<button class="back" data-go="">‹ Übersicht</button>
     <div class="panel"><div class="head"><div class="grow"><h2>Kleidung</h2><span class="sub">${list.length} von ${S.items.length} Stück</span></div>
@@ -332,19 +347,19 @@ function openItem(it, opts = {}) {
   DRAFT = { id: it?.id || null, code: it?.code || "", felder: { ...(it?.felder || {}) }, dupOk: false };
   const v = k => esc(it?.[k] ?? "");
   const traeger = [...new Set(S.items.map(i => i.traeger).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
-  const xrows = Object.entries(DRAFT.felder).map(([k, val]) => xrow(k, val, ro)).join("");
+  const xrows = Object.entries(DRAFT.felder).filter(([k]) => !XFIX.includes(k)).map(([k, val]) => xrow(k, val, ro)).join("");
+  const fv = k => esc(k.startsWith("x:") ? (DRAFT.felder[k.slice(2)] ?? "") : (it?.[k] ?? ""));
+  const inp = ([k, l]) => `<div><label>${esc(l)}</label><input name="f:${esc(k)}" value="${fv(k)}" maxlength="${k === "name" ? 120 : 80}"${k === "sn" ? ' class="mono"' : ""}></div>`;
+  const fixHtml = `<div class="grid2">${FIX.map(inp).join("")}</div>`;
   $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="Kleidungsstück">
     <form data-form="item">
-      <h2>${isNew ? "Neues Kleidungsstück" : esc(it.name || "Kleidungsstück")}</h2>
+      <h2>${isNew ? "Neues Kleidungsstück" : esc(it.name || it.felder?.Marke || "Kleidungsstück")}</h2>
       ${opts.hint ? `<div class="note ${opts.hintCls || ""}" style="margin-top:8px">${opts.hint}</div>` : ""}
       <fieldset ${ro ? "disabled" : ""} style="border:0;padding:0;margin:0">
-      <label>Name</label><input name="name" value="${v("name")}" maxlength="120" placeholder="z. B. Einsatzjacke HuPF Teil 1">
-      <div class="grid2"><div><label>Größe</label><input name="groesse" value="${v("groesse")}" maxlength="40"></div>
-        <div><label>SN</label><input name="sn" class="mono" value="${v("sn")}" maxlength="80"></div></div>
-      <div class="grid2"><div><label>Herstellung</label><input name="herstellung" value="${v("herstellung")}" maxlength="80" placeholder="z. B. 03/2021"></div>
-        <div><label>Status</label><select name="status">${STATUS.map(s => `<option ${s === (it?.status || "Lager") ? "selected" : ""}>${s}</option>`).join("")}</select></div></div>
-      <label>Träger / ausgegeben an</label><input name="traeger" value="${v("traeger")}" maxlength="80" list="dl-traeger" placeholder="leer = im Lager"><datalist id="dl-traeger">${traeger.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
-      <label>Weitere Angaben aus dem Code</label>
+      ${fixHtml}
+      <div class="grid2"><div><label>Status</label><select name="status">${STATUS.map(s => `<option ${s === (it?.status || "Lager") ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+        <div><label>Ausgegeben an</label><input name="traeger" value="${v("traeger")}" maxlength="80" list="dl-traeger" placeholder="leer = im Lager"></div></div><datalist id="dl-traeger">${traeger.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+      <label>Weitere Angaben</label>
       <div id="xrows">${xrows || (ro ? `<span class="sub">keine</span>` : "")}</div>
       ${ro ? "" : `<button type="button" class="btn small ghost" style="margin-top:8px" data-act="xadd">+ Angabe</button>`}
       <label>Notiz</label><textarea name="notiz" maxlength="500" rows="2">${v("notiz")}</textarea>
@@ -362,10 +377,11 @@ async function saveItem(form) {
   const fd = new FormData(form), g = k => String(fd.get(k) || "").trim();
   const felder = {}; const ks = fd.getAll("xk"), vs = fd.getAll("xv");
   ks.forEach((k, i) => { k = String(k).trim(); const v = String(vs[i] || "").trim(); if (k && v) felder[k] = v; });
-  const row = { name: g("name"), groesse: g("groesse"), sn: g("sn"), herstellung: g("herstellung"), status: g("status") || "Lager", traeger: g("traeger"), notiz: g("notiz"), felder, code: DRAFT.code || "" };
+  XFIX.forEach(k => { const v = g("f:x:" + k); if (v) felder[k] = v; else delete felder[k]; });
+  const row = { name: g("f:name"), groesse: g("f:groesse"), sn: g("f:sn"), herstellung: g("f:herstellung"), status: g("status") || "Lager", traeger: g("traeger"), notiz: g("notiz"), felder, code: DRAFT.code || "" };
   if (row.traeger && row.status === "Lager") row.status = "Ausgegeben";
   const err = t => { $("#itemerr").innerHTML = `<div class="note err" style="margin-top:12px">${t}</div>`; };
-  if (!row.name && !row.sn) return err("Bitte mindestens Name oder SN eintragen.");
+  if (!row.name && !row.sn && !felder.Marke) return err("Bitte mindestens Name/Inhaber, Marke oder SN eintragen.");
   const dup = row.sn && S.items.find(i => i.sn === row.sn && i.id !== DRAFT.id);
   if (dup && !DRAFT.dupOk) { DRAFT.dupOk = true; return err(`Die SN <b>${esc(row.sn)}</b> gibt es schon („${esc(dup.name)}“, Gr. ${esc(dup.groesse || "–")}). Nochmal auf Speichern tippen, um trotzdem zu speichern.`); }
   const btn = form.querySelector("button.primary"); btn.disabled = true;
@@ -440,7 +456,7 @@ function handleScan(raw) {
   if (route() !== "kleidung") history.replaceState(null, "", "#kleidung");
   render();
   if (found) return openItem(found, { hint: "Dieses Teil ist schon erfasst. Du kannst es hier ändern, z. B. Status oder Träger." });
-  const known = FIX.filter(([k]) => p[k]).map(([, l]) => l), extra = Object.keys(p.felder);
+  const known = FIX.filter(([k]) => getF(p, k)).map(([, l]) => l), extra = Object.keys(p.felder).filter(k => !XFIX.includes(k));
   openItem({ ...p, status: "Lager" }, { hint: known.length || extra.length ? `Erkannt: ${[...known, ...extra].map(esc).join(", ")}. Bitte kurz prüfen und speichern.` : "Nichts beschriftet erkannt – bitte Felder ausfüllen.", hintCls: known.length ? "" : "warn" });
 }
 
