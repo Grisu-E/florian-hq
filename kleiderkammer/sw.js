@@ -1,5 +1,5 @@
 // Kleiderkammer – Service Worker: App-Hülle offline verfügbar, Daten immer frisch aus Supabase
-const CACHE = "kleiderkammer-v7";
+const CACHE = "kleiderkammer-v8";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -13,7 +13,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // Supabase & CDNs direkt
   // Netz zuerst, damit Updates sofort ankommen; offline aus dem Cache
   e.respondWith(
-    fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
+    fetch(e.request, { cache: "no-cache" }).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
   );
 });
