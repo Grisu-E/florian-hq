@@ -71,7 +71,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .meta b{color:var(--ink);font-weight:600}
 .size{flex:none;min-width:48px;height:48px;border-radius:12px;background:var(--sunken);display:grid;place-items:center;font-weight:800;font-size:15px;padding:0 6px}
 .badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
-.st-Lager{background:var(--ok-soft);color:var(--ok)}.st-Ausgegeben{background:var(--info-soft);color:var(--info)}.st-Reinigung{background:var(--warn-soft);color:var(--warn)}.st-Defekt{background:var(--crit-soft);color:var(--crit)}.st-Ausgesondert{background:var(--grey-soft);color:var(--muted)}
+.st-Lager{background:var(--ok-soft);color:var(--ok)}.st-ImEinsatz{background:var(--info-soft);color:var(--info)}.st-Reinigung{background:var(--warn-soft);color:var(--warn)}.st-Defekt{background:var(--crit-soft);color:var(--crit)}.st-Ausgesondert{background:var(--grey-soft);color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;background:var(--red);color:#fff;border:0;border-radius:999px;padding:15px 20px;font-weight:800;box-shadow:0 8px 24px rgba(181,18,27,.35);cursor:pointer;font-size:16px}
 .modal-bg{position:fixed;inset:0;background:rgba(15,15,20,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -113,6 +113,15 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 .stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .stat{background:var(--sunken);border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer;border:0}
 .stat b{font-size:15px}
+.seg{display:inline-flex;background:var(--sunken);border-radius:12px;padding:3px;gap:3px;flex:none}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 10px;font-weight:800;font-size:13px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.seg button.on.ImEinsatz{background:var(--info);color:#fff}.seg button.on.Lager{background:var(--ok);color:#fff}
+.seg-big{display:flex;flex-wrap:wrap;gap:6px}
+.seg-big label{margin:0;display:inline-flex}.seg-big input{position:absolute;opacity:0;width:1px;height:1px}
+.seg-big span{border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
+.seg-big input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.seg-big input:focus-visible+span{box-shadow:0 0 0 3px var(--red-soft)}
+.rowend{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 </style>
 </head>
 <body>
@@ -131,7 +140,8 @@ const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "kleiderkammer";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
 const TILES = [["kleidung", "Kleidung"]];
-const STATUS = ["Lager", "Ausgegeben", "Reinigung", "Defekt", "Ausgesondert"];
+const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
+const stc = s => "st-" + String(s || "").replace(/\s+/g, "");
 // Feste Felder: Spalten in der Tabelle oder feste Schlüssel in "felder" (x:…)
 const FIX = [["name", "Name/Inhaber"], ["x:Marke", "Marke"], ["groesse", "Größe"], ["x:VZ", "VZ"], ["x:Lining VZ", "Lining VZ"], ["herstellung", "Herstellerdatum"], ["x:Feuerwehr", "Feuerwehr"], ["sn", "SN"]];
 const XFIX = FIX.filter(([k]) => k.startsWith("x:")).map(([k]) => k.slice(2));
@@ -324,11 +334,13 @@ function renderList() {
   }).join("");
   const active = Object.entries(S.f).filter(([, v]) => v);
   const byStatus = STATUS.map(s => [s, list.filter(i => i.status === s).length]).filter(([, n]) => n);
-  const rows = list.map(it => `<button class="row" data-open="${it.id}">
+  const ed = canEdit("kleidung");
+  const rows = list.map(it => `<div class="row" role="button" tabindex="0" data-open="${it.id}">
       <div class="size">${esc(it.groesse || "–")}</div>
       <div class="info"><h3>${esc(it.name || it.felder?.Marke || "Ohne Namen")}</h3>
         <div class="meta">${[["Marke", it.felder?.Marke], ["FW", it.felder?.Feuerwehr], ["VZ", it.felder?.VZ], ["Herst.", it.herstellung], ["SN", it.sn]].filter(([, x]) => x).map(([l, x]) => `<span>${l} <b>${esc(x)}</b></span>`).join("")}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
-      <span class="badge st-${esc(it.status)}">${esc(it.status)}</span></button>`).join("");
+      <div class="rowend">${ed ? `<div class="seg" role="group" aria-label="Status">${["Im Einsatz", "Lager"].map(st => `<button type="button" class="${stc(st).slice(3)}${it.status === st ? " on" : ""}" data-act="quick" data-id="${it.id}" data-s="${st}" aria-pressed="${it.status === st}">${st}</button>`).join("")}</div>` : ""}
+        ${!ed || !["Im Einsatz", "Lager"].includes(it.status) ? `<span class="badge ${stc(it.status)}">${esc(it.status)}</span>` : ""}</div></div>`).join("");
   return `<button class="back" data-go="">‹ Übersicht</button>
     <div class="panel"><div class="head"><div class="grow"><h2>Kleidung</h2><span class="sub">${list.length} von ${S.items.length} Stück</span></div>
       ${S.items.length ? `<button class="btn small ghost" data-act="csv">CSV-Export</button>` : ""}${canEdit("kleidung") ? `<button class="btn small" data-act="new">+ Von Hand</button>` : ""}</div>
@@ -357,7 +369,7 @@ function openItem(it, opts = {}) {
       ${opts.hint ? `<div class="note ${opts.hintCls || ""}" style="margin-top:8px">${opts.hint}</div>` : ""}
       <fieldset ${ro ? "disabled" : ""} style="border:0;padding:0;margin:0">
       ${fixHtml}
-      <div class="grid2"><div><label>Status</label><select name="status">${STATUS.map(s => `<option ${s === (it?.status || "Lager") ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+      <div class="grid2"><div style="grid-column:1/-1"><label>Status</label><div class="seg-big" role="radiogroup" aria-label="Status">${STATUS.map(s => `<label><input type="radio" name="status" value="${s}" ${s === (it?.status || "Lager") ? "checked" : ""}><span>${s}</span></label>`).join("")}</div></div>
         <div><label>Ausgegeben an</label><input name="traeger" value="${v("traeger")}" maxlength="80" list="dl-traeger" placeholder="leer = im Lager"></div></div><datalist id="dl-traeger">${traeger.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
       <label>Weitere Angaben</label>
       <div id="xrows">${xrows || (ro ? `<span class="sub">keine</span>` : "")}</div>
@@ -379,7 +391,6 @@ async function saveItem(form) {
   ks.forEach((k, i) => { k = String(k).trim(); const v = String(vs[i] || "").trim(); if (k && v) felder[k] = v; });
   XFIX.forEach(k => { const v = g("f:x:" + k); if (v) felder[k] = v; else delete felder[k]; });
   const row = { name: g("f:name"), groesse: g("f:groesse"), sn: g("f:sn"), herstellung: g("f:herstellung"), status: g("status") || "Lager", traeger: g("traeger"), notiz: g("notiz"), felder, code: DRAFT.code || "" };
-  if (row.traeger && row.status === "Lager") row.status = "Ausgegeben";
   const err = t => { $("#itemerr").innerHTML = `<div class="note err" style="margin-top:12px">${t}</div>`; };
   if (!row.name && !row.sn && !felder.Marke) return err("Bitte mindestens Name/Inhaber, Marke oder SN eintragen.");
   const dup = row.sn && S.items.find(i => i.sn === row.sn && i.id !== DRAFT.id);
@@ -400,6 +411,13 @@ async function delItem(btn) {
   const { error } = await sb.from("kk_items").delete().eq("id", DRAFT.id);
   if (error) return toast("Löschen hat nicht geklappt.");
   S.items = S.items.filter(i => i.id !== DRAFT.id); closeModal(); toast("Gelöscht"); render();
+}
+async function quickStatus(id, st) {
+  const it = S.items.find(i => i.id === id); if (!it || it.status === st) return;
+  const old = it.status; it.status = st; render();
+  const { data, error } = await sb.from("kk_items").update({ status: st }).eq("id", id).select().single();
+  if (error) { it.status = old; render(); return toast("Ändern hat nicht geklappt."); }
+  Object.assign(it, data); toast(st === "Lager" ? "Ins Lager gebucht" : "Im Einsatz"); render();
 }
 function exportCsv() {
   const list = filtered(), extra = [...new Set(list.flatMap(i => Object.keys(i.felder || {})))];
@@ -465,7 +483,7 @@ function renderMembers() {
   return `<button class="back" data-go="">‹ Übersicht</button><div class="panel"><h2>Personen & Freigaben</h2><p class="sub">Neue Personen freigeben und pro Bereich festlegen: privat (sieht nichts), ansehen oder bearbeiten.</p>
     ${S.members.map(m => { const self = m.user_id === S.uid; return `<div class="member" data-uid="${m.user_id}">
       <div class="line"><div class="grow"><b>${esc(m.name || "–")}</b>${self ? " (du)" : ""}<div class="sub">${esc(m.email || "")}</div></div>
-        ${m.status !== "approved" ? `<span class="badge st-Reinigung">wartet</span>` : m.role === "admin" ? `<span class="badge st-Ausgegeben">Admin</span>` : ""}</div>
+        ${m.status !== "approved" ? `<span class="badge st-Reinigung">wartet</span>` : m.role === "admin" ? `<span class="badge st-ImEinsatz">Admin</span>` : ""}</div>
       ${self ? "" : `<div class="line">${TILES.map(([t, l]) => `<label style="margin:0">${esc(l)}</label><select data-mtile="${t}">${[["none", "privat"], ["view", "ansehen"], ["edit", "bearbeiten"]].map(([k, n]) => `<option value="${k}" ${(m.tiles?.[t] || "none") === k ? "selected" : ""}>${n}</option>`).join("")}</select>`).join("")}
         <span class="grow"></span>
         ${m.status !== "approved" ? `<button class="btn small primary" data-act="mapprove">Freigeben</button>` : `<button class="btn small ghost" data-act="mrole">${m.role === "admin" ? "Admin entziehen" : "Zum Admin machen"}</button>`}
@@ -514,7 +532,7 @@ async function pushOff() { try { const reg = await navigator.serviceWorker.ready
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click", async e => {
   const go = e.target.closest("[data-go]"); if (go) { location.hash = go.dataset.go; return; }
-  const op = e.target.closest("[data-open]"); if (op) { const it = S.items.find(i => i.id === op.dataset.open); if (it) openItem(it); return; }
+  const op = e.target.closest("[data-open]"); if (op && !e.target.closest("[data-act]")) { const it = S.items.find(i => i.id === op.dataset.open); if (it) openItem(it); return; }
   const un = e.target.closest("[data-unf]"); if (un) { delete S.f[un.dataset.unf]; render(); return; }
   const sf = e.target.closest("[data-setf]"); if (sf) { S.f[sf.dataset.setf] = S.f[sf.dataset.setf] === sf.dataset.v ? "" : sf.dataset.v; render(); return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
@@ -524,6 +542,7 @@ document.addEventListener("click", async e => {
   else if (act === "logout") { await sb.auth.signOut(); location.hash = ""; }
   else if (act === "recheck") { const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
   else if (act === "scan") scanOpen();
+  else if (act === "quick") quickStatus(a.dataset.id, a.dataset.s);
   else if (act === "scanclose") scanStop();
   else if (act === "new") openItem(null);
   else if (act === "close") closeModal();
@@ -554,7 +573,7 @@ document.addEventListener("submit", async e => {
   else if (k === "scanmanual") { const t = $("#scan-text").value; if (t.trim()) { scanStop(); handleScan(t); } }
   else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("kk_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($(".scan-ov")) scanStop(); else if ($("#modal").innerHTML) closeModal(); } });
+document.addEventListener("keydown", e => { const r = e.target.closest?.(".row[data-open]"); if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); r.click(); return; } if (e.key === "Escape") { if ($(".scan-ov")) scanStop(); else if ($("#modal").innerHTML) closeModal(); } });
 addEventListener("hashchange", () => { if (!location.hash.startsWith("#item=")) $("#modal").innerHTML = ""; render(); });
 boot();
 </script>
