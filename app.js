@@ -100,6 +100,7 @@ function snapshotForm(root){
 }
 function restoreForm(root,snap){
   Object.entries(snap.vals).forEach(([id,v])=>{ const el=root.querySelector('#'+CSS.escape(id)); if(el) el.value=v; });
+  root.querySelectorAll('select[data-pick]').forEach(sel=>{ const h=root.querySelector('#'+CSS.escape(sel.id+'-hand')); if(h) h.hidden=sel.value!=='__hand'; });
   if(snap.focus){ const el=root.querySelector('#'+CSS.escape(snap.focus)); if(el) el.focus({preventScroll:true}); }
 }
 const val = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
@@ -1283,14 +1284,20 @@ function clothAdmin(){
   } else if(tab==='issued'){
     const f=S.gearPerson||'';
     const list=D('clothing_issued').filter(g=>(!f||g.userId===f)&&(S.showPast.gearRet||!g.returned_on)).sort((a,b)=>nameOf(a.userId).localeCompare(nameOf(b.userId),'de')||a.item.localeCompare(b.item,'de'));
+    const q=S.gearQR;
     html+=`<form class="inline" data-form="gear" style="margin:14px 20px">
-        <label for="gr-user">Person<select id="gr-user">${personOpts(f)}</select></label>
-        <label for="gr-item">Was<select id="gr-item">${CLOTH_ITEMS.map(i=>`<option>${esc(i)}</option>`).join('')}</select></label>
-        <label for="gr-size">Größe<input id="gr-size" maxlength="20"></label>
-        <label for="gr-inv">Inventar-Nr.<input id="gr-inv" maxlength="40" placeholder="optional"></label>
+        <div class="span-all gear-qr">${q
+          ?`<div class="gear-qr-box"><div><b>Aus dem QR-Code</b> <span class="sub">${q.parts.length} Angabe${q.parts.length>1?'n':''} erkannt – unten in den Feldern auswählen</span></div>
+             <div class="gear-qr-parts">${q.parts.map(p=>`<span class="chip">${esc(p.label?p.label+': ':'')}${esc(p.value)}</span>`).join('')}</div>
+             <div class="gear-qr-btns"><button class="btn small" type="button" data-act="gear-scan">Neu scannen</button><button class="btn ghost small" type="button" data-act="gear-qr-clear">QR verwerfen</button></div></div>`
+          :`<button class="btn" type="button" data-act="gear-scan"><span aria-hidden="true">📷</span> QR-Code scannen</button><span class="sub"> Person wählst du selbst, den Rest füllt der QR-Code.</span>`}</div>
+        <label for="gr-user">Person<select id="gr-user">${personOpts(q&&q.user||f)}</select></label>
+        ${q?gearPick('item','Was',q):`<label for="gr-item">Was<select id="gr-item">${CLOTH_ITEMS.map(i=>`<option>${esc(i)}</option>`).join('')}</select></label>`}
+        ${q?gearPick('size','Größe',q):`<label for="gr-size">Größe<input id="gr-size" maxlength="20"></label>`}
+        ${q?gearPick('inv','Inventar-Nr.',q):`<label for="gr-inv">Inventar-Nr.<input id="gr-inv" maxlength="40" placeholder="optional"></label>`}
         <label for="gr-date">Ausgegeben am<input id="gr-date" type="date" value="${today()}"></label>
         <label for="gr-repl">Austausch fällig am<input id="gr-repl" type="date" title="z. B. Helm laut Hersteller"></label>
-        <label for="gr-note" class="span-all">Notiz<input id="gr-note" maxlength="140" placeholder="optional"></label>
+        ${q?gearPick('note','Notiz',q):`<label for="gr-note" class="span-all">Notiz<input id="gr-note" maxlength="140" placeholder="optional"></label>`}
         <label class="span-all check"><input type="checkbox" id="gr-stock" checked> vom Lagerbestand abziehen</label>
         <div class="form-actions"><button class="btn primary" type="submit">Ausgabe eintragen</button></div>${errP('gear')}</form>
       <div class="org-tools"><select id="gear-filter" aria-label="Nach Person filtern"><option value="">Alle Personen</option>${personOpts(f)}</select>
@@ -1317,6 +1324,54 @@ function clothAdmin(){
   }
   return html+'</div>';
 }
+/* ---------- Ausgegeben: QR-Code vom Kleidungsstück zerlegen ----------
+   Ein Etikett-QR enthält oft mehreres (Name, Artikel, Größe, Nummer …). Wir teilen ihn in
+   einzelne Angaben auf; jede wird in Was/Größe/Inventar-Nr./Notiz als Auswahl angeboten. */
+const GEAR_WORDS=[['jacke','Einsatzjacke'],['hose','Einsatzhose'],['stiefel','Stiefel'],['handschuh','Handschuhe'],['helm','Helm'],['haube','Flammschutzhaube'],['t-shirt','T-Shirt'],['tshirt','T-Shirt'],['polo','Poloshirt'],['pullover','Pullover / Softshell'],['softshell','Pullover / Softshell'],['uniform','Dienstkleidung / Uniform'],['mütze','Mütze / Cap'],['cap','Mütze / Cap']];
+const GEAR_SIZE_RE=/^(\d{2,3}([\/\-x]\d{2,3})?|\d{1,2}([.,]5)?|X{0,4}[SL]|M|[2-6]XL)$/i;
+function parseGearQR(raw){
+  raw=String(raw||'').trim();
+  let segs=raw.split(/\r?\n|;|\||\t/).map(s=>s.trim()).filter(Boolean);
+  if(segs.length<2 && raw.includes(',')) segs=raw.split(',').map(s=>s.trim()).filter(Boolean);
+  try{ const o=JSON.parse(raw); if(o&&typeof o==='object') segs=Object.entries(o).map(([k,v])=>k+': '+v); }catch(_){}
+  try{ const u=new URL(raw); if(u.search) segs=[...u.searchParams].map(([k,v])=>k+': '+v); }catch(_){}
+  const seen=new Set(), parts=[];
+  segs.forEach(s=>{ const m=s.match(/^([^:=]{1,25}?)\s*[:=]\s*(.+)$/); const p=m?{label:m[1].trim(),value:m[2].trim()}:{label:'',value:s};
+    if(p.value && !seen.has(p.value) && parts.length<20){ seen.add(p.value); parts.push(p); } });
+  const used=new Set(), guess={item:'',size:'',inv:'',note:''};
+  const take=(k,p,v)=>{ guess[k]=v??p.value; used.add(p); };
+  const canon=v=>{ const l=v.toLowerCase(); const exact=CLOTH_ITEMS.find(i=>i.toLowerCase()===l); if(exact) return exact; const w=GEAR_WORDS.find(([k])=>l.includes(k)); return w?w[1]:''; };
+  // 1. Angaben mit Beschriftung („Größe: 52“)
+  parts.forEach(p=>{ const l=p.label.toLowerCase(); if(!l) return;
+    if(/name|träger|traeger|person|mitglied/.test(l)) used.add(p);
+    else if(!guess.size && /gr(ö|oe|o)(ß|ss|s)e|^gr\.?$|size/.test(l)) take('size',p);
+    else if(!guess.item && /artikel|bezeichnung|item|produkt|kleidung|teil|^was$|typ|art$/.test(l)) take('item',p,canon(p.value)||p.value);
+    else if(!guess.inv && /nr|nummer|inv|serie|^id$|code|^no\.?$|^sn$/.test(l)) take('inv',p); });
+  // 2. Angaben ohne Beschriftung am Inhalt erkennen
+  parts.forEach(p=>{ if(used.has(p)) return; const v=p.value;
+    if(!guess.item && canon(v)) take('item',p,canon(v));
+    else if(!guess.size && GEAR_SIZE_RE.test(v)) take('size',p);
+    else if(!guess.inv && /\d/.test(v) && v.length>=4 && (!/\s/.test(v) || /^(sn|nr|inv|no|id)\.?\s*[\w\-\/]+$/i.test(v))) take('inv',p); });
+  return {raw,parts,guess};
+}
+function gearPick(kind,label,q){
+  const id='gr-'+kind, g=q.guess[kind]||'', isNote=kind==='note';
+  const qrOpts=q.parts.map(p=>`<option value="${esc(p.value)}" ${p.value===g?'selected':''}>${esc(p.label?p.label+': ':'')}${esc(p.value)}</option>`).join('');
+  const opts = kind==='item'
+    ? `<optgroup label="Aus dem QR-Code">${qrOpts}</optgroup><optgroup label="Liste">${CLOTH_ITEMS.map(i=>`<option ${i===g&&!q.parts.some(p=>p.value===g)?'selected':''}>${esc(i)}</option>`).join('')}</optgroup>`
+    : `<option value="" ${g?'':'selected'}>– ${isNote?'keine':'leer'} –</option>${qrOpts}`;
+  return `<label for="${id}" class="${isNote?'span-all':''}">${label}<select id="${id}" data-pick="1">${opts}<option value="__hand">✎ von Hand eingeben …</option></select>
+    <input id="${id}-hand" class="pick-hand" hidden maxlength="${{item:60,size:20,inv:40,note:140}[kind]}" placeholder="${label} eintippen" aria-label="${label} von Hand"></label>`;
+}
+function gearVal(id){ const v=val(id); return v==='__hand'?val(id+'-hand'):v; }
+function gearFromQR(code){
+  beep(); navigator.vibrate?.(60);
+  S.gearQR={...parseGearQR(code),user:S.gearQRUser||''};
+  scanStop(); S.errs.gear=null; S.skipRestore=true; render();
+  document.querySelector('.gear-qr')?.scrollIntoView({block:'start',behavior:'smooth'});
+}
+document.addEventListener('change',e=>{ if(e.target.dataset?.pick){ const h=document.getElementById(e.target.id+'-hand'); if(h){ h.hidden=e.target.value!=='__hand'; if(!h.hidden) h.focus(); } } });
+
 async function clothIssueFromRequest(x){
   const st=stockOf(x.item,x.size);
   if(st && +st.qty>0) await sb.from('clothing_stock').update({qty:Math.max(0,+st.qty-(+x.qty||1)),updated_at:new Date().toISOString()}).eq('id',st.id);
@@ -1412,7 +1467,7 @@ function renderInventur(){
 
 /* Kamera-Scanner: eigenes Vollbild-Fenster, damit das Neuzeichnen der Seite das Video nicht abbricht */
 const SCAN_FORMATS=['qr_code','data_matrix','ean_13','ean_8','code_128','code_39','code_93','upc_a','upc_e','itf','codabar','pdf417','aztec'];
-const SC={stream:null,timer:0,busy:false,last:'',lastAt:0,paused:false,det:null,audio:null,pending:null};
+const SC={mode:'inv',stream:null,timer:0,busy:false,last:'',lastAt:0,paused:false,det:null,audio:null,pending:null};
 async function getDetector(){
   if(SC.det) return SC.det;
   if('BarcodeDetector' in window){ // Android/Chrome: eingebaut
@@ -1428,18 +1483,19 @@ function beep(ok=true){
   try{ const a=SC.audio; if(!a) return; const o=a.createOscillator(), g=a.createGain();
     o.frequency.value=ok?1400:520; g.gain.value=.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+(ok?.09:.22)); }catch(_){}
 }
-async function scanOpen(){
+async function scanOpen(mode='inv'){
+  SC.mode=mode; const gear=mode==='gear';
   try{ SC.audio=SC.audio||new (window.AudioContext||window.webkitAudioContext)(); SC.audio.resume(); }catch(_){}
   let ov=document.getElementById('scan-ov');
   if(!ov){ ov=document.createElement('div'); ov.id='scan-ov'; ov.className='scan-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Scanner'); document.body.appendChild(ov); }
   ov.innerHTML=`<div class="scan-box">
-    <div class="scan-head"><b>Bestandsaufnahme</b><span id="scan-count" class="sub"></span><button class="btn" type="button" data-scanact="close">Fertig</button></div>
+    <div class="scan-head"><b>${gear?'Kleidung ausgeben':'Bestandsaufnahme'}</b><span id="scan-count" class="sub"></span><button class="btn" type="button" data-scanact="close">${gear?'Abbrechen':'Fertig'}</button></div>
     <div class="scan-video"><video id="scan-video" playsinline muted autoplay></video><div class="scan-frame"></div></div>
     <div id="scan-msg" class="scan-msg">Kamera wird gestartet …</div>
     <div id="scan-assign"></div>
-    <form class="scan-manual" data-scan="manual"><input id="scan-code" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code von Hand eingeben" aria-label="Code von Hand eingeben"><button class="btn" type="submit">Zählen</button></form>
+    <form class="scan-manual" data-scan="manual"><input id="scan-code" maxlength="1000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${gear?'QR-Text von Hand einfügen':'Code von Hand eingeben'}" aria-label="Code von Hand eingeben"><button class="btn" type="submit">${gear?'Übernehmen':'Zählen'}</button></form>
   </div>`;
-  ov.hidden=false; document.documentElement.classList.add('scan-open'); scanCount();
+  ov.hidden=false; document.documentElement.classList.add('scan-open'); if(!gear) scanCount();
   SC.paused=false; SC.last=''; SC.pending=null;
   try{
     if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('Dieser Browser gibt die Kamera nicht frei'),{name:'NoCam'});
@@ -1471,6 +1527,7 @@ function scanHit(code){
   code=String(code||'').trim(); if(!code) return;
   const now=Date.now(); if(code===SC.last && now-SC.lastAt<1800) return; // derselbe Code nicht doppelt hintereinander
   SC.last=code; SC.lastAt=now;
+  if(SC.mode==='gear') return gearFromQR(code);
   const r=invHandleCode(code);
   if(r.known){ beep(); navigator.vibrate?.(60); scanMsg(`✓ ${r.item}${r.size?' · Gr. '+r.size:''} – jetzt ${r.n} gezählt`,'ok'); scanCount(); }
   else { beep(false); navigator.vibrate?.([40,60,40]); SC.paused=true; scanAssignForm(code); }
@@ -1728,6 +1785,8 @@ document.addEventListener('click', async e=>{
   else if(act==='cal-create'){ await ensureCalToken(); render(); }
   else if(act==='cloth-st'){ const x=D('clothing_requests').find(y=>y.id===id); const ok=await upd('clothing_requests',id,{status:b.dataset.status,done_by:S.me},'Status: '+(CST[b.dataset.status]||{}).n); if(ok&&x&&b.dataset.status==='ausgegeben'){ await clothIssueFromRequest(x); toast('Ausgegeben – bei der Person eingetragen'); render(); } }
   else if(act==='inv-scan'){ scanOpen(); }
+  else if(act==='gear-scan'){ S.gearQRUser=val('gr-user'); scanOpen('gear'); }
+  else if(act==='gear-qr-clear'){ S.gearQR=null; S.skipRestore=true; render(); }
   else if(act==='inv-step'){ invAdd(...b.dataset.k.split('|'),+b.dataset.v); }
   else if(act==='inv-cancel'){ S.invPending=null; S.skipRestore=true; render(); }
   else if(act==='inv-apply'){ if(S.confirm==='inv-apply'){ S.confirm=null; await invApply(!!S.invZero); } else { S.confirm='inv-apply'; render(); } }
@@ -1921,12 +1980,13 @@ document.addEventListener('submit', async e=>{
     if(ok){ S.errs.cloth=null; render(); }
   }
   else if(kind==='gear'){
-    const user_id=val('gr-user'), item=val('gr-item'), size=val('gr-size');
+    const user_id=val('gr-user'), item=gearVal('gr-item').slice(0,60), size=gearVal('gr-size').slice(0,20);
     if(!user_id) return fail('gear','Bitte eine Person wählen.');
-    const row={user_id,item,size,inv_no:val('gr-inv'),issued_on:val('gr-date')||today(),replace_by:val('gr-repl')||null,note:val('gr-note')};
+    if(!item) return fail('gear','Bitte angeben, was ausgegeben wird.');
+    const row={user_id,item,size,inv_no:gearVal('gr-inv').slice(0,40),issued_on:val('gr-date')||today(),replace_by:val('gr-repl')||null,note:gearVal('gr-note').slice(0,140)};
     const ok=await ins('clothing_issued',row,item+' ausgegeben an '+nameOf(user_id));
     if(ok && document.getElementById('gr-stock')?.checked){ const st=stockOf(item,size); if(st&&+st.qty>0) await upd('clothing_stock',st.id,{qty:+st.qty-1,updated_at:new Date().toISOString()}); }
-    if(ok){ S.errs.gear=null; ['gr-size','gr-inv','gr-note','gr-repl'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';}); }
+    if(ok){ S.errs.gear=null; if(S.gearQR){ S.gearQR=null; S.skipRestore=true; render(); } else ['gr-size','gr-inv','gr-note','gr-repl'].forEach(i=>{const e=document.getElementById(i); if(e) e.value='';}); }
   }
   else if(kind==='inv-code'){
     const code=val('inv-code'); if(!code) return fail('inv-code','Bitte einen Code eingeben.');
