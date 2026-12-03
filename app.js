@@ -23,6 +23,7 @@ const ICONS = {
   org:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>',
   lead:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l2 2M20 4l-2 2"/></svg>',
   members:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/></svg>',
+  inventur:'<svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>',
   defects:'<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>'
 };
 const CATS = [
@@ -34,7 +35,7 @@ const CATS = [
 const DUTY = {'duty-aktive':{g:'aktive',n:'Dienstplan Aktive'}, 'duty-jugend':{g:'jugend',n:'Dienstplan Jugend'}};
 const ROLE_NAME = {pending:'wartet', member:'Mitglied', admin:'App-Master'};
 const FN_NAME = {kommandant:'Kommandant', gruppenfuehrer:'Gruppenführer', geraetewart:'Gerätewart', kassier:'Kassier'};
-const VIEWS = ['home','news','duty-aktive','duty-jugend','events','org','who','doc','members','me','quiz','clothing','todo','assign','defects','push','lead','expenses'];
+const VIEWS = ['home','news','duty-aktive','duty-jugend','events','org','who','doc','members','me','quiz','clothing','todo','assign','defects','push','lead','expenses','inventur'];
 const catName = k => k==='eis'?'Crushed-Eis':((CATS.find(c=>c.k===k)||{}).n || k);
 
 const TABLES = ['profiles','items','reservations','docs','news','duties','events','shifts','signups','ice','org','duty_rsvp','defects','push_subs','qual_types','member_quals','duty_attendance','expenses','res_contacts','absences','clothing_sizes','clothing_requests','quiz_questions','quiz_results','cal_tokens','clothing_issued','clothing_stock','todo_lists','todos','role_assign','clothing_codes'];
@@ -179,7 +180,9 @@ function renderTiles(){
   const iceUp=D('ice').filter(x=>x.date>=t);
   const iceToday=D('ice').filter(x=>x.date===t).reduce((s,x)=>s+(+x.bags||0),0);
   $('#tiles-res').innerHTML = CATS.map(c=>catTile(c,n)).join('') +
-    tile('eis','Crushed-Eis', `${iceToday} Säcke heute · ${iceUp.length} Anmeldungen`,{attr:'data-cat="eis"',pressed:S.openCat==='eis'});
+    tile('eis','Crushed-Eis', `${iceToday} Säcke heute · ${iceUp.length} Anmeldungen`,{attr:'data-cat="eis"',pressed:S.openCat==='eis'}) +
+    (canGear()?(()=>{ const nInv=Object.values(invGet().counts).reduce((a,b)=>a+b,0);
+      return tile('inventur','Kleiderkammer', nInv?`Bestandsaufnahme läuft · ${nInv} gezählt`:'Bestandsaufnahme · scannen',{attr:'data-goto="inventur"',alert:nInv>0}); })():'');
   let org = tile('org','Organigramm', D('org').length?`${D('org').length} Funktionen`:'Noch nicht hinterlegt',{attr:'data-goto="org"'}) +
     (()=>{ const open=D('todos').filter(x=>!x.done); const mine=open.filter(x=>x.assignee===S.me).length;
       return tile('todo','Aufgaben', mine?`${mine} für mich offen`:(open.length?`${open.length} offen`:(mgr()?'To-do-Listen':'Nichts offen')),{attr:'data-goto="todo"',alert:mine>0}); })() +
@@ -1252,7 +1255,7 @@ function gearLine(g,admin){
     ${admin?`<div class="actions">${g.returned_on?'':`<button class="btn small" data-act="gear-return" data-id="${esc(g.id)}">Zurückgegeben</button>`}${delBtn('clothing_issued',g.id,'Löschen')}</div>`:''}</div>`;
 }
 function clothAdmin(){
-  const tabs=[['req','Anfragen'],['issued','Ausgegeben'],['stock','Lager'],['inv','Bestandsaufnahme'],['sizes','Größen']];
+  const tabs=[['req','Anfragen'],['issued','Ausgegeben'],['stock','Lager'],['sizes','Größen']];
   const tab=S.clothTab||'req';
   const openReq=D('clothing_requests').filter(x=>x.status==='offen'||x.status==='bestellt');
   let html=`<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Verwaltung</h2><p class="sub">Für Gerätewart, Kommandant und App-Master.</p></div></div>
@@ -1288,8 +1291,6 @@ function clothAdmin(){
         <div class="form-actions"><button class="btn primary" type="submit">Zum Lager hinzufügen</button></div>${errP('stock')}</form>
       ${st.length?st.map(s=>`<div class="row"><div class="info"><h3 style="font-size:16px">${esc(s.item)}${s.size?' · Gr. '+esc(s.size):''}</h3></div>
         <div class="actions stock-ctl"><button class="btn ghost small" data-act="stock-step" data-id="${esc(s.id)}" data-v="-1" aria-label="weniger">−</button><b class="${+s.qty?'':'zero'}">${+s.qty}</b><button class="btn ghost small" data-act="stock-step" data-id="${esc(s.id)}" data-v="1" aria-label="mehr">+</button>${delBtn('clothing_stock',s.id,'Entfernen')}</div></div>`).join(''):`<div class="empty" style="padding:16px 20px">Noch kein Lagerbestand erfasst.</div>`}`;
-  } else if(tab==='inv'){
-    html+=renderInv();
   } else {
     html+=`<div class="qtable-wrap" style="padding:14px 20px"><table class="qtable"><thead><tr><th>Name</th>${CLOTH_SIZES.map(([,n])=>`<th>${esc(n.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${people().map(p=>{const s=((D('clothing_sizes').find(x=>x.userId===p.id)||{}).sizes)||{};return `<tr><th>${esc(p.name||'')}</th>${CLOTH_SIZES.map(([k])=>`<td>${esc(s[k]||'–')}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div>`;
   }
@@ -1342,7 +1343,7 @@ async function invApply(zero){
     if(!(invKey(st.item,st.size) in v.counts) && +st.qty){ const {error}=await sb.from('clothing_stock').update({qty:0,updated_at:now}).eq('id',st.id); if(error){ toast(errText(error)); await load('clothing_stock'); schedule(); return; } }
   }
   localStorage.removeItem(INV_KEY); S.invZero=false; await load('clothing_stock');
-  S.clothTab='stock'; toast(`Bestand übernommen: ${n} Artikel`); render();
+  toast(`Bestand übernommen: ${n} Artikel – steht jetzt im Lager`); render();
 }
 const itemOpts=sel=>CLOTH_ITEMS.map(i=>`<option ${i===sel?'selected':''}>${esc(i)}</option>`).join('');
 function renderInv(){
@@ -1381,7 +1382,11 @@ function renderInv(){
       <div class="actions"><button class="btn ${S.confirm==='inv-clear'?'danger':'ghost'}" data-act="inv-clear">${S.confirm==='inv-clear'?'Wirklich verwerfen?':'Zählung verwerfen'}</button>
       <button class="btn ${S.confirm==='inv-apply'?'danger':'primary'}" data-act="inv-apply">${S.confirm==='inv-apply'?'Ja, Lager jetzt überschreiben':'Als Lagerbestand übernehmen'}</button></div></div>`;
   html+=`<details class="inv-codes"><summary>Angelernte Codes (${codes.length})</summary>${codes.length?codes.map(c=>`<div class="row"><div class="info"><h3 style="font-size:15px">${esc(c.item)}${c.size?' · Gr. '+esc(c.size):''}</h3><span class="sub"><code>${esc(c.code)}</code></span></div><div class="actions">${delBtn('clothing_codes',c.id,'Vergessen')}</div></div>`).join(''):'<div class="empty" style="padding:12px 20px">Noch keine.</div>'}</details>`;
-  return loadingOr(['clothing_codes','clothing_stock'],html);
+  return html;
+}
+function renderInventur(){
+  if(!canGear()) return `<div class="panel"><div class="empty">Die Bestandsaufnahme ist für Gerätewart, Kommandant und App-Master.</div></div>`;
+  return loadingOr(['clothing_codes','clothing_stock'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderkammer · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>`);
 }
 
 /* Kamera-Scanner: eigenes Vollbild-Fenster, damit das Neuzeichnen der Seite das Video nicht abbricht */
@@ -1578,7 +1583,7 @@ function render(){
   const v=S.view;
   $('#view-home').hidden = v!=='home';
   $('#view-doc').hidden = v!=='doc';
-  $('#view-page').hidden = !['news','duty-aktive','duty-jugend','events','org','who','members','me','quiz','clothing','todo','assign','defects','push','lead','expenses'].includes(v);
+  $('#view-page').hidden = !['news','duty-aktive','duty-jugend','events','org','who','members','me','quiz','clothing','todo','assign','defects','push','lead','expenses','inventur'].includes(v);
   const waiting=D('profiles').filter(p=>p.role==='pending').length;
   $('#me-name').textContent=S.profile.name||'';
   $('#me-role').textContent=roleLabel(S.profile);
@@ -1591,7 +1596,7 @@ function render(){
   } else if(v!=='doc'){
     const page=$('#view-page'); const snap=snapshotForm(page);
     if(S.skipRestore){ snap.vals={}; snap.focus=null; }
-    page.innerHTML = `<div class="backbar"><button class="btn ghost" data-goto="home">← Übersicht</button></div>` + (v==='news'?renderNews() : v==='events'?renderEvents() : v==='org'?renderOrg('areas') : v==='who'?renderOrg('people') : v==='members'?renderMembers() : v==='defects'?renderDefects() : v==='push'?renderPush() : v==='lead'?renderLead() : v==='expenses'?renderExpenses() : v==='me'?renderMe() : v==='quiz'?renderQuiz() : v==='clothing'?renderClothing() : v==='todo'?renderTodo() : v==='assign'?renderAssign() : renderDuty(v));
+    page.innerHTML = `<div class="backbar"><button class="btn ghost" data-goto="home">← Übersicht</button></div>` + (v==='news'?renderNews() : v==='events'?renderEvents() : v==='org'?renderOrg('areas') : v==='who'?renderOrg('people') : v==='members'?renderMembers() : v==='defects'?renderDefects() : v==='push'?renderPush() : v==='lead'?renderLead() : v==='expenses'?renderExpenses() : v==='me'?renderMe() : v==='quiz'?renderQuiz() : v==='clothing'?renderClothing() : v==='inventur'?renderInventur() : v==='todo'?renderTodo() : v==='assign'?renderAssign() : renderDuty(v));
     restoreForm(page,snap); S.skipRestore=false;
   }
   renderDocs();
@@ -1600,7 +1605,7 @@ function render(){
   $('#doc-lock').hidden = mgr();
 }
 function go(view){
-  if((view==='members'&&!canCmd())||(view==='lead'&&!canLead())) view='home';
+  if((view==='members'&&!canCmd())||(view==='lead'&&!canLead())||(view==='inventur'&&!canGear())) view='home';
   if(view!==S.view) S.orgQ='';
   S.view=view; S.openForm=null; S.editOrg=null; S.confirm=null; S.errs={};
   try{ localStorage.setItem('fhq-view',view); }catch(_){}
