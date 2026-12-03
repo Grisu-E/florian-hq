@@ -1386,7 +1386,7 @@ function renderInv(){
 }
 function renderInventur(){
   if(!canGear()) return `<div class="panel"><div class="empty">Die Bestandsaufnahme ist für Gerätewart, Kommandant und App-Master.</div></div>`;
-  return loadingOr(['clothing_codes','clothing_stock'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderverwaltung · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>`);
+  return loadingOr(['clothing_codes','clothing_stock','clothing_requests','clothing_sizes','clothing_issued'], `<div class="panel"><div class="panel-head"><div><h2>Kleiderverwaltung · Bestandsaufnahme</h2><p class="sub">Bestand zählen: mit der Handykamera scannen oder von Hand eingeben, danach ins Lager übernehmen.</p></div></div>${renderInv()}</div>` + clothAdmin());
 }
 
 /* Kamera-Scanner: eigenes Vollbild-Fenster, damit das Neuzeichnen der Seite das Video nicht abbricht */
