@@ -141,7 +141,7 @@ pre.raw{white-space:pre-wrap;word-break:break-all;background:var(--sunken);paddi
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "kleiderkammer";
-const VERSION = 9;
+const VERSION = 11;
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "kk-auth" } });
 const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
@@ -367,16 +367,49 @@ function renderList() {
     <div class="list">${rows || `<div class="empty">${S.items.length ? "Nichts gefunden. Filter anpassen?" : "Noch keine Kleidung erfasst. Tippe unten auf <b>Scannen</b>."}</div>`}</div>`;
 }
 
+/* ---------- Name/Inhaber von Jacke/Hose für die weiteren Teile vorschlagen ----------
+   Ablauf: erst Jacke oder Hose, dann Helm, Schuhe, Haltegurt. Der Name der zuletzt
+   gespeicherten Jacke/Hose wird bei den folgenden neuen Teilen vorgeschlagen. */
+const LAST_KEY = "kk-last-name", LAST_MAX_MS = 3 * 3600 * 1000;
+const isJackeHose = it => {
+  const art = it?.felder?.Art || "";
+  if (art) return /jacke|hose/i.test(art);
+  return /jacke|hose/i.test(String(it?.code || "")) || String(it?.code || "").split("|").length >= 5; // TIGER-Etikett: Marke|Größe|Name|VZ|…
+};
+function lastName() { try { const o = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); return o && o.name && Date.now() - o.ts < LAST_MAX_MS ? o.name : ""; } catch (_) { return ""; } }
+function rememberName(n) { try { if (n) localStorage.setItem(LAST_KEY, JSON.stringify({ name: n, ts: Date.now() })); } catch (_) {} }
+
+/* ---------- Vorschläge aus bisherigen Eingaben + Abgleich der Schreibweise ---------- */
+const getVal = (it, k) => k.startsWith("x:") ? (it?.felder || {})[k.slice(2)] : it?.[k];
+const normV = v => String(v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+function seen(k, extra = []) { // häufigste zuerst
+  const cnt = new Map();
+  for (const v of [...extra, ...S.items.map(i => getVal(i, k))]) { const t = String(v ?? "").trim(); if (t) cnt.set(t, (cnt.get(t) || 0) + 1); }
+  return [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de", { numeric: true })).map(([v]) => v);
+}
+const dlist = (id, vals) => `<datalist id="${id}">${vals.map(v => `<option value="${esc(v)}">`).join("")}</datalist>`;
+const dlId = k => "dl-" + k.replace(/[^a-z0-9]/gi, "_");
+function canon(k, v) { // gleiche Eingabe in anderer Schreibweise → vorhandene Schreibweise übernehmen
+  const t = String(v ?? "").trim().replace(/\s+/g, " "); if (!t) return t;
+  return seen(k).find(x => normV(x) === normV(t)) || t;
+}
+const allXKeys = () => [...new Set(S.items.flatMap(i => Object.keys(i.felder || {})).filter(k => !XFIX.includes(k)))].sort((a, b) => a.localeCompare(b, "de"));
+
 /* ---------- Kleidungsstück: anzeigen / bearbeiten ---------- */
 let DRAFT = null;
 function openItem(it, opts = {}) {
   const isNew = !it?.id, ro = !canEdit("kleidung");
+  const prev = lastName();
+  if (isNew && !ro && prev && !it?.name && !isJackeHose(it)) {
+    it = { ...(it || {}), name: prev };
+    opts = { ...opts, hint: (opts.hint ? opts.hint + "<br>" : "") + `Name von der zuletzt gescannten Jacke/Hose übernommen: <b>${esc(prev)}</b>` };
+  }
   DRAFT = { id: it?.id || null, code: it?.code || "", felder: { ...(it?.felder || {}) }, dupOk: false };
   const v = k => esc(it?.[k] ?? "");
-  const traeger = [...new Set(S.items.map(i => i.traeger).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const traeger = seen("traeger");
   const xrows = Object.entries(DRAFT.felder).filter(([k]) => !XFIX.includes(k)).map(([k, val]) => xrow(k, val, ro)).join("");
   const fv = k => esc(k.startsWith("x:") ? (DRAFT.felder[k.slice(2)] ?? "") : (it?.[k] ?? ""));
-  const inp = ([k, l]) => `<div><label>${esc(l)}</label><input name="f:${esc(k)}" value="${fv(k)}" maxlength="${k === "name" ? 120 : 80}"${k === "sn" ? ' class="mono"' : ""}></div>`;
+  const inp = ([k, l]) => `<div><label>${esc(l)}</label><input name="f:${esc(k)}" value="${fv(k)}" maxlength="${k === "name" ? 120 : 80}"${k === "sn" ? ' class="mono"' : ""}${ro || k === "sn" ? "" : ` list="${dlId(k)}" autocomplete="off"`}>${ro || k === "sn" ? "" : dlist(dlId(k), seen(k, k === "name" && prev ? [prev] : []))}</div>`;
   const curArt = DRAFT.felder.Art || "";
   const artOpts = curArt && !ARTEN.includes(curArt) ? [...ARTEN, curArt] : ARTEN;
   const fixHtml = `<label>Art</label><div class="seg-big" role="radiogroup" aria-label="Art">${artOpts.map(a => `<label><input type="radio" name="f:x:Art" value="${esc(a)}" ${a === curArt ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div>
@@ -390,7 +423,7 @@ function openItem(it, opts = {}) {
       <div class="grid2"><div style="grid-column:1/-1"><label>Status</label><div class="seg-big" role="radiogroup" aria-label="Status">${STATUS.map(s => `<label><input type="radio" name="status" value="${s}" ${s === (it?.status || "Lager") ? "checked" : ""}><span>${s}</span></label>`).join("")}</div></div>
         <div><label>Ausgegeben an</label><input name="traeger" value="${v("traeger")}" maxlength="80" list="dl-traeger" placeholder="leer = im Lager"></div></div><datalist id="dl-traeger">${traeger.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
       <label>Weitere Angaben</label>
-      <div id="xrows">${xrows || (ro ? `<span class="sub">keine</span>` : "")}</div>
+      ${ro ? "" : dlist("dl-xkeys", allXKeys())}<div id="xrows">${xrows || (ro ? `<span class="sub">keine</span>` : "")}</div>
       ${ro ? "" : `<button type="button" class="btn small ghost" style="margin-top:8px" data-act="xadd">+ Angabe</button>`}
       <label>Notiz</label><textarea name="notiz" maxlength="500" rows="2">${v("notiz")}</textarea>
       </fieldset>
@@ -401,7 +434,7 @@ function openItem(it, opts = {}) {
     </form></div></div>`;
   if (!isNew && location.hash !== "#item=" + it.id) history.replaceState(null, "", "#item=" + it.id);
 }
-const xrow = (k, v, ro) => `<div class="xrow"><input name="xk" value="${esc(k)}" placeholder="Bezeichnung" maxlength="40" ${ro ? "disabled" : ""}><input name="xv" value="${esc(v)}" placeholder="Wert" maxlength="200" ${ro ? "disabled" : ""}>${ro ? "<span></span>" : `<button type="button" class="btn small ghost" data-act="xdel" aria-label="Angabe entfernen">✕</button>`}</div>`;
+const xrow = (k, v, ro) => `<div class="xrow"><input name="xk" value="${esc(k)}" placeholder="Bezeichnung" maxlength="40" list="dl-xkeys" autocomplete="off" ${ro ? "disabled" : ""}><input name="xv" value="${esc(v)}" placeholder="Wert" maxlength="200" ${k ? `list="${dlId("x:" + k)}"` : ""} autocomplete="off" ${ro ? "disabled" : ""}>${!ro && k ? dlist(dlId("x:" + k), seen("x:" + k)) : ""}${ro ? "<span></span>" : `<button type="button" class="btn small ghost" data-act="xdel" aria-label="Angabe entfernen">✕</button>`}</div>`;
 function closeModal() { $("#modal").innerHTML = ""; DRAFT = null; if (location.hash.startsWith("#item=")) history.replaceState(null, "", "#kleidung"); }
 async function saveItem(form) {
   const fd = new FormData(form), g = k => String(fd.get(k) || "").trim();
@@ -409,6 +442,8 @@ async function saveItem(form) {
   ks.forEach((k, i) => { k = String(k).trim(); const v = String(vs[i] || "").trim(); if (k && v) felder[k] = v; });
   XFIX.forEach(k => { const v = g("f:x:" + k); if (v) felder[k] = v; else delete felder[k]; });
   const row = { name: g("f:name"), groesse: g("f:groesse"), sn: g("f:sn"), herstellung: g("f:herstellung"), status: g("status") || "Lager", traeger: g("traeger"), notiz: g("notiz"), felder, code: DRAFT.code || "" };
+  for (const k of ["name", "groesse", "herstellung", "traeger"]) row[k] = canon(k, row[k]);
+  const xk = allXKeys(); for (const k of Object.keys(felder)) { const kk = XFIX.includes(k) ? k : (xk.find(x => normV(x) === normV(k)) || k); const v = canon("x:" + kk, felder[k]); delete felder[k]; felder[kk] = v; }
   const err = t => { $("#itemerr").innerHTML = `<div class="note err" style="margin-top:12px">${t}</div>`; };
   if (!row.name && !row.sn && !felder.Marke) return err("Bitte mindestens Name/Inhaber, Marke oder SN eintragen.");
   const dup = row.sn && S.items.find(i => i.sn === row.sn && i.id !== DRAFT.id);
@@ -420,6 +455,7 @@ async function saveItem(form) {
   if (error) return err("Speichern hat nicht geklappt. " + esc(error.message));
   const i = S.items.findIndex(x => x.id === data.id); if (i >= 0) S.items[i] = data; else S.items.push(data);
   S.items.sort((a, b) => (a.name || "").localeCompare(b.name || "", "de") || sizeSort(a.groesse || "", b.groesse || ""));
+  if (data.name && isJackeHose(data)) rememberName(data.name);
   const wasNew = !DRAFT.id; closeModal();
   toast(wasNew ? "Gespeichert ✓" : "Änderungen gespeichert");
   if (route() !== "kleidung") location.hash = "kleidung"; else render();
@@ -591,6 +627,13 @@ document.addEventListener("submit", async e => {
   else if (k === "item") saveItem(form);
   else if (k === "scanmanual") { const t = $("#scan-text").value; if (t.trim()) { scanStop(); handleScan(t); } }
   else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("kk_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
+});
+// Neue Zusatzangabe: sobald die Bezeichnung steht, passende Werte vorschlagen
+document.addEventListener("change", e => {
+  const k = e.target.closest?.('input[name="xk"]'); if (!k) return;
+  const row = k.closest(".xrow"), xv = row?.querySelector('input[name="xv"]'), key = k.value.trim(); if (!xv || !key) return;
+  const id = dlId("x:" + key); row.querySelectorAll("datalist").forEach(d => d.remove());
+  row.insertAdjacentHTML("beforeend", dlist(id, seen("x:" + key))); xv.setAttribute("list", id);
 });
 document.addEventListener("keydown", e => { const r = e.target.closest?.(".row[data-open]"); if (r && e.target === r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); r.click(); return; } if (e.key === "Escape") { if ($(".scan-ov")) scanStop(); else if ($("#modal").innerHTML) closeModal(); } });
 addEventListener("hashchange", () => { if (!location.hash.startsWith("#item=")) $("#modal").innerHTML = ""; render(); });
