@@ -143,7 +143,8 @@ const TILES = [["kleidung", "Kleidung"]];
 const STATUS = ["Lager", "Im Einsatz", "Reinigung", "Defekt", "Ausgesondert"];
 const stc = s => "st-" + String(s || "").replace(/\s+/g, "");
 // Feste Felder: Spalten in der Tabelle oder feste Schlüssel in "felder" (x:…)
-const FIX = [["name", "Name/Inhaber"], ["x:Marke", "Marke"], ["groesse", "Größe"], ["x:VZ", "VZ"], ["x:Lining VZ", "Lining VZ"], ["herstellung", "Herstellerdatum"], ["x:Feuerwehr", "Feuerwehr"], ["sn", "SN"]];
+const ARTEN = ["Einsatzjacke", "Hose", "Schuhe", "Helm", "Handschuhe", "Bundhose"];
+const FIX = [["x:Art", "Art"], ["name", "Name/Inhaber"], ["x:Marke", "Marke"], ["groesse", "Größe"], ["x:VZ", "VZ"], ["x:Lining VZ", "Lining VZ"], ["herstellung", "Herstellerdatum"], ["x:Feuerwehr", "Feuerwehr"], ["sn", "SN"]];
 const XFIX = FIX.filter(([k]) => k.startsWith("x:")).map(([k]) => k.slice(2));
 // Reihenfolge der Angaben ohne Beschriftung im Code: Info, Info 2, … Info 7
 const POS = ["x:Marke", "groesse", "name", "x:VZ", "herstellung", "x:Feuerwehr", "x:Lining VZ"];
@@ -165,10 +166,11 @@ const FIELD_RE = {
   groesse: /^(gr(ö|oe|o)(ß|ss|s)e|gr\.?|size|konfektion(sgr(ö|oe)(ß|ss)e)?)$/i,
   "x:Lining VZ": /^(lining\s*-?\s*vz|liner\s*-?\s*vz|lining)$/i,
   "x:VZ": /^vz$/i,
+  "x:Art": /^(art|typ|kleidungsart|bekleidung(sart)?|teil)$/i,
   "x:Marke": /^(marke|brand|hersteller|fabrikat)$/i,
   "x:Feuerwehr": /^(feuerwehr|ff|wehr|fw)$/i,
   herstellung: /^(herstellung(sdatum|sjahr|smonat)?|herstell?erdatum|herstelldatum|herst\.?\s*-?\s*datum|hergestellt(\s*am)?|produktion(sdatum)?|prod\.?\s*-?\s*datum|baujahr|mfg|manufactured|date of manufacture)$/i,
-  name: /^(name|inhaber|name\s*\/\s*inhaber|träger|traeger|bezeichnung|benennung|artikel(bezeichnung|name)?|produkt(name)?|modell|typ|art)$/i
+  name: /^(name|inhaber|name\s*\/\s*inhaber|träger|traeger|bezeichnung|benennung|artikel(bezeichnung|name)?|produkt(name)?|modell)$/i
 };
 const LBL = "[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9./_-]{0,24}";
 function splitPairs(raw) {
@@ -337,7 +339,7 @@ function renderList() {
   const ed = canEdit("kleidung");
   const rows = list.map(it => `<div class="row" role="button" tabindex="0" data-open="${it.id}">
       <div class="size">${esc(it.groesse || "–")}</div>
-      <div class="info"><h3>${esc(it.name || it.felder?.Marke || "Ohne Namen")}</h3>
+      <div class="info"><h3>${it.felder?.Art ? `<span style="color:var(--red)">${esc(it.felder.Art)}</span> · ` : ""}${esc(it.name || it.felder?.Marke || "Ohne Namen")}</h3>
         <div class="meta">${[["Marke", it.felder?.Marke], ["FW", it.felder?.Feuerwehr], ["VZ", it.felder?.VZ], ["Herst.", it.herstellung], ["SN", it.sn]].filter(([, x]) => x).map(([l, x]) => `<span>${l} <b>${esc(x)}</b></span>`).join("")}${it.traeger ? `<span>👤 <b>${esc(it.traeger)}</b></span>` : ""}</div></div>
       <div class="rowend">${ed ? `<div class="seg" role="group" aria-label="Status">${["Im Einsatz", "Lager"].map(st => `<button type="button" class="${stc(st).slice(3)}${it.status === st ? " on" : ""}" data-act="quick" data-id="${it.id}" data-s="${st}" aria-pressed="${it.status === st}">${st}</button>`).join("")}</div>` : ""}
         ${!ed || !["Im Einsatz", "Lager"].includes(it.status) ? `<span class="badge ${stc(it.status)}">${esc(it.status)}</span>` : ""}</div></div>`).join("");
@@ -362,10 +364,13 @@ function openItem(it, opts = {}) {
   const xrows = Object.entries(DRAFT.felder).filter(([k]) => !XFIX.includes(k)).map(([k, val]) => xrow(k, val, ro)).join("");
   const fv = k => esc(k.startsWith("x:") ? (DRAFT.felder[k.slice(2)] ?? "") : (it?.[k] ?? ""));
   const inp = ([k, l]) => `<div><label>${esc(l)}</label><input name="f:${esc(k)}" value="${fv(k)}" maxlength="${k === "name" ? 120 : 80}"${k === "sn" ? ' class="mono"' : ""}></div>`;
-  const fixHtml = `<div class="grid2">${FIX.map(inp).join("")}</div>`;
+  const curArt = DRAFT.felder.Art || "";
+  const artOpts = curArt && !ARTEN.includes(curArt) ? [...ARTEN, curArt] : ARTEN;
+  const fixHtml = `<label>Art</label><div class="seg-big" role="radiogroup" aria-label="Art">${artOpts.map(a => `<label><input type="radio" name="f:x:Art" value="${esc(a)}" ${a === curArt ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div>
+      <div class="grid2">${FIX.filter(([k]) => k !== "x:Art").map(inp).join("")}</div>`;
   $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="Kleidungsstück">
     <form data-form="item">
-      <h2>${isNew ? "Neues Kleidungsstück" : esc(it.name || it.felder?.Marke || "Kleidungsstück")}</h2>
+      <h2>${isNew ? "Neues Kleidungsstück" : esc([it.felder?.Art, it.name || it.felder?.Marke].filter(Boolean).join(" · ") || "Kleidungsstück")}</h2>
       ${opts.hint ? `<div class="note ${opts.hintCls || ""}" style="margin-top:8px">${opts.hint}</div>` : ""}
       <fieldset ${ro ? "disabled" : ""} style="border:0;padding:0;margin:0">
       ${fixHtml}
