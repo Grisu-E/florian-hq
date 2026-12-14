@@ -132,6 +132,17 @@ table.prev th{color:var(--muted)}
 .scroll{overflow:auto;max-height:50vh}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:4000;display:grid;place-items:center;cursor:zoom-out}
 .lightbox img{max-width:100vw;max-height:100vh;object-fit:contain}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.gal .thumb{width:100%;height:auto;aspect-ratio:1;cursor:zoom-in;position:relative}
+.gal .thumb.title::after{content:"⭐";position:absolute;top:4px;left:4px;font-size:14px;text-shadow:0 0 3px #000}
+.gal .addph{aspect-ratio:1;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;font-size:13px;font-weight:700;color:var(--red);position:relative;overflow:hidden;cursor:pointer;background:none}
+.gal .addph input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mini .thumb{width:52px;height:52px;cursor:zoom-in}
+.picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.picks div{position:relative}.picks img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
+.picks button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#17171A;color:#fff;font-size:12px;cursor:pointer}
+.lightbox .lbbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.lightbox .lbbar .btn{background:#fff;border:0}
+.lightbox .lbcount{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:0;right:0;text-align:center;color:#fff;font-weight:700;font-size:14px}
 .grp{margin:16px 4px 0;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
@@ -150,7 +161,7 @@ table.prev th{color:var(--muted)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hydranten";
-const VERSION = 2;
+const VERSION = 3;
 const BUCKET = "hy-fotos";
 const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
@@ -159,7 +170,7 @@ const ARTEN = ["Unterflurhydrant", "Überflurhydrant", "Löschwasserbrunnen", "L
 const ART_IC = { "Unterflurhydrant": "🟥", "Überflurhydrant": "🚒", "Löschwasserbrunnen": "⛲", "Löschwasserbehälter": "🛢️", "Löschteich": "💧", "Saugstelle": "🌊", "Sonstige": "📍" };
 const MAENGEL = ["Deckel klemmt", "Zugeparkt", "Zugewachsen", "Schild fehlt", "Schild falsch", "Schild verblasst", "Straßenkappe beschädigt", "Undicht", "Entwässerung defekt", "Wasser im Schacht", "Schwergängig", "Frostschaden"];
 const PUSH_CATS = [["mangel", "Mangel gemeldet"], ["behoben", "Mangel behoben"]];
-const S = { auth: "loading", authTab: "login", hyd: [], kon: {}, members: [], q: "", flt: "alle", sort: "nr", me: null, uid: null, recovery: false, urls: {}, pos: null };
+const S = { auth: "loading", authTab: "login", hyd: [], kon: {}, fot: {}, members: [], q: "", flt: "alle", sort: "nr", me: null, uid: null, recovery: false, urls: {}, pos: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lvl = t => !S.me ? "none" : S.me.role === "admin" ? "edit" : (S.me.tiles?.[t] || "none");
@@ -220,9 +231,20 @@ async function signThumbs(paths) {
 const imgDiv = (p, fallback, cls = "thumb", full) => `<div class="${cls}" data-img="${esc(p || "")}" ${full ? `data-full="${esc(full)}"` : ""} style="${p && S.urls[p] ? `background-image:url('${S.urls[p]}')` : ""}">${p && S.urls[p] ? "" : fallback}</div>`;
 async function lightbox(path) {
   if (!path) return;
-  let u = S.urls[path]; if (!u) { await signThumbs([path]); u = S.urls[path]; }
-  if (!u) return toast("Foto lässt sich nicht laden.");
-  const d = document.createElement("div"); d.className = "lightbox"; d.innerHTML = `<img src="${u}" alt="Foto">`; d.onclick = () => d.remove(); document.body.appendChild(d);
+  const h = CUR && S.hyd.find(x => x.id === CUR), list = h ? allPhotos(h) : [path];
+  let i = Math.max(0, list.indexOf(path));
+  const d = document.createElement("div"); d.className = "lightbox"; document.body.appendChild(d);
+  const show = async () => {
+    const p = list[i]; let u = S.urls[p]; if (!u) { await signThumbs([p]); u = S.urls[p]; }
+    if (!u) { d.remove(); return toast("Foto lässt sich nicht laden."); }
+    d.innerHTML = `<img src="${u}" alt="Foto">${list.length > 1 ? `<div class="lbcount">${i + 1} / ${list.length} · wischen zum Blättern</div>` : ""}
+      <div class="lbbar">${h && ED() ? `${p !== h.foto ? `<button class="btn small" data-act="phtitle" data-p="${esc(p)}">⭐ Als Titelbild</button>` : ""}<button class="btn small danger" data-act="phdel" data-p="${esc(p)}">🗑️ Löschen</button>` : ""}<button class="btn small" data-act="lbclose">Schließen</button></div>`;
+  };
+  let x0 = null;
+  d.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  d.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50 && list.length > 1) { i = (i + (dx < 0 ? 1 : -1) + list.length) % list.length; d.dataset.swiped = "1"; show(); } });
+  d.addEventListener("click", e => { if (d.dataset.swiped) { delete d.dataset.swiped; return; } if (e.target.tagName === "IMG" && list.length > 1) { i = (i + 1) % list.length; show(); } else if (!e.target.closest(".lbbar")) d.remove(); });
+  show();
 }
 
 function renderAuth() {
@@ -390,15 +412,19 @@ async function openHydrant(id) {
   if (!location.hash.startsWith("#h=")) { S.back = route(); history.pushState(null, "", "#h=" + id); S.pushed = true; }
   else if (location.hash !== "#h=" + id) history.replaceState(null, "", "#h=" + id);
   drawHydrant(h);
-  const { data } = await sb.from("hy_kontrollen").select("*").eq("hydrant_id", id).order("datum", { ascending: false });
-  S.kon[id] = data || [];
-  await signThumbs([h.foto, ...S.kon[id].map(k => thumbOf(k.foto))]);
+  const [{ data }, { data: fs }] = await Promise.all([
+    sb.from("hy_kontrollen").select("*").eq("hydrant_id", id).order("datum", { ascending: false }),
+    sb.from("hy_fotos").select("*").eq("hydrant_id", id).order("created_at", { ascending: false })]);
+  S.kon[id] = data || []; S.fot[id] = fs || [];
+  await signThumbs([h.foto, thumbOf(h.foto), ...S.fot[id].map(f => thumbOf(f.path)), ...S.kon[id].map(k => thumbOf(k.foto))]);
   if (CUR === id && $("#modal").innerHTML) drawHydrant(S.hyd.find(x => x.id === id));
 }
 function drawHydrant(h) {
   const z = zustand(h), ks = S.kon[h.id], ed = ED();
   const nav = h.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}` : h.ort ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.ort)}` : "";
-  const photo = h.foto ? (S.urls[h.foto] ? `<img class="photo" src="${S.urls[h.foto]}" data-full="${esc(h.foto)}" alt="Foto">` : `<div class="photo-ph" data-img="${esc(h.foto)}">Foto lädt …</div>`) : `<div class="photo-ph">Noch kein Foto${ed ? "<br>– bei der Kontrolle aufnehmen –" : ""}</div>`;
+  const photo = h.foto ? (S.urls[h.foto] ? `<img class="photo" src="${S.urls[h.foto]}" data-full="${esc(h.foto)}" alt="Titelbild">` : `<div class="photo-ph" data-img="${esc(h.foto)}">Foto lädt …</div>`) : `<div class="photo-ph">Noch kein Foto${ed ? "<br>– unten „+ Fotos“ antippen –" : ""}</div>`;
+  const fs = allPhotos(h);
+  const gal = fs.length || ed ? `<h3 style="margin:18px 0 0;font-size:17px">Fotos <span class="sub">(${fs.length})</span></h3><div class="gal">${fs.map(p => imgDiv(thumbOf(p), "📷", "thumb" + (p === h.foto ? " title" : ""), p)).join("")}${ed ? `<label class="addph">📷<br>+ Fotos<input type="file" accept="image/*" multiple data-addph="1"></label>` : ""}</div>` : "";
   $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(titleOf(h))}">
     <button type="button" class="mback" data-act="close">‹ Zurück</button>
     <div class="head" style="margin:0"><div class="grow"><h2>${esc(titleOf(h))}</h2><div class="sub">${esc(h.ort || "")}</div></div><span class="badge b-${z}">${ZLABEL[z]}</span></div>
@@ -410,12 +436,58 @@ function drawHydrant(h) {
       <dt>Standort</dt><dd>${h.lat != null ? `<span class="mono">${h.lat.toFixed(5)}, ${h.lng.toFixed(5)}</span>` : "nicht gesetzt"}</dd>
     </dl>
     ${h.notiz ? `<div class="note" style="white-space:pre-wrap">📝 ${esc(h.notiz)}</div>` : ""}
+    ${gal}
     <div class="actions">${ed ? `<button class="btn primary" data-act="check">✔︎ Kontrolle erfassen</button>` : ""}${nav ? `<a class="btn" href="${nav}" target="_blank" rel="noopener">🧭 Hinfahren</a>` : ""}${ed ? `<button class="btn ghost" data-act="edit">✏️ Bearbeiten</button>` : ""}</div>
     <h3 style="margin:22px 0 4px;font-size:17px">Kontrollen</h3>
-    ${ks == null ? `<p class="sub">Lädt …</p>` : ks.length ? ks.map(k => `<div class="hist">${k.foto ? imgDiv(thumbOf(k.foto), "📷", "thumb", k.foto) : `<div class="thumb">${k.ergebnis === "ok" ? "✅" : "⚠️"}</div>`}
+    ${ks == null ? `<p class="sub">Lädt …</p>` : ks.length ? ks.map(k => { const kp = konPhotos(k); return `<div class="hist"><div class="thumb">${k.ergebnis === "ok" ? "✅" : "⚠️"}</div>
       <div class="info"><span class="badge b-${k.ergebnis}">${k.ergebnis === "ok" ? "in Ordnung" : "Mangel"}</span> <span class="sub">${fmtDT(k.datum)}${k.by_name ? " · " + esc(k.by_name) : ""}</span>${k.notiz ? `<p>${esc(k.notiz)}</p>` : ""}
-      ${ed ? `<button class="back" style="font-size:13px;padding:4px 0 0;color:var(--muted)" data-act="kdel" data-id="${k.id}">Eintrag löschen</button>` : ""}</div></div>`).join("") : `<p class="sub">Noch keine Kontrolle eingetragen.</p>`}
+      ${kp.length ? `<div class="mini">${kp.map(p => imgDiv(thumbOf(p), "📷", "thumb", p)).join("")}</div>` : ""}
+      ${ed ? `<button class="back" style="font-size:13px;padding:4px 0 0;color:var(--muted)" data-act="kdel" data-id="${k.id}">Eintrag löschen</button>` : ""}</div></div>`; }).join("") : `<p class="sub">Noch keine Kontrolle eingetragen.</p>`}
   </div></div>`;
+}
+// Alle Fotos eines Hydranten (neueste zuerst), inkl. ältere Einzelfotos ohne Eintrag in hy_fotos
+function allPhotos(h) {
+  const l = (S.fot[h.id] || []).map(f => f.path);
+  for (const p of [h.foto, ...(S.kon[h.id] || []).map(k => k.foto)]) if (p && !l.includes(p)) l.push(p);
+  return l;
+}
+const konPhotos = k => { const l = (S.fot[k.hydrant_id] || []).filter(f => f.kontrolle_id === k.id).map(f => f.path); if (k.foto && !l.includes(k.foto)) l.unshift(k.foto); return l; };
+async function addPhotos(hid, files, kontrolle_id = null, onProgress) {
+  const paths = [];
+  for (let i = 0; i < files.length; i++) {
+    onProgress && onProgress(i + 1, files.length);
+    const path = await uploadPhoto(hid, files[i]);
+    const { error } = await sb.from("hy_fotos").insert({ hydrant_id: hid, kontrolle_id, path });
+    if (error) { removePhotos([path]); throw error; }
+    paths.push(path);
+  }
+  return paths;
+}
+async function addPhotosDirect(input) {
+  const files = [...(input.files || [])]; if (!files.length) return;
+  const h = S.hyd.find(x => x.id === CUR); if (!h) return;
+  try {
+    const paths = await addPhotos(h.id, files, null, (i, n) => toast(n > 1 ? `Foto ${i} von ${n} wird hochgeladen …` : "Foto wird hochgeladen …"));
+    if (!h.foto && paths.length) { const { data } = await sb.from("hy_hydranten").update({ foto: paths[0] }).eq("id", h.id).select().single(); if (data) Object.assign(h, data); }
+    toast(paths.length > 1 ? `${paths.length} Fotos gespeichert ✓` : "Foto gespeichert ✓");
+  } catch (e) { console.warn(e); toast("Foto hochladen hat nicht geklappt. Netz prüfen."); }
+  render(); openHydrant(h.id);
+}
+async function setTitle(path) {
+  const h = S.hyd.find(x => x.id === CUR); if (!h) return;
+  const { data, error } = await sb.from("hy_hydranten").update({ foto: path }).eq("id", h.id).select().single();
+  if (error) return toast("Hat nicht geklappt.");
+  Object.assign(h, data); $(".lightbox")?.remove(); toast("Titelbild gesetzt ⭐"); render(); drawHydrant(h);
+}
+async function delPhoto(path) {
+  const h = S.hyd.find(x => x.id === CUR); if (!h) return;
+  const row = (S.fot[h.id] || []).find(f => f.path === path);
+  if (row) { const { error } = await sb.from("hy_fotos").delete().eq("id", row.id); if (error) return toast("Löschen hat nicht geklappt."); }
+  for (const k of (S.kon[h.id] || []).filter(k => k.foto === path)) { await sb.from("hy_kontrollen").update({ foto: null }).eq("id", k.id); k.foto = null; }
+  S.fot[h.id] = (S.fot[h.id] || []).filter(f => f.path !== path);
+  if (h.foto === path) { const next = allPhotos({ ...h, foto: null })[0] || null; await sb.from("hy_hydranten").update({ foto: next }).eq("id", h.id); h.foto = next; }
+  removePhotos([path]);
+  $(".lightbox")?.remove(); toast("Foto gelöscht"); render(); drawHydrant(h);
 }
 function closeModal() {
   $("#modal").innerHTML = ""; CUR = null;
@@ -442,24 +514,26 @@ async function uploadPhoto(hid, file) {
 }
 const removePhotos = paths => { const p = paths.filter(Boolean).flatMap(x => [x, thumbOf(x)]); return p.length ? sb.storage.from(BUCKET).remove(p) : null; };
 function photoPicker(label) {
-  return `<label>${label}</label><div class="pick"><span class="btn filebtn">📷 Foto aufnehmen<input type="file" name="foto" accept="image/*" capture="environment"></span><span class="btn filebtn ghost">🖼️ Aus Galerie<input type="file" name="foto2" accept="image/*"></span><img id="pickprev" hidden alt="Vorschau"></div>`;
+  return `<label>${label}</label><div class="pick"><span class="btn filebtn">📷 Foto aufnehmen<input type="file" name="foto" accept="image/*" capture="environment"></span><span class="btn filebtn ghost">🖼️ Aus Galerie<input type="file" name="foto2" accept="image/*" multiple></span></div><div class="picks" id="picks"></div><p class="sub" style="font-size:12px;margin:4px 0 0">Mehrere Fotos möglich: einfach nochmal aufnehmen oder in der Galerie mehrere auswählen.</p>`;
 }
-let PICKED = null;
+let PICKED = [];
+const drawPicks = () => { const el = $("#picks"); if (el) el.innerHTML = PICKED.map((f, i) => `<div><img src="${f._u || (f._u = URL.createObjectURL(f))}" alt="Foto ${i + 1}"><button type="button" data-act="unpick" data-i="${i}" aria-label="Foto entfernen">✕</button></div>`).join(""); };
 document.addEventListener("change", e => {
+  if (e.target.dataset?.addph) { addPhotosDirect(e.target); return; }
   if (!["foto", "foto2"].includes(e.target.name)) return;
-  const f = e.target.files?.[0]; if (!f) return; PICKED = f;
-  const p = $("#pickprev"); if (p) { p.src = URL.createObjectURL(f); p.hidden = false; }
+  const fs = [...(e.target.files || [])]; if (!fs.length) return;
+  PICKED.push(...fs); e.target.value = ""; drawPicks();
 });
 
 /* ---------- Kontrolle erfassen ---------- */
 function openCheck() {
-  const h = S.hyd.find(x => x.id === CUR); if (!h) return; PICKED = null;
+  const h = S.hyd.find(x => x.id === CUR); if (!h) return; PICKED = [];
   $("#modal").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrolle">
     <form data-form="check">
       <button type="button" class="mback" data-act="reopen">‹ Zurück</button>
       <h2>Kontrolle</h2><div class="sub">${esc(titleOf(h))} · ${esc(h.ort || "")}</div>
       <label>Ergebnis</label><div class="seg-big erg" role="radiogroup" aria-label="Ergebnis"><label><input type="radio" name="erg" value="ok" checked><span>✅ In Ordnung</span></label><label><input type="radio" name="erg" value="mangel"><span>⚠️ Mangel</span></label></div>
-      ${photoPicker("Foto")}
+      ${photoPicker("Fotos")}
       <label>Notiz</label>
       <div class="chips" style="margin:0 0 8px">${MAENGEL.map(m => `<button type="button" class="chip add" data-act="addm" data-m="${esc(m)}">+ ${esc(m)}</button>`).join("")}</div>
       <textarea name="notiz" rows="3" maxlength="2000" placeholder="z. B. Deckel freigemacht, Schild schief"></textarea>
@@ -476,15 +550,18 @@ async function saveCheck(form) {
   const gpsOk = !!fd.get("gps") && gpsFresh();
   if (fd.get("gps") && !gpsOk) return err(!S.pos || Date.now() - S.posTs > 120000 ? "Standort ist noch nicht ermittelt. Kurz warten oder den Haken beim Standort entfernen." : `Standort zu ungenau (± ${Math.round(S.acc)} m). Unter freiem Himmel nochmal probieren oder den Haken entfernen.`);
   try {
-    let foto = null;
-    if (PICKED) foto = await uploadPhoto(h.id, PICKED);
-    const row = { hydrant_id: h.id, ergebnis: fd.get("erg") || "ok", notiz: String(fd.get("notiz") || "").trim(), foto, by_name: S.me.name || S.me.email || "" };
-    const { error } = await sb.from("hy_kontrollen").insert(row);
-    if (error) { if (foto) removePhotos([foto]); return err("Speichern hat nicht geklappt: " + error.message); }
+    const ups = [];
+    for (let i = 0; i < PICKED.length; i++) { btn.textContent = `Foto ${i + 1} von ${PICKED.length} …`; ups.push(await uploadPhoto(h.id, PICKED[i])); }
+    btn.textContent = "Speichert …";
+    const row = { hydrant_id: h.id, ergebnis: fd.get("erg") || "ok", notiz: String(fd.get("notiz") || "").trim(), foto: ups[0] || null, by_name: S.me.name || S.me.email || "" };
+    const { data: kr, error } = await sb.from("hy_kontrollen").insert(row).select().single();
+    if (error) { removePhotos(ups); return err("Speichern hat nicht geklappt: " + error.message); }
+    if (ups.length) { const { error: fe } = await sb.from("hy_fotos").insert(ups.map(path => ({ hydrant_id: h.id, kontrolle_id: kr.id, path }))); if (fe) toast("Kontrolle gespeichert, aber nicht alle Fotos zugeordnet."); }
+    const foto = ups[0];
     if (gpsOk) await sb.from("hy_hydranten").update({ lat: S.pos[0], lng: S.pos[1] }).eq("id", h.id);
     const { data: nh } = await sb.from("hy_hydranten").select("*").eq("id", h.id).single();
     if (nh) Object.assign(h, nh);
-    if (foto) await signThumbs([foto, thumbOf(foto)]);
+    if (ups.length) await signThumbs([foto, ...ups.map(thumbOf)]);
     toast(row.ergebnis === "ok" ? "Kontrolle gespeichert ✓" : "Mangel gemeldet");
     render(); openHydrant(h.id);
   } catch (e) { console.warn(e); err("Foto hochladen hat nicht geklappt. Netz prüfen und nochmal versuchen."); }
@@ -492,21 +569,23 @@ async function saveCheck(form) {
 async function delKontrolle(a) {
   if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen?"; a.style.color = "var(--crit)"; return; }
   const h = S.hyd.find(x => x.id === CUR), k = (S.kon[CUR] || []).find(x => x.id === a.dataset.id); if (!k) return;
-  const { error } = await sb.from("hy_kontrollen").delete().eq("id", k.id);
+  const kp = konPhotos(k);
+  const { error } = await sb.from("hy_kontrollen").delete().eq("id", k.id); // Foto-Einträge der Kontrolle gehen mit
   if (error) return toast("Löschen hat nicht geklappt.");
-  const rest = S.kon[CUR].filter(x => x.id !== k.id), latest = rest[0];
-  const stillUsed = rest.some(x => x.foto === k.foto);
+  S.kon[CUR] = S.kon[CUR].filter(x => x.id !== k.id);
+  S.fot[CUR] = (S.fot[CUR] || []).filter(f => f.kontrolle_id !== k.id);
+  const rest = S.kon[CUR], latest = rest[0];
   const patch = latest ? { status: latest.ergebnis, geprueft_am: latest.datum, geprueft_von: latest.by_name || h.geprueft_von } : { status: "offen", geprueft_am: null, geprueft_von: null };
-  if (k.foto && h.foto === k.foto) patch.foto = rest.find(x => x.foto)?.foto || null;
+  if (h.foto && kp.includes(h.foto)) patch.foto = allPhotos({ ...h, foto: null })[0] || null;
   await sb.from("hy_hydranten").update(patch).eq("id", h.id);
   Object.assign(h, patch);
-  if (k.foto && !stillUsed && patch.foto !== k.foto) removePhotos([k.foto]);
+  removePhotos(kp.filter(p => !allPhotos(h).includes(p)));
   toast("Eintrag gelöscht"); render(); openHydrant(h.id);
 }
 
 /* ---------- Hydrant anlegen / bearbeiten ---------- */
 function openEdit(h) {
-  const isNew = !h; h = h || { art: "Unterflurhydrant" }; PICKED = null;
+  const isNew = !h; h = h || { art: "Unterflurhydrant" }; PICKED = [];
   const arts = ARTEN.includes(h.art) ? ARTEN : [...ARTEN, h.art];
   $("#modal").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Hydrant bearbeiten">
     <form data-form="edit" data-id="${h.id || ""}">
@@ -517,7 +596,7 @@ function openEdit(h) {
       <label>Örtlichkeit</label><input name="ort" value="${esc(h.ort || "")}" maxlength="200" placeholder="z. B. Seestraße 12, vor Garage" list="dl-ort" autocomplete="off"><datalist id="dl-ort">${[...new Set(S.hyd.map(x => streetOf(x.ort)).filter(Boolean))].sort(natCmp).map(s => `<option value="${esc(s)} ">`).join("")}</datalist>
       <label>Standort (Breite, Länge)</label><div style="display:flex;gap:8px"><input name="coord" class="mono" value="${h.lat != null ? `${h.lat}, ${h.lng}` : ""}" placeholder="47.57351, 9.61052"><button type="button" class="btn" data-act="gpsfill" style="flex:none">📍 Hier</button></div>
       <label>Notiz zum Hydranten</label><textarea name="notiz" rows="3" maxlength="2000" placeholder="z. B. hinter der Hecke, Schlüssel bei …">${esc(h.notiz || "")}</textarea>
-      ${photoPicker(h.foto ? "Foto ersetzen" : "Foto")}
+      ${photoPicker(isNew ? "Fotos" : "Fotos hinzufügen")}
       <div id="ederr"></div>
       <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="${isNew ? "close" : "reopen"}">Abbrechen</button><span class="grow"></span>${!isNew ? `<button type="button" class="btn danger" data-act="hdel">Löschen</button>` : ""}</div>
     </form></div></div>`;
@@ -543,14 +622,12 @@ async function saveEdit(form) {
   const { data, error } = await q;
   if (error) { btn.disabled = false; btn.textContent = "Speichern"; return err("Speichern hat nicht geklappt: " + esc(error.message)); }
   let h = data;
-  if (PICKED) {
+  if (PICKED.length) {
     try {
-      const old = S.hyd.find(x => x.id === h.id)?.foto, foto = await uploadPhoto(h.id, PICKED);
-      const r = await sb.from("hy_hydranten").update({ foto }).eq("id", h.id).select().single(); if (r.data) h = r.data;
-      await signThumbs([foto, thumbOf(foto)]);
-      const ks = S.kon[h.id], usedByCheck = !ks || ks.some(k => k.foto === old); // Verlauf unbekannt → sicherheitshalber behalten
-      if (old && !usedByCheck) removePhotos([old]);
-    } catch (e) { console.warn(e); toast("Gespeichert, aber das Foto hat nicht geklappt."); }
+      const paths = await addPhotos(h.id, PICKED, null, (i, n) => { btn.textContent = `Foto ${i} von ${n} …`; });
+      if (!h.foto) { const r = await sb.from("hy_hydranten").update({ foto: paths[0] }).eq("id", h.id).select().single(); if (r.data) h = r.data; }
+      await signThumbs([h.foto, ...paths.map(thumbOf)]);
+    } catch (e) { console.warn(e); toast("Gespeichert, aber nicht alle Fotos haben geklappt."); }
   }
   const i = S.hyd.findIndex(x => x.id === h.id); if (i >= 0) S.hyd[i] = h; else S.hyd.push(h);
   toast(id ? "Gespeichert" : "Angelegt ✓");
@@ -696,7 +773,7 @@ async function pushOff() { try { const reg = await navigator.serviceWorker.ready
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click", async e => {
-  const full = e.target.closest("[data-full]"); if (full && full.dataset.full) { lightbox(full.dataset.full); return; }
+  const full = e.target.closest("[data-full]"); if (full && full.dataset.full && !e.target.closest(".lightbox")) { lightbox(full.dataset.full); return; }
   const go = e.target.closest("[data-go]"); if (go) { location.hash = go.dataset.go; return; }
   const op = e.target.closest("[data-open]"); if (op) { openHydrant(op.dataset.open); return; }
   const fl = e.target.closest("[data-flt]"); if (fl) { S.flt = fl.dataset.flt; render(); return; }
@@ -713,6 +790,10 @@ document.addEventListener("click", async e => {
   else if (act === "close") closeModal();
   else if (act === "reopen") { const id = CUR; if (id) openHydrant(id); else closeModal(); }
   else if (act === "check") openCheck();
+  else if (act === "unpick") { PICKED.splice(+a.dataset.i, 1); drawPicks(); }
+  else if (act === "lbclose") $(".lightbox")?.remove();
+  else if (act === "phtitle") setTitle(a.dataset.p);
+  else if (act === "phdel") { if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen?"; return; } delPhoto(a.dataset.p); }
   else if (act === "edit") openEdit(S.hyd.find(x => x.id === CUR));
   else if (act === "new") { CUR = null; openEdit(null); }
   else if (act === "hdel") delHydrant(a);

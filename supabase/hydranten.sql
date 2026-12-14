@@ -270,3 +270,35 @@ begin
   return new;
 end $$;
 revoke all on function public.hy_kontrolle_apply() from public, anon, authenticated;
+
+-- =====================================================================
+--  v3: beliebig viele Fotos je Hydrant (und je Kontrolle)
+--  hy_hydranten.foto bleibt das Titelbild, hy_kontrollen.foto das erste Foto der Kontrolle
+-- =====================================================================
+create table if not exists public.hy_fotos (
+  id uuid primary key default gen_random_uuid(),
+  hydrant_id uuid not null references public.hy_hydranten(id) on delete cascade,
+  kontrolle_id uuid references public.hy_kontrollen(id) on delete cascade,
+  tile text not null default 'hydranten' check (tile = 'hydranten'),
+  path text not null unique check (length(path) <= 300),
+  by_user uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists hy_fotos_hydrant_idx on public.hy_fotos(hydrant_id, created_at desc);
+create index if not exists hy_fotos_kontrolle_idx on public.hy_fotos(kontrolle_id);
+create index if not exists hy_fotos_by_user_idx on public.hy_fotos(by_user);
+alter table public.hy_fotos enable row level security;
+create or replace function public.hy_fotos_stamp() returns trigger
+language plpgsql set search_path to 'public' as $$
+begin
+  new.by_user := auth.uid(); new.created_at := now();
+  if split_part(new.path, '/', 1) <> new.hydrant_id::text then raise exception 'Foto-Pfad passt nicht zum Hydranten'; end if;
+  return new;
+end $$;
+drop trigger if exists hy_fotos_stamp on public.hy_fotos;
+create trigger hy_fotos_stamp before insert on public.hy_fotos for each row execute function public.hy_fotos_stamp();
+create policy hy_fotos_row_select on public.hy_fotos for select to authenticated using (public.hy_can_view(tile));
+create policy hy_fotos_row_insert on public.hy_fotos for insert to authenticated with check (public.hy_can_edit(tile));
+create policy hy_fotos_row_delete on public.hy_fotos for delete to authenticated using (public.hy_can_edit(tile));
+revoke all on public.hy_fotos from anon;
+revoke all on function public.hy_fotos_stamp() from public, anon, authenticated;
