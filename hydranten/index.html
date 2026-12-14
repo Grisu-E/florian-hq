@@ -143,6 +143,11 @@ table.prev th{color:var(--muted)}
 .lightbox .lbbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .lightbox .lbbar .btn{background:#fff;border:0}
 .lightbox .lbcount{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:0;right:0;text-align:center;color:#fff;font-weight:700;font-size:14px}
+.row .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:16px;color:#fff}
+.row.sel{box-shadow:0 0 0 2px var(--crit) inset,var(--shadow)}.row.sel .ck{background:var(--crit);border-color:var(--crit)}
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:#17171A;color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
+.selbar b{flex:1;min-width:110px}.selbar .btn{border:0}.selbar .btn.ghost{color:#fff;border:1px solid #444}
+.btn.dangerfill{background:var(--crit);border-color:var(--crit);color:#fff}
 .grp{margin:16px 4px 0;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
@@ -161,7 +166,7 @@ table.prev th{color:var(--muted)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hydranten";
-const VERSION = 7;
+const VERSION = 8;
 const BUCKET = "hy-fotos";
 const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
@@ -170,7 +175,7 @@ const ARTEN = ["Unterflurhydrant", "Überflurhydrant", "Löschwasserbrunnen", "L
 const ART_IC = { "Unterflurhydrant": "🟥", "Überflurhydrant": "🚒", "Löschwasserbrunnen": "⛲", "Löschwasserbehälter": "🛢️", "Löschteich": "💧", "Saugstelle": "🌊", "Sonstige": "📍" };
 const MAENGEL = ["Deckel klemmt", "Zugeparkt", "Zugewachsen", "Schild fehlt", "Schild falsch", "Schild verblasst", "Straßenkappe beschädigt", "Undicht", "Entwässerung defekt", "Wasser im Schacht", "Schwergängig", "Frostschaden"];
 const PUSH_CATS = [["mangel", "Mangel gemeldet"], ["behoben", "Mangel behoben"]];
-const S = { auth: "loading", authTab: "login", hyd: [], kon: {}, fot: {}, members: [], q: "", flt: "alle", sort: "nr", me: null, uid: null, recovery: false, urls: {}, pos: null };
+const S = { auth: "loading", authTab: "login", hyd: [], kon: {}, fot: {}, sel: new Set(), selMode: false, members: [], q: "", flt: "alle", sort: "nr", me: null, uid: null, recovery: false, urls: {}, pos: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lvl = t => !S.me ? "none" : S.me.role === "admin" ? "edit" : (S.me.tiles?.[t] || "none");
@@ -300,7 +305,10 @@ function render() {
   const r = route(), cv = canView("hydranten");
   $("#homebtn")?.classList.toggle("on", r !== "home");
   app.innerHTML = r === "liste" && cv ? renderList() : r === "karte" && cv ? renderMap() : r === "import" && ED() ? renderImport() : r === "personen" && isAdmin() ? renderMembers() : r === "push" ? renderPush() : renderHome();
-  if (r === "liste" && ED()) document.body.insertAdjacentHTML("beforeend", `<button class="fab" data-act="new">+ Neu</button>`);
+  document.querySelector(".selbar")?.remove();
+  if (r !== "liste") { S.selMode = false; S.sel.clear(); }
+  if (r === "liste" && ED() && S.selMode) document.body.insertAdjacentHTML("beforeend", `<div class="selbar"><b>${S.sel.size} ausgewählt</b><button class="btn ghost small" data-act="seloff">Abbrechen</button><button class="btn dangerfill" data-act="seldel" ${S.sel.size ? "" : "disabled"}>🗑️ ${S.sel.size} löschen</button></div>`);
+  else if (r === "liste" && ED()) document.body.insertAdjacentHTML("beforeend", `<button class="fab" data-act="new">+ Neu</button>`);
   if (r === "karte" && cv) initMap();
   if (r === "push") refreshPush();
   const m = location.hash.match(/^#h=(.+)$/);
@@ -338,6 +346,8 @@ function filtered() {
 }
 function rowHtml(h) {
   const z = zustand(h), d = dist(h);
+  if (S.selMode) return `<button class="row${S.sel.has(h.id) ? " sel" : ""}" data-pick="${h.id}" aria-pressed="${S.sel.has(h.id)}"><span class="ck">${S.sel.has(h.id) ? "✓" : ""}</span>${imgDiv(thumbOf(h.foto), ART_IC[h.art] || "📍")}
+    <div class="info"><h3>${esc(titleOf(h))}</h3><div class="meta"><span>${esc(h.ort || "ohne Örtlichkeit")}</span></div></div></button>`;
   return `<button class="row" data-open="${h.id}">${imgDiv(thumbOf(h.foto), ART_IC[h.art] || "📍")}
     <div class="info"><h3>${esc(titleOf(h))}</h3>
       <div class="meta"><span>${esc(h.ort || "ohne Örtlichkeit")}</span>${d != null ? `<span>📍 <b>${fmtDist(d)}</b></span>` : ""}${h.geprueft_am ? `<span>zuletzt ${fmtD(h.geprueft_am)}</span>` : ""}${h.notiz ? `<span>📝</span>` : ""}</div></div>
@@ -351,7 +361,8 @@ function renderList() {
   else rows = l.map(rowHtml).join("");
   return `<button class="back" data-go="">‹ Übersicht</button>
     <div class="panel"><div class="head"><div class="grow"><h2>Hydranten & Löschwasser</h2><span class="sub">${l.length} von ${S.hyd.length} · Kontrolle ${YEAR()}</span></div>
-      ${S.hyd.length ? `<button class="btn small ghost" data-act="csv">CSV</button>` : ""}</div>
+      ${S.hyd.length ? `<button class="btn small ghost" data-act="csv">CSV</button>` : ""}${S.hyd.length && ED() && !S.selMode ? `<button class="btn small danger" data-act="selon">🗑️ Löschen …</button>` : ""}</div>
+      ${S.selMode ? (() => { const last = lastImport(); return `<div class="note err" style="margin:0 0 10px">Zum Löschen antippen. ${l.length ? `<button class="chip" data-act="selall" style="margin:6px 4px 0 0">${l.every(h => S.sel.has(h.id)) ? "Keine" : `Alle ${l.length} angezeigten`}</button>` : ""}${last.length && last.length < S.hyd.length + 1 ? `<button class="chip" data-act="sellast" style="margin-top:6px">Zuletzt eingelesen (${last.length})</button>` : ""}</div>`; })() : ""}
       <input type="search" id="q" placeholder="Suchen: Nr., Straße, Notiz …" value="${esc(S.q)}" autocomplete="off">
       <div class="chips">${f.map(([k, t]) => `<button class="chip ${S.flt === k ? "on" : ""}" data-flt="${k}">${t}</button>`).join("")}</div>
       <div class="chips" style="margin-top:8px"><span class="sub" style="align-self:center;margin-right:4px">Sortieren:</span>${[["nr", "Nummer"], ["ort", "Straße"], ["nah", "📍 In der Nähe"]].map(([k, t]) => `<button class="chip ${S.sort === k ? "on" : ""}" data-sort="${k}">${t}</button>`).join("")}</div>
@@ -438,7 +449,7 @@ function drawHydrant(h) {
     </dl>
     ${h.notiz ? `<div class="note" style="white-space:pre-wrap">📝 ${esc(h.notiz)}</div>` : ""}
     ${gal}
-    <div class="actions">${ed ? `<button class="btn primary" data-act="check">✔︎ Kontrolle erfassen</button>` : ""}${nav ? `<a class="btn" href="${nav}" target="_blank" rel="noopener">🧭 Hinfahren</a>` : ""}${ed ? `<button class="btn ghost" data-act="edit">✏️ Bearbeiten</button>` : ""}</div>
+    <div class="actions">${ed ? `<button class="btn primary" data-act="check">✔︎ Kontrolle erfassen</button>` : ""}${nav ? `<a class="btn" href="${nav}" target="_blank" rel="noopener">🧭 Hinfahren</a>` : ""}${ed ? `<button class="btn ghost" data-act="edit">✏️ Bearbeiten</button><button class="btn ghost danger" data-act="hdel1">🗑️ Löschen</button>` : ""}</div>
     <h3 style="margin:22px 0 4px;font-size:17px">Kontrollen</h3>
     ${ks == null ? `<p class="sub">Lädt …</p>` : ks.length ? ks.map(k => { const kp = konPhotos(k); return `<div class="hist"><div class="thumb">${k.ergebnis === "ok" ? "✅" : "⚠️"}</div>
       <div class="info"><span class="badge b-${k.ergebnis}">${k.ergebnis === "ok" ? "in Ordnung" : "Mangel"}</span> <span class="sub">${fmtDT(k.datum)}${k.by_name ? " · " + esc(k.by_name) : ""}</span>${k.notiz ? `<p>${esc(k.notiz)}</p>` : ""}
@@ -640,14 +651,46 @@ async function saveEdit(form) {
   $("#modal").innerHTML = ""; if (!location.hash.startsWith("#h=")) S.back = route();
   history.replaceState(null, "", "#h=" + h.id); render();
 }
-async function delHydrant(a) {
-  if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen? (mit allen Kontrollen)"; return; }
-  const id = a.closest("form").dataset.id;
+async function delHydrant(a, id) {
+  if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen? (mit allen Kontrollen und Fotos)"; return; }
+  id = id || a.closest("form").dataset.id;
   const { data: files } = await sb.storage.from(BUCKET).list(id, { limit: 1000 });
   const { error } = await sb.from("hy_hydranten").delete().eq("id", id);
   if (error) return toast("Löschen hat nicht geklappt.");
   if (files?.length) sb.storage.from(BUCKET).remove(files.map(f => `${id}/${f.name}`));
   S.hyd = S.hyd.filter(x => x.id !== id); closeModal(); toast("Gelöscht"); render();
+}
+
+/* ---------- Mehrere löschen ---------- */
+// Hydranten aus dem letzten Einlesen (gleicher Zeitstempel = ein Import-Vorgang)
+function lastImport() {
+  if (!S.hyd.length) return [];
+  const t = S.hyd.map(h => h.created_at).sort().pop();
+  const l = S.hyd.filter(h => h.created_at === t);
+  return l.length > 1 ? l : [];
+}
+async function removeFolders(ids) {
+  for (let i = 0; i < ids.length; i += 5) await Promise.all(ids.slice(i, i + 5).map(async id => {
+    const { data: files } = await sb.storage.from(BUCKET).list(id, { limit: 1000 });
+    if (files?.length) await sb.storage.from(BUCKET).remove(files.map(f => `${id}/${f.name}`));
+  }));
+}
+async function deleteMany(btn) {
+  const ids = [...S.sel]; if (!ids.length) return;
+  const nK = ids.filter(id => S.hyd.find(h => h.id === id)?.geprueft_am).length;
+  if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = `Wirklich ${ids.length} löschen?${nK ? ` (${nK} mit Kontrollen)` : ""}`; return; }
+  btn.disabled = true; btn.textContent = "Wird gelöscht …";
+  let done = 0;
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = ids.slice(i, i + 100);
+    const { error } = await sb.from("hy_hydranten").delete().in("id", part);
+    if (error) { toast("Löschen hat nicht ganz geklappt."); break; }
+    done += part.length; S.hyd = S.hyd.filter(h => !part.includes(h.id)); part.forEach(id => S.sel.delete(id));
+    removeFolders(part); // Fotos im Hintergrund aufräumen
+  }
+  if (done) toast(`${done} gelöscht`);
+  if (!S.sel.size) S.selMode = false;
+  render();
 }
 
 /* ---------- Liste einlesen ---------- */
@@ -829,6 +872,7 @@ async function pushOff() { try { const reg = await navigator.serviceWorker.ready
 document.addEventListener("click", async e => {
   const full = e.target.closest("[data-full]"); if (full && full.dataset.full && !e.target.closest(".lightbox")) { lightbox(full.dataset.full); return; }
   const go = e.target.closest("[data-go]"); if (go) { location.hash = go.dataset.go; return; }
+  const pk = e.target.closest("[data-pick]"); if (pk) { const id = pk.dataset.pick; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); render(); return; }
   const op = e.target.closest("[data-open]"); if (op) { openHydrant(op.dataset.open); return; }
   const fl = e.target.closest("[data-flt]"); if (fl) { S.flt = fl.dataset.flt; render(); return; }
   const so = e.target.closest("[data-sort]"); if (so) { S.sort = so.dataset.sort; if (S.sort === "nah") locate(() => render()); render(); return; }
@@ -851,6 +895,12 @@ document.addEventListener("click", async e => {
   else if (act === "edit") openEdit(S.hyd.find(x => x.id === CUR));
   else if (act === "new") { CUR = null; openEdit(null); }
   else if (act === "hdel") delHydrant(a);
+  else if (act === "hdel1") delHydrant(a, CUR);
+  else if (act === "selon") { S.selMode = true; S.sel.clear(); render(); }
+  else if (act === "seloff") { S.selMode = false; S.sel.clear(); render(); }
+  else if (act === "selall") { const l = filtered(); if (l.every(h => S.sel.has(h.id))) l.forEach(h => S.sel.delete(h.id)); else l.forEach(h => S.sel.add(h.id)); render(); }
+  else if (act === "sellast") { lastImport().forEach(h => S.sel.add(h.id)); render(); }
+  else if (act === "seldel") deleteMany(a);
   else if (act === "kdel") delKontrolle(a);
   else if (act === "addm") { const t = document.querySelector('textarea[name="notiz"]'); t.value = (t.value.trim() ? t.value.trim() + ", " : "") + a.dataset.m; const m = document.querySelector('input[name="erg"][value="mangel"]'); if (m) m.checked = true; }
   else if (act === "gpsfill") locate(p => { const i = document.querySelector('input[name="coord"]'); if (i) { i.value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; toast(`Standort übernommen (± ${Math.round(p.coords.accuracy)} m)`); } });
