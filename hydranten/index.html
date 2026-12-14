@@ -161,7 +161,7 @@ table.prev th{color:var(--muted)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hydranten";
-const VERSION = 3;
+const VERSION = 4;
 const BUCKET = "hy-fotos";
 const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
@@ -241,8 +241,9 @@ async function lightbox(path) {
       <div class="lbbar">${h && ED() ? `${p !== h.foto ? `<button class="btn small" data-act="phtitle" data-p="${esc(p)}">⭐ Als Titelbild</button>` : ""}<button class="btn small danger" data-act="phdel" data-p="${esc(p)}">🗑️ Löschen</button>` : ""}<button class="btn small" data-act="lbclose">Schließen</button></div>`;
   };
   let x0 = null;
-  d.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-  d.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50 && list.length > 1) { i = (i + (dx < 0 ? 1 : -1) + list.length) % list.length; d.dataset.swiped = "1"; show(); } });
+  d.addEventListener("touchstart", e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  d.addEventListener("touchmove", e => { if (e.touches.length > 1) x0 = null; }, { passive: true }); // Zoomen ist kein Wischen
+  d.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50 && list.length > 1) { i = (i + (dx < 0 ? 1 : -1) + list.length) % list.length; d.dataset.swiped = "1"; setTimeout(() => delete d.dataset.swiped, 350); show(); } });
   d.addEventListener("click", e => { if (d.dataset.swiped) { delete d.dataset.swiped; return; } if (e.target.tagName === "IMG" && list.length > 1) { i = (i + 1) % list.length; show(); } else if (!e.target.closest(".lbbar")) d.remove(); });
   show();
 }
@@ -417,7 +418,7 @@ async function openHydrant(id) {
     sb.from("hy_fotos").select("*").eq("hydrant_id", id).order("created_at", { ascending: false })]);
   S.kon[id] = data || []; S.fot[id] = fs || [];
   await signThumbs([h.foto, thumbOf(h.foto), ...S.fot[id].map(f => thumbOf(f.path)), ...S.kon[id].map(k => thumbOf(k.foto))]);
-  if (CUR === id && $("#modal").innerHTML) drawHydrant(S.hyd.find(x => x.id === id));
+  if (CUR === id && document.querySelector(`[data-detail="${id}"]`)) drawHydrant(S.hyd.find(x => x.id === id)); // nur wenn das Detail noch offen ist
 }
 function drawHydrant(h) {
   const z = zustand(h), ks = S.kon[h.id], ed = ED();
@@ -425,7 +426,7 @@ function drawHydrant(h) {
   const photo = h.foto ? (S.urls[h.foto] ? `<img class="photo" src="${S.urls[h.foto]}" data-full="${esc(h.foto)}" alt="Titelbild">` : `<div class="photo-ph" data-img="${esc(h.foto)}">Foto lädt …</div>`) : `<div class="photo-ph">Noch kein Foto${ed ? "<br>– unten „+ Fotos“ antippen –" : ""}</div>`;
   const fs = allPhotos(h);
   const gal = fs.length || ed ? `<h3 style="margin:18px 0 0;font-size:17px">Fotos <span class="sub">(${fs.length})</span></h3><div class="gal">${fs.map(p => imgDiv(thumbOf(p), "📷", "thumb" + (p === h.foto ? " title" : ""), p)).join("")}${ed ? `<label class="addph">📷<br>+ Fotos<input type="file" accept="image/*" multiple data-addph="1"></label>` : ""}</div>` : "";
-  $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(titleOf(h))}">
+  $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(titleOf(h))}" data-detail="${h.id}">
     <button type="button" class="mback" data-act="close">‹ Zurück</button>
     <div class="head" style="margin:0"><div class="grow"><h2>${esc(titleOf(h))}</h2><div class="sub">${esc(h.ort || "")}</div></div><span class="badge b-${z}">${ZLABEL[z]}</span></div>
     ${photo}
@@ -466,12 +467,13 @@ async function addPhotos(hid, files, kontrolle_id = null, onProgress) {
 async function addPhotosDirect(input) {
   const files = [...(input.files || [])]; if (!files.length) return;
   const h = S.hyd.find(x => x.id === CUR); if (!h) return;
+  const paths = [];
   try {
-    const paths = await addPhotos(h.id, files, null, (i, n) => toast(n > 1 ? `Foto ${i} von ${n} wird hochgeladen …` : "Foto wird hochgeladen …"));
-    if (!h.foto && paths.length) { const { data } = await sb.from("hy_hydranten").update({ foto: paths[0] }).eq("id", h.id).select().single(); if (data) Object.assign(h, data); }
+    for (let i = 0; i < files.length; i++) { toast(files.length > 1 ? `Foto ${i + 1} von ${files.length} wird hochgeladen …` : "Foto wird hochgeladen …"); paths.push(...await addPhotos(h.id, [files[i]])); }
     toast(paths.length > 1 ? `${paths.length} Fotos gespeichert ✓` : "Foto gespeichert ✓");
-  } catch (e) { console.warn(e); toast("Foto hochladen hat nicht geklappt. Netz prüfen."); }
-  render(); openHydrant(h.id);
+  } catch (e) { console.warn(e); toast(paths.length ? `${paths.length} von ${files.length} Fotos gespeichert – Rest hat nicht geklappt.` : "Foto hochladen hat nicht geklappt. Netz prüfen."); }
+  if (!h.foto && paths.length) { const { data } = await sb.from("hy_hydranten").update({ foto: paths[0] }).eq("id", h.id).select().single(); if (data) Object.assign(h, data); }
+  if (CUR === h.id && document.querySelector(`[data-detail="${h.id}"]`)) { render(); openHydrant(h.id); } else render();
 }
 async function setTitle(path) {
   const h = S.hyd.find(x => x.id === CUR); if (!h) return;
@@ -483,9 +485,11 @@ async function delPhoto(path) {
   const h = S.hyd.find(x => x.id === CUR); if (!h) return;
   const row = (S.fot[h.id] || []).find(f => f.path === path);
   if (row) { const { error } = await sb.from("hy_fotos").delete().eq("id", row.id); if (error) return toast("Löschen hat nicht geklappt."); }
-  for (const k of (S.kon[h.id] || []).filter(k => k.foto === path)) { await sb.from("hy_kontrollen").update({ foto: null }).eq("id", k.id); k.foto = null; }
   S.fot[h.id] = (S.fot[h.id] || []).filter(f => f.path !== path);
-  if (h.foto === path) { const next = allPhotos({ ...h, foto: null })[0] || null; await sb.from("hy_hydranten").update({ foto: next }).eq("id", h.id); h.foto = next; }
+  let ok = true;
+  for (const k of (S.kon[h.id] || []).filter(k => k.foto === path)) { const { error } = await sb.from("hy_kontrollen").update({ foto: null }).eq("id", k.id); if (error) ok = false; else k.foto = null; }
+  if (h.foto === path) { const next = allPhotos({ ...h, foto: null }).filter(p => p !== path)[0] || null; const { error } = await sb.from("hy_hydranten").update({ foto: next }).eq("id", h.id); if (error) ok = false; else h.foto = next; }
+  if (!ok) { $(".lightbox")?.remove(); toast("Löschen hat nicht ganz geklappt – bitte nochmal."); return openHydrant(h.id); }
   removePhotos([path]);
   $(".lightbox")?.remove(); toast("Foto gelöscht"); render(); drawHydrant(h);
 }
@@ -547,16 +551,17 @@ async function saveCheck(form) {
   const h = S.hyd.find(x => x.id === CUR), fd = new FormData(form);
   const btn = form.querySelector("button.primary"); btn.disabled = true; btn.textContent = "Speichert …";
   const err = t => { $("#ckerr").innerHTML = `<div class="note err">${esc(t)}</div>`; btn.disabled = false; btn.textContent = "Speichern"; };
-  const gpsOk = !!fd.get("gps") && gpsFresh();
+  const gpsOk = !!fd.get("gps") && gpsFresh(); let ups = [], saved = false;
   if (fd.get("gps") && !gpsOk) return err(!S.pos || Date.now() - S.posTs > 120000 ? "Standort ist noch nicht ermittelt. Kurz warten oder den Haken beim Standort entfernen." : `Standort zu ungenau (± ${Math.round(S.acc)} m). Unter freiem Himmel nochmal probieren oder den Haken entfernen.`);
   try {
-    const ups = [];
+    ups = [];
     for (let i = 0; i < PICKED.length; i++) { btn.textContent = `Foto ${i + 1} von ${PICKED.length} …`; ups.push(await uploadPhoto(h.id, PICKED[i])); }
     btn.textContent = "Speichert …";
     const row = { hydrant_id: h.id, ergebnis: fd.get("erg") || "ok", notiz: String(fd.get("notiz") || "").trim(), foto: ups[0] || null, by_name: S.me.name || S.me.email || "" };
     const { data: kr, error } = await sb.from("hy_kontrollen").insert(row).select().single();
     if (error) { removePhotos(ups); return err("Speichern hat nicht geklappt: " + error.message); }
-    if (ups.length) { const { error: fe } = await sb.from("hy_fotos").insert(ups.map(path => ({ hydrant_id: h.id, kontrolle_id: kr.id, path }))); if (fe) toast("Kontrolle gespeichert, aber nicht alle Fotos zugeordnet."); }
+    saved = true;
+    if (ups.length) { const { error: fe } = await sb.from("hy_fotos").insert(ups.map(path => ({ hydrant_id: h.id, kontrolle_id: kr.id, path }))); if (fe) { removePhotos(ups.slice(1)); toast("Kontrolle gespeichert, aber nur das erste Foto."); } }
     const foto = ups[0];
     if (gpsOk) await sb.from("hy_hydranten").update({ lat: S.pos[0], lng: S.pos[1] }).eq("id", h.id);
     const { data: nh } = await sb.from("hy_hydranten").select("*").eq("id", h.id).single();
@@ -564,10 +569,10 @@ async function saveCheck(form) {
     if (ups.length) await signThumbs([foto, ...ups.map(thumbOf)]);
     toast(row.ergebnis === "ok" ? "Kontrolle gespeichert ✓" : "Mangel gemeldet");
     render(); openHydrant(h.id);
-  } catch (e) { console.warn(e); err("Foto hochladen hat nicht geklappt. Netz prüfen und nochmal versuchen."); }
+  } catch (e) { console.warn(e); if (!saved) removePhotos(ups); err("Foto hochladen hat nicht geklappt. Netz prüfen und nochmal versuchen."); }
 }
 async function delKontrolle(a) {
-  if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen?"; a.style.color = "var(--crit)"; return; }
+  if (!a.dataset.sure) { a.dataset.sure = 1; const kk = (S.kon[CUR] || []).find(x => x.id === a.dataset.id); const n = kk ? konPhotos(kk).length : 0; a.textContent = n ? `Wirklich löschen? (mit ${n} ${n === 1 ? "Foto" : "Fotos"})` : "Wirklich löschen?"; a.style.color = "var(--crit)"; return; }
   const h = S.hyd.find(x => x.id === CUR), k = (S.kon[CUR] || []).find(x => x.id === a.dataset.id); if (!k) return;
   const kp = konPhotos(k);
   const { error } = await sb.from("hy_kontrollen").delete().eq("id", k.id); // Foto-Einträge der Kontrolle gehen mit
@@ -577,7 +582,8 @@ async function delKontrolle(a) {
   const rest = S.kon[CUR], latest = rest[0];
   const patch = latest ? { status: latest.ergebnis, geprueft_am: latest.datum, geprueft_von: latest.by_name || h.geprueft_von } : { status: "offen", geprueft_am: null, geprueft_von: null };
   if (h.foto && kp.includes(h.foto)) patch.foto = allPhotos({ ...h, foto: null })[0] || null;
-  await sb.from("hy_hydranten").update(patch).eq("id", h.id);
+  const { error: ue } = await sb.from("hy_hydranten").update(patch).eq("id", h.id);
+  if (ue) { toast("Eintrag gelöscht, Status bitte prüfen."); return openHydrant(h.id); }
   Object.assign(h, patch);
   removePhotos(kp.filter(p => !allPhotos(h).includes(p)));
   toast("Eintrag gelöscht"); render(); openHydrant(h.id);
@@ -790,7 +796,7 @@ document.addEventListener("click", async e => {
   else if (act === "close") closeModal();
   else if (act === "reopen") { const id = CUR; if (id) openHydrant(id); else closeModal(); }
   else if (act === "check") openCheck();
-  else if (act === "unpick") { PICKED.splice(+a.dataset.i, 1); drawPicks(); }
+  else if (act === "unpick") { const [f] = PICKED.splice(+a.dataset.i, 1); if (f?._u) URL.revokeObjectURL(f._u); drawPicks(); }
   else if (act === "lbclose") $(".lightbox")?.remove();
   else if (act === "phtitle") setTitle(a.dataset.p);
   else if (act === "phdel") { if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen?"; return; } delPhoto(a.dataset.p); }
@@ -826,7 +832,7 @@ document.addEventListener("submit", async e => {
   else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("hy_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const lb = $(".lightbox"); if (lb) lb.remove(); else if ($("#modal").innerHTML) closeModal(); } });
-addEventListener("hashchange", () => { if (!location.hash.startsWith("#h=")) { $("#modal").innerHTML = ""; CUR = null; S.back = null; S.pushed = false; } render(); });
+addEventListener("hashchange", () => { $(".lightbox")?.remove(); if (!location.hash.startsWith("#h=")) { $("#modal").innerHTML = ""; CUR = null; S.back = null; S.pushed = false; } render(); });
 boot();
 </script>
 <script>

@@ -302,3 +302,10 @@ create policy hy_fotos_row_insert on public.hy_fotos for insert to authenticated
 create policy hy_fotos_row_delete on public.hy_fotos for delete to authenticated using (public.hy_can_edit(tile));
 revoke all on public.hy_fotos from anon;
 revoke all on function public.hy_fotos_stamp() from public, anon, authenticated;
+
+-- =====================================================================
+--  v4: Kontrollfoto überschreibt ein selbst gewähltes Titelbild nicht mehr
+--      (hy_kontrolle_apply: foto = coalesce(foto, new.foto)),
+--      hy_fotos_stamp prüft, dass die Kontrolle zum Hydranten gehört.
+--      Vollständige Fassung siehe Migration hydranten_v4_titelbild_behalten.
+-- =====================================================================
