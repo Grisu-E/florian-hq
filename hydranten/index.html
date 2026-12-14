@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#B5121B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hydranten">
+<title>Hydranten</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --bg:#F4F3F1; --surface:#fff; --sunken:#ECEAE6; --ink:#17171A; --muted:#6B6A70; --line:#E3E0DB;
+  --red:#B5121B; --red-soft:#FBE4E5;
+  --ok:#14874F; --ok-soft:#DCF3E7; --warn:#A86400; --warn-soft:#FCEED6; --crit:#C42330; --crit-soft:#FCE1E3; --info:#2E5BFF; --info-soft:#E6ECFF; --grey-soft:#EAE8E4;
+  --shadow:0 1px 2px rgba(20,20,25,.04),0 8px 24px rgba(20,20,25,.06); --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+header.top{position:sticky;top:0;z-index:1000;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 18px 14px;display:flex;align-items:center;gap:12px}
+header.top .logo{width:38px;height:38px;flex:none;border-radius:10px}
+header.top h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em;flex:1;cursor:pointer}
+header.top .homebtn{display:none;align-items:center;gap:4px;background:rgba(255,255,255,.18);border:0;color:#fff;font-weight:700;font-size:15px;padding:8px 12px;border-radius:12px;cursor:pointer;flex:none}
+header.top .homebtn.on{display:inline-flex}
+header.top .homebtn.on ~ .logo{display:none}
+header.top .who{font-size:13px;opacity:.85;text-align:right}
+header.top .who button{background:none;border:0;color:#fff;text-decoration:underline;padding:0;font-size:13px;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.tile{background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:18px;text-align:left;cursor:pointer;min-height:132px;display:flex;flex-direction:column;gap:8px}
+.tile .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--red-soft);color:var(--red);font-size:22px}
+.tile b{font-size:17px}
+.tile span{color:var(--muted);font-size:13px}
+.tile.primary{background:var(--red);color:#fff}.tile.primary .ic{background:rgba(255,255,255,.18);color:#fff}.tile.primary span{color:rgba(255,255,255,.85)}
+.panel{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.panel+.panel{margin-top:14px}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.head .grow{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px;font-size:14px;border-radius:10px}
+.btn.danger{color:var(--crit);border-color:var(--crit-soft)}
+.btn:disabled{opacity:.5}
+.back{background:none;border:0;color:var(--red);font-weight:700;font-size:16px;padding:6px 0 12px;cursor:pointer}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--sunken);color:var(--ink);border:0;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--red);color:#fff}
+.chip.add{background:var(--red-soft);color:var(--red);font-size:13px;padding:6px 10px}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.row{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:flex;gap:12px;align-items:center;cursor:pointer;border:0;text-align:left;width:100%}
+.row .info{flex:1;min-width:0}
+.row h3{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted);font-size:13px;margin-top:2px}
+.meta b{color:var(--ink);font-weight:600}
+.thumb{flex:none;width:58px;height:58px;border-radius:12px;background:var(--sunken) center/cover no-repeat;display:grid;place-items:center;font-size:24px}
+.badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-mangel{background:var(--crit-soft);color:var(--crit)}.b-offen{background:var(--warn-soft);color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:1001;background:var(--red);color:#fff;border:0;border-radius:999px;padding:15px 20px;font-weight:800;box-shadow:0 8px 24px rgba(181,18,27,.35);cursor:pointer;font-size:16px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,15,20,.45);z-index:2000;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--surface);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:22px}}
+.modal .mback{background:none;border:0;color:var(--red);font-weight:700;font-size:15px;padding:0 0 8px;cursor:pointer}
+.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.actions .grow{flex:1}
+.note{background:var(--info-soft);color:#1d3db3;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.err{background:var(--crit-soft);color:var(--crit)}
+.note.ok{background:var(--ok-soft);color:var(--ok)}
+.photo{width:100%;border-radius:14px;background:var(--sunken);display:block;max-height:340px;object-fit:cover;margin-top:10px;cursor:zoom-in}
+.photo-ph{width:100%;aspect-ratio:16/9;border-radius:14px;background:var(--sunken);display:grid;place-items:center;color:var(--muted);margin-top:10px;font-size:14px;text-align:center}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:12px;font-size:15px}
+.facts dt{color:var(--muted);font-weight:700;font-size:13px;padding-top:2px}
+.facts dd{margin:0}
+.hist{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px}
+.hist .thumb{width:64px;height:64px;cursor:zoom-in}
+.hist .info{flex:1;min-width:0}
+.hist p{margin:4px 0 0;white-space:pre-wrap;font-size:14px}
+.seg-big{display:flex;flex-wrap:wrap;gap:6px}
+.seg-big label{margin:0;display:inline-flex}.seg-big input{position:absolute;opacity:0;width:1px;height:1px}
+.seg-big span{border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
+.seg-big input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.seg-big.erg input[value=ok]:checked+span{background:var(--ok);border-color:var(--ok)}
+.seg-big.erg span{padding:12px 20px;font-size:16px}
+.seg-big input:focus-visible+span{box-shadow:0 0 0 3px var(--red-soft)}
+.pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.pick img{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#map{height:calc(100vh - 230px);min-height:360px;border-radius:var(--r);box-shadow:var(--shadow);z-index:1}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.auth{max-width:400px;margin:30px auto}
+.tabs{display:flex;gap:6px;background:var(--sunken);border-radius:12px;padding:4px;margin-bottom:6px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.member{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding:14px 0}
+.member:first-of-type{border-top:0}
+.member .line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.member .line .grow{flex:1;min-width:160px}
+.member select{width:auto;padding:7px 10px}
+.switch{width:50px;height:30px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.switch span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch[aria-checked=true]{background:var(--red)}.switch[aria-checked=true] span{left:23px}
+.prefline{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.prefline .grow{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#17171A;color:#fff;padding:11px 16px;border-radius:12px;z-index:3000;font-weight:600;font-size:14px;max-width:90vw}
+.progress{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--ok)}
+table.prev{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+table.prev th,table.prev td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+table.prev th{color:var(--muted)}
+.scroll{overflow:auto;max-height:50vh}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:4000;display:grid;place-items:center;cursor:zoom-out}
+.lightbox img{max-width:100vw;max-height:100vh;object-fit:contain}
+.grp{margin:16px 4px 0;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="homebtn" id="homebtn" data-act="home" aria-label="Zur Übersicht">🏠 Übersicht</button>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <h1 data-go="">Hydranten</h1>
+  <div class="who" id="who"></div>
+</header>
+<main id="app"><div class="empty">Lädt …</div></main>
+<div id="modal"></div>
+
+<script>
+/* ---------- Grundlagen ---------- */
+const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
+const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
+const APP = "hydranten";
+const VERSION = 1;
+const BUCKET = "hy-fotos";
+const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
+const TILES = [["hydranten", "Hydranten & Kontrollen"]];
+const ARTEN = ["Unterflurhydrant", "Überflurhydrant", "Löschwasserbrunnen", "Löschwasserbehälter", "Löschteich", "Saugstelle", "Sonstige"];
+const ART_IC = { "Unterflurhydrant": "🟥", "Überflurhydrant": "🚒", "Löschwasserbrunnen": "⛲", "Löschwasserbehälter": "🛢️", "Löschteich": "💧", "Saugstelle": "🌊", "Sonstige": "📍" };
+const MAENGEL = ["Deckel klemmt", "Zugeparkt", "Zugewachsen", "Schild fehlt", "Schild falsch", "Schild verblasst", "Straßenkappe beschädigt", "Undicht", "Entwässerung defekt", "Wasser im Schacht", "Schwergängig", "Frostschaden"];
+const PUSH_CATS = [["mangel", "Mangel gemeldet"], ["behoben", "Mangel behoben"]];
+const S = { auth: "loading", authTab: "login", hyd: [], kon: {}, members: [], q: "", flt: "alle", sort: "nr", me: null, uid: null, recovery: false, urls: {}, pos: null };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lvl = t => !S.me ? "none" : S.me.role === "admin" ? "edit" : (S.me.tiles?.[t] || "none");
+const canView = t => ["view", "edit"].includes(lvl(t));
+const canEdit = t => lvl(t) === "edit";
+const isAdmin = () => S.me?.role === "admin" && S.me?.status === "approved";
+const ED = () => canEdit("hydranten");
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+const fmtD = d => d ? new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+const fmtDT = d => d ? new Date(d).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "";
+const YEAR = () => new Date().getFullYear();
+// Zustand für dieses Jahr: mangel (bis zur nächsten OK-Kontrolle), ok (in diesem Jahr geprüft), offen (fällig)
+const zustand = h => h.status === "mangel" ? "mangel" : (h.status === "ok" && h.geprueft_am && new Date(h.geprueft_am).getFullYear() === YEAR()) ? "ok" : "offen";
+const ZLABEL = { ok: "geprüft", mangel: "Mangel", offen: "fällig" };
+const ZCOL = { ok: "#14874F", mangel: "#C42330", offen: "#E08A00" };
+const titleOf = h => [h.art || "Hydrant", h.nr].filter(Boolean).join(" ");
+const thumbOf = p => p ? p.replace(/\.jpg$/, "_t.jpg") : null;
+const natCmp = (a, b) => String(a || "").localeCompare(String(b || ""), "de", { numeric: true, sensitivity: "base" });
+
+/* ---------- Anmeldung ---------- */
+async function boot() {
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === "PASSWORD_RECOVERY") { S.recovery = true; render(); return; }
+    if (ev === "SIGNED_OUT") { Object.assign(S, { auth: "out", me: null, uid: null, hyd: [], kon: {} }); render(); }
+  });
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await afterLogin(session); else { S.auth = "out"; render(); }
+}
+async function afterLogin(session) {
+  S.uid = session.user.id;
+  let { data: m } = await sb.from("hy_members").select("*").eq("user_id", S.uid).maybeSingle();
+  if (!m) {
+    await sb.from("hy_members").insert({ user_id: S.uid, name: session.user.user_metadata?.name || "" });
+    ({ data: m } = await sb.from("hy_members").select("*").eq("user_id", S.uid).maybeSingle());
+  }
+  S.me = m; S.auth = m?.status === "approved" ? "in" : "pending";
+  if (S.auth === "in") await loadAll();
+  render();
+}
+async function loadAll() {
+  const jobs = [];
+  if (canView("hydranten")) jobs.push(sb.from("hy_hydranten").select("*").then(({ data, error }) => { if (error) toast("Laden hat nicht geklappt."); S.hyd = data || []; }));
+  if (isAdmin()) jobs.push(sb.from("hy_members").select("*").order("created_at").then(({ data }) => { S.members = data || []; }));
+  await Promise.all(jobs);
+  signThumbs(S.hyd.map(h => thumbOf(h.foto)));
+}
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && S.auth === "in" && !$("#modal").innerHTML && route() !== "karte" && route() !== "import") { await loadAll(); render(); } });
+
+/* Fotos: private Ablage, kurzlebige Links */
+async function signThumbs(paths) {
+  const need = [...new Set(paths.filter(p => p && !S.urls[p]))];
+  if (!need.length) return;
+  const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, 3600);
+  let any = false;
+  (data || []).forEach(d => { if (d.signedUrl) { S.urls[d.path] = d.signedUrl; any = true; } });
+  if (any) document.querySelectorAll("[data-img]").forEach(el => { const u = S.urls[el.dataset.img]; if (u) { if (el.tagName === "IMG") el.src = u; else { el.style.backgroundImage = `url("${u}")`; el.textContent = ""; } } });
+}
+const imgDiv = (p, fallback, cls = "thumb", full) => `<div class="${cls}" data-img="${esc(p || "")}" ${full ? `data-full="${esc(full)}"` : ""} style="${p && S.urls[p] ? `background-image:url('${S.urls[p]}')` : ""}">${p && S.urls[p] ? "" : fallback}</div>`;
+async function lightbox(path) {
+  if (!path) return;
+  let u = S.urls[path]; if (!u) { await signThumbs([path]); u = S.urls[path]; }
+  if (!u) return toast("Foto lässt sich nicht laden.");
+  const d = document.createElement("div"); d.className = "lightbox"; d.innerHTML = `<img src="${u}" alt="Foto">`; d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+
+function renderAuth() {
+  if (S.recovery) return `<div class="auth panel"><h2>Neues Passwort</h2><form data-form="newpw"><label>Neues Passwort</label><input name="pw" type="password" minlength="8" required autocomplete="new-password"><div class="actions"><button class="btn primary">Speichern</button></div></form></div>`;
+  const t = S.authTab;
+  return `<div class="auth panel">
+    <h2>Willkommen</h2><p class="sub">Hydranten und Löschwasserstellen kontrollieren – mit Foto und Notiz.</p>
+    <div class="tabs"><button data-act="tab" data-t="login" class="${t === "login" ? "on" : ""}">Anmelden</button><button data-act="tab" data-t="signup" class="${t === "signup" ? "on" : ""}">Registrieren</button></div>
+    <form data-form="${t}">
+      ${t === "signup" ? `<label>Name</label><input name="name" required autocomplete="name">` : ""}
+      ${t === "reset" ? `<p class="sub">Wir schicken dir einen Link zum Zurücksetzen.</p>` : ""}
+      <label>E-Mail</label><input name="email" type="email" required autocomplete="email">
+      ${t !== "reset" ? `<label>Passwort</label><input name="pw" type="password" ${t === "signup" ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"'} required>` : ""}
+      <div id="autherr"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:16px"><button class="btn primary">${t === "signup" ? "Konto anlegen" : t === "reset" ? "Link schicken" : "Anmelden"}</button>
+      ${t === "login" ? `<button type="button" class="back" style="padding:0;font-size:14px;color:var(--muted)" data-act="tab" data-t="reset">Passwort vergessen?</button>` : ""}</div>
+      ${t === "login" ? `<p class="sub" style="margin-top:14px;font-size:13px">Schon ein Konto bei Florian HQ, Kleiderkammer & Co.? Einfach mit denselben Daten anmelden.</p>` : ""}
+    </form></div>`;
+}
+async function authSubmit(form) {
+  const fd = new FormData(form), email = String(fd.get("email") || "").trim(), pw = String(fd.get("pw") || "");
+  const err = t => { $("#autherr").innerHTML = `<div class="note err" style="margin-top:10px">${esc(t)}</div>`; };
+  const btn = form.querySelector("button.primary"); btn.disabled = true;
+  try {
+    if (form.dataset.form === "signup") {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname, data: { app: APP, name: String(fd.get("name") || "").trim() } } });
+      if (error) return err(error.message.includes("registered") ? "Diese E-Mail ist schon registriert – bitte anmelden." : "Registrieren hat nicht geklappt: " + error.message);
+      if (data.session) return afterLogin(data.session);
+      return err("Fast geschafft: Bitte bestätige den Link in deiner E-Mail und melde dich dann an.");
+    }
+    if (form.dataset.form === "reset") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      return error ? err("Hat nicht geklappt: " + error.message) : err("Link ist unterwegs – schau in dein Postfach.");
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) return err("E-Mail oder Passwort stimmt nicht.");
+    await afterLogin(data.session);
+  } finally { if (document.body.contains(btn)) btn.disabled = false; }
+}
+
+/* ---------- Seiten ---------- */
+function route() { const h = location.hash.slice(1); return h.startsWith("h=") ? (S.back || "liste") : (h || "home"); }
+let MAP = null;
+function render() {
+  $("#who").innerHTML = S.me && S.auth !== "out" ? `${esc(S.me.name || S.me.email || "")}<br><button data-act="logout">Abmelden</button>` : "";
+  const app = $("#app");
+  document.querySelector(".fab")?.remove();
+  if (MAP) { MAP.remove(); MAP = null; }
+  if (S.auth === "loading") { app.innerHTML = `<div class="empty">Lädt …</div>`; return; }
+  if (S.auth === "out" || S.recovery) { app.innerHTML = renderAuth(); return; }
+  if (S.auth === "pending") { app.innerHTML = `<div class="auth panel"><h2>Noch nicht freigegeben</h2><p class="sub">Dein Konto ist angelegt. Sobald die Verwaltung dich freigibt, siehst du hier die Hydranten.</p><div class="actions"><button class="btn primary" data-act="recheck">Nochmal prüfen</button><button class="btn ghost" data-act="logout">Abmelden</button></div></div>`; return; }
+  const r = route(), cv = canView("hydranten");
+  $("#homebtn")?.classList.toggle("on", r !== "home");
+  app.innerHTML = r === "liste" && cv ? renderList() : r === "karte" && cv ? renderMap() : r === "import" && ED() ? renderImport() : r === "personen" && isAdmin() ? renderMembers() : r === "push" ? renderPush() : renderHome();
+  if (r === "liste" && ED()) document.body.insertAdjacentHTML("beforeend", `<button class="fab" data-act="new">+ Neu</button>`);
+  if (r === "karte" && cv) initMap();
+  if (r === "push") refreshPush();
+  const m = location.hash.match(/^#h=(.+)$/);
+  if (m && !$("#modal").innerHTML) { const h = S.hyd.find(i => i.id === m[1]); if (h) openHydrant(h.id); }
+}
+function counts() {
+  const c = { ok: 0, mangel: 0, offen: 0 }; S.hyd.forEach(h => c[zustand(h)]++); return c;
+}
+function renderHome() {
+  const tiles = [], cv = canView("hydranten");
+  if (cv) {
+    const c = counts(), n = S.hyd.length;
+    tiles.push(`<button class="tile primary" data-go="liste"><div class="ic">🚒</div><b>Hydranten</b><span>${n} Stellen · ${c.offen} fällig${c.mangel ? ` · ${c.mangel} Mängel` : ""}</span></button>`);
+    tiles.push(`<button class="tile" data-go="karte"><div class="ic">🗺️</div><b>Karte</b><span>Alle Stellen mit Status</span></button>`);
+    if (c.mangel) tiles.push(`<button class="tile" data-act="showmangel"><div class="ic">⚠️</div><b>Mängel</b><span>${c.mangel} offen</span></button>`);
+  }
+  if (ED()) tiles.push(`<button class="tile" data-go="import"><div class="ic">📥</div><b>Liste einlesen</b><span>Hydranten aus Tabelle übernehmen</span></button>`);
+  if (isAdmin()) { const p = S.members.filter(m => m.status !== "approved").length; tiles.push(`<button class="tile" data-go="personen"><div class="ic">👥</div><b>Personen & Freigaben</b><span>${p ? `${p} wartet auf Freigabe` : `${S.members.length} Personen`}</span></button>`); }
+  tiles.push(`<button class="tile" data-go="push"><div class="ic">🔔</div><b>Benachrichtigungen</b><span>Push aufs Handy</span></button>`);
+  let prog = "";
+  if (cv && S.hyd.length) { const c = counts(), done = c.ok + c.mangel, pct = Math.round(done / S.hyd.length * 100); prog = `<div class="panel" style="margin-bottom:14px"><div class="head" style="margin:0"><div class="grow"><b>Kontrolle ${YEAR()}</b><div class="sub">${done} von ${S.hyd.length} kontrolliert · ${c.ok} in Ordnung · ${c.mangel} mit Mangel</div></div><b style="font-size:22px">${pct} %</b></div><div class="progress"><i style="width:${pct}%"></i></div></div>`; }
+  return `${prog}<div class="tiles">${tiles.join("")}</div><p class="sub" style="margin-top:28px;text-align:center">Version ${VERSION} · <button class="back" style="padding:0;font-size:14px;text-decoration:underline;color:var(--muted)" data-act="hardreload">App neu laden</button></p>${!cv ? `<p class="sub" style="margin-top:16px;text-align:center">Für die Hydranten hast du noch keine Freigabe.</p>` : ""}`;
+}
+
+/* ---------- Liste ---------- */
+function dist(h) { if (!S.pos || h.lat == null) return null; const R = 6371000, r = Math.PI / 180, dLa = (h.lat - S.pos[0]) * r, dLo = (h.lng - S.pos[1]) * r; const a = Math.sin(dLa / 2) ** 2 + Math.cos(S.pos[0] * r) * Math.cos(h.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); }
+const fmtDist = m => m == null ? "" : m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
+function filtered() {
+  const q = S.q.trim().toLowerCase();
+  let l = S.hyd.filter(h => (S.flt === "alle" || zustand(h) === S.flt) && (!q || q.split(/\s+/).every(w => [h.nr, h.art, h.ort, h.dn, h.notiz].join(" ").toLowerCase().includes(w))));
+  if (S.sort === "nah" && S.pos) l.sort((a, b) => (dist(a) ?? 1e12) - (dist(b) ?? 1e12));
+  else if (S.sort === "ort") l.sort((a, b) => natCmp(a.ort, b.ort) || natCmp(a.nr, b.nr));
+  else l.sort((a, b) => natCmp(a.nr, b.nr) || natCmp(a.ort, b.ort));
+  return l;
+}
+function rowHtml(h) {
+  const z = zustand(h), d = dist(h);
+  return `<button class="row" data-open="${h.id}">${imgDiv(thumbOf(h.foto), ART_IC[h.art] || "📍")}
+    <div class="info"><h3>${esc(titleOf(h))}</h3>
+      <div class="meta"><span>${esc(h.ort || "ohne Örtlichkeit")}</span>${d != null ? `<span>📍 <b>${fmtDist(d)}</b></span>` : ""}${h.geprueft_am ? `<span>zuletzt ${fmtD(h.geprueft_am)}</span>` : ""}${h.notiz ? `<span>📝</span>` : ""}</div></div>
+    <span class="badge b-${z}">${ZLABEL[z]}</span></button>`;
+}
+function renderList() {
+  const l = filtered(), c = counts();
+  const f = [["alle", `Alle ${S.hyd.length}`], ["offen", `Fällig ${c.offen}`], ["ok", `Geprüft ${c.ok}`], ["mangel", `Mangel ${c.mangel}`]];
+  let rows = "";
+  if (S.sort === "ort") { let last = null; l.forEach(h => { const st = streetOf(h.ort); if (st !== last) { rows += `<div class="grp">${esc(st || "Ohne Örtlichkeit")}</div>`; last = st; } rows += rowHtml(h); }); }
+  else rows = l.map(rowHtml).join("");
+  return `<button class="back" data-go="">‹ Übersicht</button>
+    <div class="panel"><div class="head"><div class="grow"><h2>Hydranten & Löschwasser</h2><span class="sub">${l.length} von ${S.hyd.length} · Kontrolle ${YEAR()}</span></div>
+      ${S.hyd.length ? `<button class="btn small ghost" data-act="csv">CSV</button>` : ""}</div>
+      <input type="search" id="q" placeholder="Suchen: Nr., Straße, Notiz …" value="${esc(S.q)}" autocomplete="off">
+      <div class="chips">${f.map(([k, t]) => `<button class="chip ${S.flt === k ? "on" : ""}" data-flt="${k}">${t}</button>`).join("")}</div>
+      <div class="chips" style="margin-top:8px"><span class="sub" style="align-self:center;margin-right:4px">Sortieren:</span>${[["nr", "Nummer"], ["ort", "Straße"], ["nah", "📍 In der Nähe"]].map(([k, t]) => `<button class="chip ${S.sort === k ? "on" : ""}" data-sort="${k}">${t}</button>`).join("")}</div>
+    </div>
+    <div class="list">${rows || `<div class="empty">${S.hyd.length ? "Nichts gefunden." : `Noch keine Hydranten erfasst.${ED() ? ` <br><br><button class="btn primary" data-go="import">📥 Liste einlesen</button>` : ""}`}</div>`}</div>`;
+}
+const streetOf = o => String(o || "").replace(/\s+\d+\s*[a-z]?(\s*[-–\/]\s*\d+\s*[a-z]?)?\b.*$/i, "").trim() || String(o || "").trim();
+function locate(cb) {
+  if (!navigator.geolocation) return toast("Standort wird hier nicht unterstützt.");
+  toast("Standort wird ermittelt …");
+  navigator.geolocation.getCurrentPosition(p => { S.pos = [p.coords.latitude, p.coords.longitude]; S.acc = p.coords.accuracy; cb && cb(p); },
+    () => toast("Kein Standort – Erlaubnis prüfen."), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+}
+function exportCsv() {
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const head = ["Nr", "Art", "Örtlichkeit", "DN", "Breite", "Länge", "Status " + YEAR(), "Zuletzt geprüft", "Geprüft von", "Notiz"];
+  const lines = [head.map(q).join(";"), ...filtered().map(h => [h.nr, h.art, h.ort, h.dn, h.lat ?? "", h.lng ?? "", ZLABEL[zustand(h)], fmtD(h.geprueft_am), h.geprueft_von, h.notiz].map(q).join(";"))];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `hydranten-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Karte ---------- */
+function renderMap() {
+  const ohne = S.hyd.filter(h => h.lat == null).length;
+  return `<button class="back" data-go="">‹ Übersicht</button>
+    <div class="head" style="margin-bottom:8px"><div class="grow"><h2>Karte</h2>${ohne ? `<span class="sub">${ohne} ohne Standort – in der Liste über „Bearbeiten“ oder bei der Kontrolle setzen.</span>` : ""}</div><button class="btn small" data-act="mapme">📍 Mein Standort</button></div>
+    <div id="map"></div>
+    <div class="legend"><span><i class="dot" style="background:${ZCOL.offen}"></i>fällig</span><span><i class="dot" style="background:${ZCOL.ok}"></i>geprüft ${YEAR()}</span><span><i class="dot" style="background:${ZCOL.mangel}"></i>Mangel</span></div>`;
+}
+let LEAFLET = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  return LEAFLET || (LEAFLET = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); }));
+}
+let MEMARK = null;
+async function initMap() {
+  try { await loadLeaflet(); } catch (_) { $("#map").innerHTML = `<div class="empty">Karte konnte nicht geladen werden.</div>`; return; }
+  if (!$("#map") || MAP) return;
+  MAP = L.map("map", { zoomControl: true }).setView(HOME_POS, 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAP);
+  const pts = [];
+  S.hyd.filter(h => h.lat != null && h.lng != null).forEach(h => {
+    const z = zustand(h), p = [h.lat, h.lng]; pts.push(p);
+    L.circleMarker(p, { radius: 9, weight: 3, color: "#fff", fillColor: ZCOL[z], fillOpacity: 1 }).addTo(MAP)
+      .bindTooltip(esc(h.nr || h.art), { permanent: false, direction: "top" })
+      .on("click", () => openHydrant(h.id));
+  });
+  if (pts.length) MAP.fitBounds(pts, { padding: [30, 30], maxZoom: 17 });
+  if (S.pos) showMe();
+}
+function showMe() { if (!MAP || !S.pos) return; MEMARK?.remove(); MEMARK = L.circleMarker(S.pos, { radius: 8, weight: 3, color: "#fff", fillColor: "#2E5BFF", fillOpacity: 1 }).addTo(MAP); MAP.setView(S.pos, Math.max(MAP.getZoom(), 17)); }
+
+/* ---------- Hydrant ansehen ---------- */
+let CUR = null;
+async function openHydrant(id) {
+  const h = S.hyd.find(x => x.id === id); if (!h) return;
+  CUR = id;
+  if (!location.hash.startsWith("#h=")) S.back = route();
+  if (location.hash !== "#h=" + id) history.replaceState(null, "", "#h=" + id);
+  drawHydrant(h);
+  const { data } = await sb.from("hy_kontrollen").select("*").eq("hydrant_id", id).order("datum", { ascending: false });
+  S.kon[id] = data || [];
+  await signThumbs([h.foto, ...S.kon[id].map(k => thumbOf(k.foto))]);
+  if (CUR === id && $("#modal").innerHTML) drawHydrant(S.hyd.find(x => x.id === id));
+}
+function drawHydrant(h) {
+  const z = zustand(h), ks = S.kon[h.id], ed = ED();
+  const nav = h.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}` : h.ort ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.ort)}` : "";
+  const photo = h.foto ? (S.urls[h.foto] ? `<img class="photo" src="${S.urls[h.foto]}" data-full="${esc(h.foto)}" alt="Foto">` : `<div class="photo-ph" data-img="${esc(h.foto)}">Foto lädt …</div>`) : `<div class="photo-ph">Noch kein Foto${ed ? "<br>– bei der Kontrolle aufnehmen –" : ""}</div>`;
+  $("#modal").innerHTML = `<div class="modal-bg" data-act="bgclose"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(titleOf(h))}">
+    <button type="button" class="mback" data-act="close">‹ Zurück</button>
+    <div class="head" style="margin:0"><div class="grow"><h2>${esc(titleOf(h))}</h2><div class="sub">${esc(h.ort || "")}</div></div><span class="badge b-${z}">${ZLABEL[z]}</span></div>
+    ${photo}
+    <dl class="facts">
+      <dt>Art</dt><dd>${esc(h.art)}</dd>
+      ${h.dn ? `<dt>Nennweite</dt><dd>${esc(h.dn)}</dd>` : ""}
+      <dt>Zuletzt</dt><dd>${h.geprueft_am ? `${fmtD(h.geprueft_am)} · ${esc(h.geprueft_von || "")}` : "noch nie kontrolliert"}</dd>
+      <dt>Standort</dt><dd>${h.lat != null ? `<span class="mono">${h.lat.toFixed(5)}, ${h.lng.toFixed(5)}</span>` : "nicht gesetzt"}</dd>
+    </dl>
+    ${h.notiz ? `<div class="note" style="white-space:pre-wrap">📝 ${esc(h.notiz)}</div>` : ""}
+    <div class="actions">${ed ? `<button class="btn primary" data-act="check">✔︎ Kontrolle erfassen</button>` : ""}${nav ? `<a class="btn" href="${nav}" target="_blank" rel="noopener">🧭 Hinfahren</a>` : ""}${ed ? `<button class="btn ghost" data-act="edit">✏️ Bearbeiten</button>` : ""}</div>
+    <h3 style="margin:22px 0 4px;font-size:17px">Kontrollen</h3>
+    ${ks == null ? `<p class="sub">Lädt …</p>` : ks.length ? ks.map(k => `<div class="hist">${k.foto ? imgDiv(thumbOf(k.foto), "📷", "thumb", k.foto) : `<div class="thumb">${k.ergebnis === "ok" ? "✅" : "⚠️"}</div>`}
+      <div class="info"><span class="badge b-${k.ergebnis}">${k.ergebnis === "ok" ? "in Ordnung" : "Mangel"}</span> <span class="sub">${fmtDT(k.datum)}${k.by_name ? " · " + esc(k.by_name) : ""}</span>${k.notiz ? `<p>${esc(k.notiz)}</p>` : ""}
+      ${ed ? `<button class="back" style="font-size:13px;padding:4px 0 0;color:var(--muted)" data-act="kdel" data-id="${k.id}">Eintrag löschen</button>` : ""}</div></div>`).join("") : `<p class="sub">Noch keine Kontrolle eingetragen.</p>`}
+  </div></div>`;
+}
+function closeModal() { $("#modal").innerHTML = ""; CUR = null; if (location.hash.startsWith("#h=")) { const b = S.back || "liste"; history.replaceState(null, "", b === "home" ? location.pathname : "#" + b); } S.back = null; }
+
+/* ---------- Bild verkleinern & hochladen ---------- */
+function loadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = no; i.src = u; }); }
+function toJpeg(img, max, q) {
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", q));
+}
+async function uploadPhoto(hid, file) {
+  const img = await loadImg(file);
+  const [big, small] = await Promise.all([toJpeg(img, 1600, .82), toJpeg(img, 360, .75)]);
+  const path = `${hid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const o = { contentType: "image/jpeg", upsert: false };
+  const r1 = await sb.storage.from(BUCKET).upload(path, big, o); if (r1.error) throw r1.error;
+  const r2 = await sb.storage.from(BUCKET).upload(thumbOf(path), small, o); if (r2.error) throw r2.error;
+  return path;
+}
+const removePhotos = paths => { const p = paths.filter(Boolean).flatMap(x => [x, thumbOf(x)]); return p.length ? sb.storage.from(BUCKET).remove(p) : null; };
+function photoPicker(label) {
+  return `<label>${label}</label><div class="pick"><span class="btn filebtn">📷 Foto aufnehmen<input type="file" name="foto" accept="image/*" capture="environment"></span><span class="btn filebtn ghost">🖼️ Aus Galerie<input type="file" name="foto2" accept="image/*"></span><img id="pickprev" hidden alt="Vorschau"></div>`;
+}
+let PICKED = null;
+document.addEventListener("change", e => {
+  if (!["foto", "foto2"].includes(e.target.name)) return;
+  const f = e.target.files?.[0]; if (!f) return; PICKED = f;
+  const p = $("#pickprev"); if (p) { p.src = URL.createObjectURL(f); p.hidden = false; }
+});
+
+/* ---------- Kontrolle erfassen ---------- */
+function openCheck() {
+  const h = S.hyd.find(x => x.id === CUR); if (!h) return; PICKED = null;
+  $("#modal").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrolle">
+    <form data-form="check">
+      <button type="button" class="mback" data-act="reopen">‹ Zurück</button>
+      <h2>Kontrolle</h2><div class="sub">${esc(titleOf(h))} · ${esc(h.ort || "")}</div>
+      <label>Ergebnis</label><div class="seg-big erg" role="radiogroup" aria-label="Ergebnis"><label><input type="radio" name="erg" value="ok" checked><span>✅ In Ordnung</span></label><label><input type="radio" name="erg" value="mangel"><span>⚠️ Mangel</span></label></div>
+      ${photoPicker("Foto")}
+      <label>Notiz</label>
+      <div class="chips" style="margin:0 0 8px">${MAENGEL.map(m => `<button type="button" class="chip add" data-act="addm" data-m="${esc(m)}">+ ${esc(m)}</button>`).join("")}</div>
+      <textarea name="notiz" rows="3" maxlength="2000" placeholder="z. B. Deckel freigemacht, Schild schief"></textarea>
+      ${h.lat == null ? `<label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-weight:600"><input type="checkbox" name="gps" style="width:auto" checked> 📍 Meinen Standort als Standort des Hydranten speichern</label>` : ""}
+      <div id="ckerr"></div>
+      <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="reopen">Abbrechen</button></div>
+    </form></div></div>`;
+  if (h.lat == null) locate();
+}
+async function saveCheck(form) {
+  const h = S.hyd.find(x => x.id === CUR), fd = new FormData(form);
+  const btn = form.querySelector("button.primary"); btn.disabled = true; btn.textContent = "Speichert …";
+  const err = t => { $("#ckerr").innerHTML = `<div class="note err">${esc(t)}</div>`; btn.disabled = false; btn.textContent = "Speichern"; };
+  try {
+    let foto = null;
+    if (PICKED) foto = await uploadPhoto(h.id, PICKED);
+    const row = { hydrant_id: h.id, ergebnis: fd.get("erg") || "ok", notiz: String(fd.get("notiz") || "").trim(), foto, by_name: S.me.name || S.me.email || "" };
+    const { error } = await sb.from("hy_kontrollen").insert(row);
+    if (error) { if (foto) removePhotos([foto]); return err("Speichern hat nicht geklappt: " + error.message); }
+    if (fd.get("gps") && S.pos) await sb.from("hy_hydranten").update({ lat: S.pos[0], lng: S.pos[1] }).eq("id", h.id);
+    const { data: nh } = await sb.from("hy_hydranten").select("*").eq("id", h.id).single();
+    if (nh) Object.assign(h, nh);
+    if (foto) await signThumbs([foto, thumbOf(foto)]);
+    toast(row.ergebnis === "ok" ? "Kontrolle gespeichert ✓" : "Mangel gemeldet");
+    render(); openHydrant(h.id);
+  } catch (e) { console.warn(e); err("Foto hochladen hat nicht geklappt. Netz prüfen und nochmal versuchen."); }
+}
+async function delKontrolle(a) {
+  if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen?"; a.style.color = "var(--crit)"; return; }
+  const h = S.hyd.find(x => x.id === CUR), k = (S.kon[CUR] || []).find(x => x.id === a.dataset.id); if (!k) return;
+  const { error } = await sb.from("hy_kontrollen").delete().eq("id", k.id);
+  if (error) return toast("Löschen hat nicht geklappt.");
+  const rest = S.kon[CUR].filter(x => x.id !== k.id), latest = rest[0];
+  const stillUsed = rest.some(x => x.foto === k.foto);
+  const patch = latest ? { status: latest.ergebnis, geprueft_am: latest.datum, geprueft_von: latest.by_name || h.geprueft_von } : { status: "offen", geprueft_am: null, geprueft_von: null };
+  if (k.foto && h.foto === k.foto) patch.foto = rest.find(x => x.foto)?.foto || null;
+  await sb.from("hy_hydranten").update(patch).eq("id", h.id);
+  Object.assign(h, patch);
+  if (k.foto && !stillUsed && patch.foto !== k.foto) removePhotos([k.foto]);
+  toast("Eintrag gelöscht"); render(); openHydrant(h.id);
+}
+
+/* ---------- Hydrant anlegen / bearbeiten ---------- */
+function openEdit(h) {
+  const isNew = !h; h = h || { art: "Unterflurhydrant" }; PICKED = null;
+  const arts = ARTEN.includes(h.art) ? ARTEN : [...ARTEN, h.art];
+  $("#modal").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Hydrant bearbeiten">
+    <form data-form="edit" data-id="${h.id || ""}">
+      <button type="button" class="mback" data-act="${isNew ? "close" : "reopen"}">‹ Zurück</button>
+      <h2>${isNew ? "Neue Löschwasserstelle" : "Bearbeiten"}</h2>
+      <label>Art</label><div class="seg-big">${arts.map(a => `<label><input type="radio" name="art" value="${esc(a)}" ${a === h.art ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div>
+      <div class="grid2"><div><label>Nummer</label><input name="nr" value="${esc(h.nr || "")}" maxlength="40" placeholder="z. B. H-12"></div><div><label>Nennweite (DN)</label><input name="dn" value="${esc(h.dn || "")}" maxlength="30" placeholder="z. B. DN 100"></div></div>
+      <label>Örtlichkeit</label><input name="ort" value="${esc(h.ort || "")}" maxlength="200" placeholder="z. B. Seestraße 12, vor Garage" list="dl-ort" autocomplete="off"><datalist id="dl-ort">${[...new Set(S.hyd.map(x => streetOf(x.ort)).filter(Boolean))].sort(natCmp).map(s => `<option value="${esc(s)} ">`).join("")}</datalist>
+      <label>Standort (Breite, Länge)</label><div style="display:flex;gap:8px"><input name="coord" class="mono" value="${h.lat != null ? `${h.lat}, ${h.lng}` : ""}" placeholder="47.57351, 9.61052"><button type="button" class="btn" data-act="gpsfill" style="flex:none">📍 Hier</button></div>
+      <label>Notiz zum Hydranten</label><textarea name="notiz" rows="3" maxlength="2000" placeholder="z. B. hinter der Hecke, Schlüssel bei …">${esc(h.notiz || "")}</textarea>
+      ${photoPicker(h.foto ? "Foto ersetzen" : "Foto")}
+      <div id="ederr"></div>
+      <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="${isNew ? "close" : "reopen"}">Abbrechen</button><span class="grow"></span>${!isNew ? `<button type="button" class="btn danger" data-act="hdel">Löschen</button>` : ""}</div>
+    </form></div></div>`;
+}
+function parseCoord(s) {
+  s = String(s || "").trim(); if (!s) return [null, null];
+  const m = s.match(/(-?\d{1,3}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)/) || s.match(/(-?\d{1,3}\.\d+)\D+(-?\d{1,3}\.\d+)/);
+  if (!m) return false;
+  const a = parseFloat(m[1].replace(",", ".")), b = parseFloat(m[2].replace(",", "."));
+  if (isNaN(a) || isNaN(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return false;
+  return [a, b];
+}
+async function saveEdit(form) {
+  const fd = new FormData(form), id = form.dataset.id || null, g = k => String(fd.get(k) || "").trim();
+  const err = t => { $("#ederr").innerHTML = `<div class="note err">${t}</div>`; };
+  const c = parseCoord(g("coord")); if (c === false) return err("Standort bitte als „Breite, Länge“ eingeben, z. B. 47.57351, 9.61052.");
+  const row = { art: g("art") || "Sonstige", nr: g("nr"), dn: g("dn"), ort: g("ort"), notiz: g("notiz"), lat: c[0], lng: c[1] };
+  if (!row.nr && !row.ort) return err("Bitte Nummer oder Örtlichkeit eintragen.");
+  const btn = form.querySelector("button.primary"); btn.disabled = true; btn.textContent = "Speichert …";
+  const q = id ? sb.from("hy_hydranten").update(row).eq("id", id).select().single() : sb.from("hy_hydranten").insert(row).select().single();
+  const { data, error } = await q;
+  if (error) { btn.disabled = false; btn.textContent = "Speichern"; return err("Speichern hat nicht geklappt: " + esc(error.message)); }
+  let h = data;
+  if (PICKED) {
+    try {
+      const old = S.hyd.find(x => x.id === h.id)?.foto, foto = await uploadPhoto(h.id, PICKED);
+      const r = await sb.from("hy_hydranten").update({ foto }).eq("id", h.id).select().single(); if (r.data) h = r.data;
+      await signThumbs([foto, thumbOf(foto)]);
+      const usedByCheck = (S.kon[h.id] || []).some(k => k.foto === old);
+      if (old && !usedByCheck) removePhotos([old]);
+    } catch (e) { console.warn(e); toast("Gespeichert, aber das Foto hat nicht geklappt."); }
+  }
+  const i = S.hyd.findIndex(x => x.id === h.id); if (i >= 0) S.hyd[i] = h; else S.hyd.push(h);
+  toast(id ? "Gespeichert" : "Angelegt ✓");
+  $("#modal").innerHTML = ""; if (!location.hash.startsWith("#h=")) S.back = route();
+  history.replaceState(null, "", "#h=" + h.id); render();
+}
+async function delHydrant(a) {
+  if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich löschen? (mit allen Kontrollen)"; return; }
+  const id = a.closest("form").dataset.id;
+  const { data: files } = await sb.storage.from(BUCKET).list(id, { limit: 1000 });
+  const { error } = await sb.from("hy_hydranten").delete().eq("id", id);
+  if (error) return toast("Löschen hat nicht geklappt.");
+  if (files?.length) sb.storage.from(BUCKET).remove(files.map(f => `${id}/${f.name}`));
+  S.hyd = S.hyd.filter(x => x.id !== id); closeModal(); toast("Gelöscht"); render();
+}
+
+/* ---------- Liste einlesen ---------- */
+let IMP = [];
+function renderImport() {
+  return `<button class="back" data-go="">‹ Übersicht</button>
+  <div class="panel"><h2>Liste einlesen</h2>
+    <p class="sub">Tabelle aus Excel kopieren und hier einfügen – eine Zeile pro Hydrant bzw. Löschwasserstelle. Spalten getrennt mit Tab, Semikolon oder Komma.</p>
+    <div class="note">Reihenfolge ohne Überschrift: <b>Nummer · Art · Örtlichkeit · Breite · Länge · DN · Notiz</b>. Mit Überschriftenzeile (z. B. „Nr; Art; Straße; Lat; Lon“) ist die Reihenfolge egal. Nicht vorhandene Spalten einfach weglassen.</div>
+    <label>Daten</label><textarea id="imptxt" rows="8" class="mono" placeholder="H-01;Unterflur;Seestraße 4;47.5741;9.6112;DN 100&#10;H-02;Überflur;Uferweg 2&#10;LW-1;Löschteich;Bauhof"></textarea>
+    <div class="actions"><span class="btn filebtn ghost">📄 CSV-Datei wählen<input type="file" id="impfile" accept=".csv,.txt,text/csv,text/plain"></span><button class="btn primary" data-act="impcheck">Vorschau</button></div>
+    <div id="impprev"></div></div>`;
+}
+const W = (x) => new RegExp("(^|[^a-zäöüß])(" + x + ")([^a-zäöüß]|$)", "i");
+const ART_MAP = [[/unterflur/i, "Unterflurhydrant"], [W("uf|uh|ufh"), "Unterflurhydrant"], [/[üu]berflur|oberflur/i, "Überflurhydrant"], [W("üf|of|üh|oh|üfh|ofh"), "Überflurhydrant"], [/brunnen/i, "Löschwasserbrunnen"], [/beh[äa]lter|zisterne|tank|kissen/i, "Löschwasserbehälter"], [/teich|weiher|becken/i, "Löschteich"], [/saugstelle|entnahmestelle|gew[äa]sser/i, "Saugstelle"], [W("see|bach|fluss|saug"), "Saugstelle"], [/^sonst/i, "Sonstige"]];
+const mapArt = s => { s = String(s || "").trim(); if (!s) return ""; for (const [re, a] of ART_MAP) if (re.test(s)) return a; return null; };
+const HEAD = { nr: /^(nr\.?|nummer|hydr(ant)?(en)?[-\s]?nr\.?|id|bezeichnung|kennung|name)$/i, art: /^(art|typ|bauart|kategorie)$/i, ort: /^([öo]rtlichkeit|ort|stra(ß|ss)e|adresse|lage|standort|beschreibung)$/i, lat: /^(lat|breite|breitengrad|latitude|y|n)$/i, lng: /^(lon|lng|long|l[äa]nge|l[äa]ngengrad|longitude|x|e|o)$/i, coord: /^(koordinaten?|gps|position|geo)$/i, dn: /^(dn|nennweite|durchmesser|leitung)$/i, notiz: /^(notiz|bemerkung|hinweis|info|anmerkung)$/i };
+function parseImport(txt) {
+  const lines = txt.replace(/\r/g, "").split("\n").filter(l => l.trim());
+  if (!lines.length) return [];
+  const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
+  const split = l => { const out = []; let cur = "", q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out.map(s => s.trim()); };
+  let cols = ["nr", "art", "ort", "lat", "lng", "dn", "notiz"], start = 0;
+  const h = split(lines[0]); const hk = h.map(c => Object.keys(HEAD).find(k => HEAD[k].test(c.replace(/[:.]$/, "").trim())) || null);
+  if (hk.filter(Boolean).length >= 2) { cols = hk; start = 1; }
+  return lines.slice(start).map(l => {
+    const v = split(l), r = { nr: "", art: "", ort: "", dn: "", notiz: "", lat: null, lng: null };
+    cols.forEach((k, i) => {
+      const x = v[i] ?? ""; if (!k || !x) return;
+      if ((k === "lat" || k === "lng") && /^-?\d{1,3}[.,]\d+\s*[,; ]\s*-?\d{1,3}[.,]\d+$/.test(x)) { const c = parseCoord(x); if (c) [r.lat, r.lng] = c; }
+      else if (k === "lat" || k === "lng") { if (r[k] != null) return; const n = parseFloat(x.replace(",", ".")); if (!isNaN(n)) r[k] = n; }
+      else if (k === "coord") { const c = parseCoord(x); if (c) [r.lat, r.lng] = c; }
+      else r[k] = x;
+    });
+    // Koordinaten in der Örtlichkeit oder als Paar in einer Spalte
+    const PAIR = /^-?\d{1,2}[.,]\d{2,}\s*[,; ]\s*-?\d{1,3}[.,]\d{2,}$/;
+    if (r.lat == null && sep !== ",") v.forEach(x => { if (r.lat == null && PAIR.test(x)) { const c = parseCoord(x); if (c) [r.lat, r.lng] = c; } });
+    for (const k of ["nr", "ort", "art", "dn", "notiz"]) if (PAIR.test(r[k])) r[k] = "";
+    if (r.lat != null && (Math.abs(r.lat) > 90 || r.lng == null || Math.abs(r.lng) > 180)) { r.lat = null; r.lng = null; }
+    const ma = mapArt(r.art);
+    if (ma === null && !r.ort) { r.ort = r.art; r.art = "Unterflurhydrant"; } // Örtlichkeit stand in der Art-Spalte
+    else r.art = (ma === null ? r.art.slice(0, 60) : ma) || "Unterflurhydrant";
+    for (const k of ["nr", "ort", "dn", "notiz"]) r[k] = r[k].slice(0, k === "nr" ? 40 : k === "dn" ? 30 : k === "ort" ? 200 : 2000);
+    return r;
+  }).filter(r => r.nr || r.ort);
+}
+function impPreview() {
+  IMP = parseImport($("#imptxt").value);
+  const key = r => (r.nr + "|" + r.ort).toLowerCase();
+  const have = new Set(S.hyd.map(key));
+  IMP.forEach(r => r.dup = have.has(key(r)));
+  const neu = IMP.filter(r => !r.dup).length;
+  $("#impprev").innerHTML = !IMP.length ? `<div class="note warn">Keine Zeilen erkannt.</div>` : `
+    <div class="note ${neu ? "ok" : "warn"}">${IMP.length} Zeilen erkannt · <b>${neu} neu</b>${IMP.length - neu ? ` · ${IMP.length - neu} schon vorhanden (werden übersprungen)` : ""} · ${IMP.filter(r => r.lat != null).length} mit Standort</div>
+    <div class="scroll"><table class="prev"><thead><tr><th>Nr.</th><th>Art</th><th>Örtlichkeit</th><th>Standort</th><th>DN</th><th>Notiz</th></tr></thead><tbody>
+    ${IMP.map(r => `<tr style="${r.dup ? "opacity:.45" : ""}"><td>${esc(r.nr)}</td><td>${esc(r.art)}</td><td>${esc(r.ort)}</td><td class="mono">${r.lat != null ? r.lat.toFixed(5) + ", " + r.lng.toFixed(5) : "–"}</td><td>${esc(r.dn)}</td><td>${esc(r.notiz)}</td></tr>`).join("")}</tbody></table></div>
+    ${neu ? `<div class="actions"><button class="btn primary" data-act="impgo">${neu} übernehmen</button></div>` : ""}`;
+}
+async function impGo(btn) {
+  btn.disabled = true; btn.textContent = "Wird übernommen …";
+  const rows = IMP.filter(r => !r.dup).map(({ dup, ...r }) => r);
+  for (let i = 0; i < rows.length; i += 200) {
+    const { data, error } = await sb.from("hy_hydranten").insert(rows.slice(i, i + 200)).select();
+    if (error) { btn.disabled = false; btn.textContent = "Nochmal versuchen"; return toast("Hat nicht geklappt: " + error.message); }
+    S.hyd.push(...data);
+  }
+  toast(`${rows.length} übernommen ✓`); location.hash = "liste";
+}
+document.addEventListener("change", async e => {
+  if (e.target.id !== "impfile") return;
+  const f = e.target.files?.[0]; if (!f) return;
+  const buf = await f.arrayBuffer(); let t = new TextDecoder("utf-8").decode(buf);
+  if (t.includes("�")) t = new TextDecoder("windows-1252").decode(buf); // Excel-CSV
+  $("#imptxt").value = t.replace(/^﻿/, ""); impPreview();
+});
+
+/* ---------- Personen & Freigaben ---------- */
+function renderMembers() {
+  return `<button class="back" data-go="">‹ Übersicht</button><div class="panel"><h2>Personen & Freigaben</h2><p class="sub">Neue Personen freigeben und festlegen: privat (sieht nichts), ansehen oder bearbeiten (Kontrollen eintragen, Hydranten pflegen).</p>
+    ${S.members.map(m => { const self = m.user_id === S.uid; return `<div class="member" data-uid="${m.user_id}">
+      <div class="line"><div class="grow"><b>${esc(m.name || "–")}</b>${self ? " (du)" : ""}<div class="sub">${esc(m.email || "")}</div></div>
+        ${m.status !== "approved" ? `<span class="badge b-offen">wartet</span>` : m.role === "admin" ? `<span class="badge b-ok">Admin</span>` : ""}</div>
+      ${self ? "" : `<div class="line">${TILES.map(([t, l]) => `<label style="margin:0">${esc(l)}</label><select data-mtile="${t}">${[["none", "privat"], ["view", "ansehen"], ["edit", "bearbeiten"]].map(([k, n]) => `<option value="${k}" ${(m.tiles?.[t] || "none") === k ? "selected" : ""}>${n}</option>`).join("")}</select>`).join("")}
+        <span class="grow"></span>
+        ${m.status !== "approved" ? `<button class="btn small primary" data-act="mapprove">Freigeben</button>` : `<button class="btn small ghost" data-act="mrole">${m.role === "admin" ? "Admin entziehen" : "Zum Admin machen"}</button>`}
+        <button class="btn small danger" data-act="mdel">Entfernen</button></div>`}
+    </div>`; }).join("")}</div>
+    <div class="panel"><h2 style="font-size:17px">Dein Name</h2><form data-form="myname" style="display:flex;gap:8px;margin-top:8px"><input name="n" value="${esc(S.me.name || "")}" maxlength="80"><button class="btn">Speichern</button></form></div>`;
+}
+async function memberUpdate(uid, patch) {
+  const { error } = await sb.from("hy_members").update(patch).eq("user_id", uid);
+  if (error) return toast("Hat nicht geklappt.");
+  const m = S.members.find(x => x.user_id === uid); Object.assign(m, patch); toast("Gespeichert"); render();
+}
+
+/* ---------- Push ---------- */
+const PUSH = { row: null, supported: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window };
+const b64ToBytes = b64 => { const pad = "=".repeat((4 - b64.length % 4) % 4); const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+async function refreshPush() {
+  PUSH.row = null;
+  if (PUSH.supported) { try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { const { data } = await sb.from("hy_push_subs").select("*").eq("endpoint", sub.endpoint).maybeSingle(); PUSH.row = data; } } catch (_) {} }
+  const el = $("#pushbox"); if (el) el.innerHTML = pushBox();
+}
+function renderPush() { return `<button class="back" data-go="">‹ Übersicht</button><div class="panel"><h2>Benachrichtigungen</h2><p class="sub">Push-Meldungen auf dieses Gerät, wenn jemand einen Mangel meldet oder behebt. Am iPhone geht das nur, wenn die App über „Zum Home-Bildschirm“ installiert ist.</p><div id="pushbox" style="margin-top:12px"><span class="sub">Prüfe …</span></div></div>`; }
+function pushBox() {
+  if (!PUSH.supported) return `<div class="note warn">Dieses Gerät/dieser Browser kann hier keine Push-Meldungen. Am iPhone: Teilen → „Zum Home-Bildschirm“, dann aus der installierten App öffnen.</div>`;
+  if (!PUSH.row) return `<button class="btn primary" data-act="pushon">Benachrichtigungen einschalten</button>`;
+  return PUSH_CATS.map(([k, n]) => { const on = (PUSH.row.prefs || {})[k] !== false; return `<div class="prefline"><span class="grow">${esc(n)}</span><button class="switch" role="switch" aria-checked="${on}" aria-label="${esc(n)}" data-act="pushpref" data-k="${k}"><span></span></button></div>`; }).join("")
+    + `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="pushtest">Testnachricht</button><button class="btn ghost danger" data-act="pushoff">Auf diesem Gerät ausschalten</button></div>`;
+}
+async function pushOn(btn) {
+  btn.disabled = true; btn.textContent = "Wird eingeschaltet …";
+  try {
+    if (await Notification.requestPermission() !== "granted") { toast("Nicht erlaubt – lässt sich in den Handy-Einstellungen ändern."); return; }
+    const { publicKey } = await (await fetch(SB_URL + "/functions/v1/hy-push", { headers: { apikey: SB_KEY } })).json();
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+    const j = sub.toJSON();
+    const { error } = await sb.from("hy_push_subs").upsert({ user_id: S.uid, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, prefs: Object.fromEntries(PUSH_CATS.map(([k]) => [k, true])) }, { onConflict: "endpoint" });
+    if (error) throw error;
+    toast("Benachrichtigungen sind an");
+  } catch (e) { console.warn(e); toast("Einschalten hat nicht geklappt."); }
+  finally { refreshPush(); }
+}
+async function pushOff() { try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await sb.from("hy_push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); } } catch (e) { console.warn(e); } toast("Ausgeschaltet"); refreshPush(); }
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("click", async e => {
+  const full = e.target.closest("[data-full]"); if (full && full.dataset.full) { lightbox(full.dataset.full); return; }
+  const go = e.target.closest("[data-go]"); if (go) { location.hash = go.dataset.go; return; }
+  const op = e.target.closest("[data-open]"); if (op) { openHydrant(op.dataset.open); return; }
+  const fl = e.target.closest("[data-flt]"); if (fl) { S.flt = fl.dataset.flt; render(); return; }
+  const so = e.target.closest("[data-sort]"); if (so) { S.sort = so.dataset.sort; if (S.sort === "nah") locate(() => render()); render(); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act, mEl = a.closest("[data-uid]");
+  if (act === "bgclose") { if (e.target === a) closeModal(); return; }
+  if (act === "tab") { S.authTab = a.dataset.t; render(); }
+  else if (act === "logout") { await sb.auth.signOut(); location.hash = ""; }
+  else if (act === "recheck") { const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
+  else if (act === "home") { closeModal(); location.hash = ""; render(); }
+  else if (act === "hardreload") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (_) {} location.replace(location.pathname + "?neu=" + Date.now()); }
+  else if (act === "showmangel") { S.flt = "mangel"; location.hash = "liste"; }
+  else if (act === "close") closeModal();
+  else if (act === "reopen") { const id = CUR; if (id) openHydrant(id); else closeModal(); }
+  else if (act === "check") openCheck();
+  else if (act === "edit") openEdit(S.hyd.find(x => x.id === CUR));
+  else if (act === "new") { CUR = null; openEdit(null); }
+  else if (act === "hdel") delHydrant(a);
+  else if (act === "kdel") delKontrolle(a);
+  else if (act === "addm") { const t = document.querySelector('textarea[name="notiz"]'); t.value = (t.value.trim() ? t.value.trim() + ", " : "") + a.dataset.m; const m = document.querySelector('input[name="erg"][value="mangel"]'); if (m) m.checked = true; }
+  else if (act === "gpsfill") locate(p => { const i = document.querySelector('input[name="coord"]'); if (i) { i.value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; toast(`Standort übernommen (± ${Math.round(p.coords.accuracy)} m)`); } });
+  else if (act === "mapme") locate(showMe);
+  else if (act === "csv") exportCsv();
+  else if (act === "impcheck") impPreview();
+  else if (act === "impgo") impGo(a);
+  else if (act === "mapprove") memberUpdate(mEl.dataset.uid, { status: "approved", tiles: { hydranten: "edit" } });
+  else if (act === "mrole") { const m = S.members.find(x => x.user_id === mEl.dataset.uid); memberUpdate(m.user_id, { role: m.role === "admin" ? "member" : "admin" }); }
+  else if (act === "mdel") { if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich?"; return; } const { error } = await sb.from("hy_members").delete().eq("user_id", mEl.dataset.uid); if (error) return toast("Hat nicht geklappt."); S.members = S.members.filter(x => x.user_id !== mEl.dataset.uid); render(); }
+  else if (act === "pushon") pushOn(a);
+  else if (act === "pushoff") pushOff();
+  else if (act === "pushtest") { a.disabled = true; const { data, error } = await sb.functions.invoke("hy-push", { body: { test: true } }); a.disabled = false; toast(error ? "Testnachricht hat nicht geklappt." : data?.sent ? "Testnachricht verschickt" : "Kein Gerät gefunden."); }
+  else if (act === "pushpref") { const on = a.getAttribute("aria-checked") !== "true"; const prefs = { ...(PUSH.row.prefs || {}), [a.dataset.k]: on }; const { error } = await sb.from("hy_push_subs").update({ prefs }).eq("id", PUSH.row.id); if (!error) { PUSH.row.prefs = prefs; a.setAttribute("aria-checked", on); } }
+});
+document.addEventListener("change", e => {
+  const t = e.target.closest("[data-mtile]"); if (t) { const uid = t.closest("[data-uid]").dataset.uid, m = S.members.find(x => x.user_id === uid); memberUpdate(uid, { tiles: { ...(m.tiles || {}), [t.dataset.mtile]: t.value } }); }
+});
+let qT; document.addEventListener("input", e => { if (e.target.id === "q") { S.q = e.target.value; clearTimeout(qT); qT = setTimeout(() => { const pos = e.target.selectionStart; render(); const q = $("#q"); q.focus(); q.setSelectionRange(pos, pos); }, 200); } });
+document.addEventListener("submit", async e => {
+  const form = e.target.closest("[data-form]"); if (!form) return; e.preventDefault();
+  const k = form.dataset.form;
+  if (["login", "signup", "reset"].includes(k)) authSubmit(form);
+  else if (k === "newpw") { const { error } = await sb.auth.updateUser({ password: new FormData(form).get("pw") }); if (error) return toast("Hat nicht geklappt: " + error.message); S.recovery = false; toast("Passwort geändert"); const { data: { session } } = await sb.auth.getSession(); if (session) afterLogin(session); }
+  else if (k === "check") saveCheck(form);
+  else if (k === "edit") saveEdit(form);
+  else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("hy_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const lb = $(".lightbox"); if (lb) lb.remove(); else if ($("#modal").innerHTML) closeModal(); } });
+addEventListener("hashchange", () => { if (!location.hash.startsWith("#h=")) { $("#modal").innerHTML = ""; CUR = null; S.back = null; } render(); });
+boot();
+</script>
+<script>
+/* Updates: beim Öffnen und beim Zurückkehren in die App nach neuer Version fragen, neue Version sofort laden */
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {}));
+}
+</script>
+</body>
+</html>
