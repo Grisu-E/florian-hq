@@ -161,7 +161,7 @@ table.prev th{color:var(--muted)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hydranten";
-const VERSION = 5;
+const VERSION = 6;
 const BUCKET = "hy-fotos";
 const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
@@ -660,6 +660,7 @@ function renderImport() {
       <p class="sub" style="margin:4px 0 10px">Liste abfotografieren, Screenshot oder PDF wählen – die KI liest Nummer, Art und Örtlichkeit heraus. Mehrere Seiten nacheinander gehen auch. Danach unten kurz prüfen.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn primary filebtn">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-ocr="1"></span><span class="btn filebtn">🖼️ Bild / PDF wählen<input type="file" accept="image/*,application/pdf" multiple data-ocr="1"></span></div>
       <div id="ocrmsg"></div>
+      <div id="ocrbox" hidden><label>Aus dem Bild gelesen <span class="sub">(hier korrigieren)</span></label><textarea id="ocrtxt" rows="8" class="mono"></textarea></div>
     </div>
     <p class="sub">Oder: Tabelle aus Excel kopieren und hier einfügen – eine Zeile pro Hydrant bzw. Löschwasserstelle. Spalten getrennt mit Tab, Semikolon oder Komma.</p>
     <div class="note">Reihenfolge ohne Überschrift: <b>Nummer · Art · Örtlichkeit · Breite · Länge · DN · Notiz</b>. Mit Überschriftenzeile (z. B. „Nr; Art; Straße; Lat; Lon“) ist die Reihenfolge egal. Nicht vorhandene Spalten einfach weglassen.</div>
@@ -703,10 +704,11 @@ function parseImport(txt) {
   }).filter(r => r.nr || r.ort);
 }
 function impPreview() {
-  IMP = parseImport($("#imptxt").value);
-  const key = r => (r.nr + "|" + r.ort).toLowerCase();
+  // Bild-Ergebnis und eingefügter Text werden getrennt gelesen (jeweils eigenes Format)
+  IMP = [...parseImport($("#ocrtxt")?.value || ""), ...parseImport($("#imptxt").value)];
+  const key = r => (r.nr + "|" + r.ort).toLowerCase().replace(/\s+/g, " ").trim();
   const have = new Set(S.hyd.map(key));
-  IMP.forEach(r => r.dup = have.has(key(r)));
+  IMP.forEach(r => { const k = key(r); r.dup = have.has(k); have.add(k); }); // auch doppelte innerhalb des Imports
   const neu = IMP.filter(r => !r.dup).length;
   $("#impprev").innerHTML = !IMP.length ? `<div class="note warn">Keine Zeilen erkannt.</div>` : `
     <div class="note ${neu ? "ok" : "warn"}">${IMP.length} Zeilen erkannt · <b>${neu} neu</b>${IMP.length - neu ? ` · ${IMP.length - neu} schon vorhanden (werden übersprungen)` : ""} · ${IMP.filter(r => r.lat != null).length} mit Standort</div>
@@ -734,11 +736,11 @@ document.addEventListener("change", async e => {
 
 /* ---------- Liste aus Bild/PDF lesen (Edge Function hy-liste-lesen) ---------- */
 const blobToB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(b); });
-const csvCell = v => String(v ?? "").replace(/[;\r\n]+/g, ", ").trim();
+const csvCell = v => String(v ?? "").replace(/[;\r\n]+/g, ", ").replace(/"/g, "'").trim();
 async function ocrFiles(input) {
   const files = [...(input.files || [])]; input.value = ""; if (!files.length) return;
   const msg = t => { const el = $("#ocrmsg"); if (el) el.innerHTML = t; };
-  const ta = $("#imptxt"); let added = 0; const hints = [];
+  const ta = $("#ocrtxt"); let added = 0; const hints = [], errs = [];
   for (let i = 0; i < files.length; i++) {
     const f = files[i], pre = files.length > 1 ? `Datei ${i + 1} von ${files.length}: ` : "";
     msg(`<div class="note">⏳ ${pre}wird gelesen … das dauert bei langen Listen bis zu einer Minute.</div>`);
@@ -753,19 +755,21 @@ async function ocrFiles(input) {
       const { data: res, error } = await sb.functions.invoke("hy-liste-lesen", { body: { data, mediaType } });
       if (error) {
         let j = {}; try { j = await error.context.json(); } catch (_) {}
-        throw new Error(j.error === "no_api_key" ? "Der KI-Schlüssel fehlt noch in Supabase (ANTHROPIC_API_KEY)." : j.error === "forbidden" ? "Dafür brauchst du das Recht „bearbeiten“." : j.error === "no_json" ? "Auf dem Bild wurde keine Liste erkannt." : "Lesen hat nicht geklappt.");
+        throw new Error(j.error === "no_api_key" ? "Der KI-Schlüssel fehlt noch in Supabase (ANTHROPIC_API_KEY)." : j.error === "forbidden" ? "Dafür brauchst du das Recht „bearbeiten“." : j.error === "no_json" ? "Keine Liste erkannt." : j.error === "bad_file" ? "Datei ist zu groß." : "Lesen hat nicht geklappt (evtl. zu lang – dann in kleineren Teilen einlesen).");
       }
       const rows = res?.rows || [];
       if (rows.length) {
+        $("#ocrbox").hidden = false;
         if (!ta.value.trim()) ta.value = "Nr;Art;Örtlichkeit;Breite;Länge;DN;Notiz";
         ta.value = ta.value.replace(/\s+$/, "") + "\n" + rows.map(r => [r.nr, r.art, r.ort, r.lat ?? "", r.lng ?? "", r.dn, r.notiz].map(csvCell).join(";")).join("\n");
         added += rows.length;
       }
       if (res?.hinweis) hints.push(esc(res.hinweis));
       if (res?.truncated) hints.push("Die Liste war sehr lang – bitte prüfen, ob unten alles dabei ist, sonst in mehreren Fotos einlesen.");
-    } catch (e) { console.warn(e); msg(`<div class="note err">${esc(e.message || "Lesen hat nicht geklappt.")}</div>`); if (!added) return; }
+    } catch (e) { console.warn(e); errs.push((files.length > 1 ? `Datei ${i + 1} (${esc(f.name)}): ` : "") + esc(e.message || "Lesen hat nicht geklappt.")); }
   }
-  msg(added ? `<div class="note ok">✓ ${added} Einträge gelesen. Bitte unten in der Vorschau prüfen – Fehler kannst du direkt im Textfeld korrigieren und nochmal auf „Vorschau“ tippen.</div>${hints.length ? `<div class="note warn">${hints.join("<br>")}</div>` : ""}` : `<div class="note warn">Keine Hydranten erkannt.${hints.length ? "<br>" + hints.join("<br>") : ""}</div>`);
+  if (errs.length) { msg(`<div class="note err">${errs.join("<br>")}</div>`); if (!added) return; }
+  msg((errs.length ? `<div class="note err">${errs.join("<br>")}</div>` : "") + (added ? `<div class="note ok">✓ ${added} Einträge gelesen. Bitte unten in der Vorschau prüfen – Fehler kannst du direkt im Feld „Aus dem Bild gelesen“ korrigieren und nochmal auf „Vorschau“ tippen.</div>${hints.length ? `<div class="note warn">${hints.join("<br>")}</div>` : ""}` : `<div class="note warn">Keine Hydranten erkannt.${hints.length ? "<br>" + hints.join("<br>") : ""}</div>`));
   if (added) impPreview();
 }
 document.addEventListener("change", e => { if (e.target.dataset?.ocr) ocrFiles(e.target); });

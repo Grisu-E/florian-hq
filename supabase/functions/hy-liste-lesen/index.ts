@@ -36,6 +36,13 @@ Deno.serve(async (req: Request) => {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return json({ error: "no_api_key", message: "ANTHROPIC_API_KEY ist in Supabase noch nicht hinterlegt." }, 503);
 
+  // Erst Rechte prüfen, dann die (große) Datei lesen
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: allowed, error } = await supabase.rpc("hy_can_edit", { t: "hydranten" });
+  if (error || allowed !== true) return json({ error: "forbidden" }, 403);
+
   let body: { data?: string; mediaType?: string };
   try { body = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
   if (!body.data || typeof body.data !== "string" || body.data.length > 12_000_000) return json({ error: "bad_file" }, 400);
@@ -43,11 +50,6 @@ Deno.serve(async (req: Request) => {
   const isPdf = mt === "application/pdf";
   const imgType = ["image/jpeg", "image/png", "image/webp"].includes(mt) ? mt : "image/jpeg";
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
-  const { data: allowed, error } = await supabase.rpc("hy_can_edit", { t: "hydranten" });
-  if (error || allowed !== true) return json({ error: "forbidden" }, 403);
 
   const source = isPdf
     ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: body.data } }
@@ -57,7 +59,7 @@ Deno.serve(async (req: Request) => {
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: "claude-sonnet-5-5",
-      max_tokens: 16000,
+      max_tokens: 8000,
       messages: [{ role: "user", content: [source, { type: "text", text: PROMPT }] }],
     }),
   });
