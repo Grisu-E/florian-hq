@@ -161,7 +161,7 @@ table.prev th{color:var(--muted)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hydranten";
-const VERSION = 6;
+const VERSION = 7;
 const BUCKET = "hy-fotos";
 const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
@@ -743,19 +743,19 @@ async function ocrFiles(input) {
   const ta = $("#ocrtxt"); let added = 0; const hints = [], errs = [];
   for (let i = 0; i < files.length; i++) {
     const f = files[i], pre = files.length > 1 ? `Datei ${i + 1} von ${files.length}: ` : "";
-    msg(`<div class="note">⏳ ${pre}wird gelesen … das dauert bei langen Listen bis zu einer Minute.</div>`);
+    msg(`<div class="note">⏳ ${pre}wird gelesen … das dauert meist 10–60 Sekunden.</div>`);
     try {
       let data, mediaType;
       if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
         if (f.size > 8e6) throw new Error("PDF ist zu groß (max. 8 MB).");
         data = await blobToB64(f); mediaType = "application/pdf";
       } else {
-        const img = await loadImg(f); data = await blobToB64(await toJpeg(img, 2400, .88)); mediaType = "image/jpeg";
+        const img = await loadImg(f); data = await blobToB64(await toJpeg(img, 2000, .85)); mediaType = "image/jpeg";
       }
       const { data: res, error } = await sb.functions.invoke("hy-liste-lesen", { body: { data, mediaType } });
       if (error) {
         let j = {}; try { j = await error.context.json(); } catch (_) {}
-        throw new Error(j.error === "no_api_key" ? "Der KI-Schlüssel fehlt noch in Supabase (ANTHROPIC_API_KEY)." : j.error === "forbidden" ? "Dafür brauchst du das Recht „bearbeiten“." : j.error === "no_json" ? "Keine Liste erkannt." : j.error === "bad_file" ? "Datei ist zu groß." : "Lesen hat nicht geklappt (evtl. zu lang – dann in kleineren Teilen einlesen).");
+        throw new Error(j.error === "no_api_key" ? "Der KI-Schlüssel fehlt noch in Supabase (ANTHROPIC_API_KEY)." : j.error === "forbidden" ? "Dafür brauchst du das Recht „bearbeiten“." : j.error === "no_json" ? "Keine Liste erkannt." : j.error === "bad_file" ? "Datei ist zu groß." : j.error === "timeout" ? "Die KI hat zu lange gebraucht – bitte die Liste in kleineren Teilen fotografieren." : j.error === "ai_failed" ? `Die KI hat einen Fehler gemeldet${j.status ? " (" + j.status + ")" : ""}${j.status === 401 ? ": Der API-Schlüssel stimmt nicht." : j.status === 400 && /credit|balance/i.test(j.detail || "") ? ": Kein Guthaben auf dem Anthropic-Konto." : "."}` : "Lesen hat nicht geklappt (evtl. zu lang – dann in kleineren Teilen einlesen).");
       }
       const rows = res?.rows || [];
       if (rows.length) {
@@ -765,7 +765,7 @@ async function ocrFiles(input) {
         added += rows.length;
       }
       if (res?.hinweis) hints.push(esc(res.hinweis));
-      if (res?.truncated) hints.push("Die Liste war sehr lang – bitte prüfen, ob unten alles dabei ist, sonst in mehreren Fotos einlesen.");
+      if (res?.truncated) hints.push(`${files.length > 1 ? `Datei ${i + 1}: ` : ""}Nicht alles geschafft – die letzten gelesenen Einträge prüfen und den Rest der Liste nochmal extra fotografieren.`);
     } catch (e) { console.warn(e); errs.push((files.length > 1 ? `Datei ${i + 1} (${esc(f.name)}): ` : "") + esc(e.message || "Lesen hat nicht geklappt.")); }
   }
   if (errs.length) { msg(`<div class="note err">${errs.join("<br>")}</div>`); if (!added) return; }
