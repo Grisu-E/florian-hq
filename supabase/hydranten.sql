@@ -233,3 +233,40 @@ begin
   on conflict (id) do nothing;
   return new;
 end $function$;
+
+-- =====================================================================
+--  v2: Hilfsfunktionen nicht für anon, Push nur für die neueste Kontrolle,
+--      Indizes für Fremdschlüssel
+-- =====================================================================
+revoke all on function public.hy_level(text), public.hy_can_view(text), public.hy_can_edit(text), public.hy_is_admin() from public, anon;
+grant execute on function public.hy_level(text), public.hy_can_view(text), public.hy_can_edit(text), public.hy_is_admin() to authenticated;
+create index if not exists hy_kontrollen_by_user_idx on public.hy_kontrollen(by_user);
+create index if not exists hy_hydranten_created_by_idx on public.hy_hydranten(created_by);
+create index if not exists hy_hydranten_updated_by_idx on public.hy_hydranten(updated_by);
+create index if not exists hy_push_subs_user_idx on public.hy_push_subs(user_id);
+
+create or replace function public.hy_kontrolle_apply() returns trigger
+language plpgsql security definer set search_path to 'public' as $$
+declare h record; wer text; titel text;
+begin
+  select * into h from public.hy_hydranten where id = new.hydrant_id;
+  select coalesce(nullif(name,''), split_part(email,'@',1)) into wer from public.hy_members where user_id = new.by_user;
+  wer := coalesce(wer, new.by_name, 'Jemand');
+  -- nachgetragene ältere Kontrollen ändern weder Status noch schicken sie Push
+  if exists (select 1 from public.hy_kontrollen where hydrant_id = new.hydrant_id and datum > new.datum) then return new; end if;
+  update public.hy_hydranten set status = new.ergebnis, geprueft_am = new.datum, geprueft_von = left(wer, 80),
+    foto = coalesce(new.foto, foto) where id = new.hydrant_id;
+  titel := coalesce(nullif(h.art,''), 'Hydrant') || case when h.nr <> '' then ' ' || h.nr else '' end;
+  begin
+    if new.ergebnis = 'mangel' then
+      perform public.hy_send(jsonb_build_object('category','mangel','tile','hydranten','exclude',new.by_user,
+        'title','Mangel: ' || titel, 'body', wer || ': ' || coalesce(nullif(left(new.notiz, 140),''), h.ort), 'url','./#h=' || new.hydrant_id));
+    elsif h.status = 'mangel' then
+      perform public.hy_send(jsonb_build_object('category','behoben','tile','hydranten','exclude',new.by_user,
+        'title','Behoben: ' || titel, 'body', wer || ': wieder in Ordnung · ' || h.ort, 'url','./#h=' || new.hydrant_id));
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end $$;
+revoke all on function public.hy_kontrolle_apply() from public, anon, authenticated;

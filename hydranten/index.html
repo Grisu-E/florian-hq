@@ -150,7 +150,7 @@ table.prev th{color:var(--muted)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hydranten";
-const VERSION = 1;
+const VERSION = 2;
 const BUCKET = "hy-fotos";
 const HOME_POS = [47.5735, 9.6105]; // Nonnenhorn
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hy-auth" } });
@@ -281,7 +281,7 @@ function render() {
   if (r === "karte" && cv) initMap();
   if (r === "push") refreshPush();
   const m = location.hash.match(/^#h=(.+)$/);
-  if (m && !$("#modal").innerHTML) { const h = S.hyd.find(i => i.id === m[1]); if (h) openHydrant(h.id); }
+  if (m && (!$("#modal").innerHTML || CUR !== m[1])) { const h = S.hyd.find(i => i.id === m[1]); if (h) openHydrant(h.id); }
 }
 function counts() {
   const c = { ok: 0, mangel: 0, offen: 0 }; S.hyd.forEach(h => c[zustand(h)]++); return c;
@@ -336,10 +336,11 @@ function renderList() {
     <div class="list">${rows || `<div class="empty">${S.hyd.length ? "Nichts gefunden." : `Noch keine Hydranten erfasst.${ED() ? ` <br><br><button class="btn primary" data-go="import">📥 Liste einlesen</button>` : ""}`}</div>`}</div>`;
 }
 const streetOf = o => String(o || "").replace(/\s+\d+\s*[a-z]?(\s*[-–\/]\s*\d+\s*[a-z]?)?\b.*$/i, "").trim() || String(o || "").trim();
+const gpsFresh = () => !!S.pos && Date.now() - S.posTs < 120000 && S.acc <= 50;
 function locate(cb) {
   if (!navigator.geolocation) return toast("Standort wird hier nicht unterstützt.");
   toast("Standort wird ermittelt …");
-  navigator.geolocation.getCurrentPosition(p => { S.pos = [p.coords.latitude, p.coords.longitude]; S.acc = p.coords.accuracy; cb && cb(p); },
+  navigator.geolocation.getCurrentPosition(p => { S.pos = [p.coords.latitude, p.coords.longitude]; S.acc = p.coords.accuracy; S.posTs = Date.now(); cb && cb(p); },
     () => toast("Kein Standort – Erlaubnis prüfen."), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
 }
 function exportCsv() {
@@ -386,8 +387,8 @@ let CUR = null;
 async function openHydrant(id) {
   const h = S.hyd.find(x => x.id === id); if (!h) return;
   CUR = id;
-  if (!location.hash.startsWith("#h=")) S.back = route();
-  if (location.hash !== "#h=" + id) history.replaceState(null, "", "#h=" + id);
+  if (!location.hash.startsWith("#h=")) { S.back = route(); history.pushState(null, "", "#h=" + id); S.pushed = true; }
+  else if (location.hash !== "#h=" + id) history.replaceState(null, "", "#h=" + id);
   drawHydrant(h);
   const { data } = await sb.from("hy_kontrollen").select("*").eq("hydrant_id", id).order("datum", { ascending: false });
   S.kon[id] = data || [];
@@ -416,7 +417,11 @@ function drawHydrant(h) {
       ${ed ? `<button class="back" style="font-size:13px;padding:4px 0 0;color:var(--muted)" data-act="kdel" data-id="${k.id}">Eintrag löschen</button>` : ""}</div></div>`).join("") : `<p class="sub">Noch keine Kontrolle eingetragen.</p>`}
   </div></div>`;
 }
-function closeModal() { $("#modal").innerHTML = ""; CUR = null; if (location.hash.startsWith("#h=")) { const b = S.back || "liste"; history.replaceState(null, "", b === "home" ? location.pathname : "#" + b); } S.back = null; }
+function closeModal() {
+  $("#modal").innerHTML = ""; CUR = null;
+  if (location.hash.startsWith("#h=")) { if (S.pushed) { S.pushed = false; history.back(); return; } const b = S.back || "liste"; history.replaceState(null, "", b === "home" ? location.pathname : "#" + b); }
+  S.back = null;
+}
 
 /* ---------- Bild verkleinern & hochladen ---------- */
 function loadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = no; i.src = u; }); }
@@ -458,23 +463,25 @@ function openCheck() {
       <label>Notiz</label>
       <div class="chips" style="margin:0 0 8px">${MAENGEL.map(m => `<button type="button" class="chip add" data-act="addm" data-m="${esc(m)}">+ ${esc(m)}</button>`).join("")}</div>
       <textarea name="notiz" rows="3" maxlength="2000" placeholder="z. B. Deckel freigemacht, Schild schief"></textarea>
-      ${h.lat == null ? `<label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-weight:600"><input type="checkbox" name="gps" style="width:auto" checked> 📍 Meinen Standort als Standort des Hydranten speichern</label>` : ""}
+      ${h.lat == null ? `<label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-weight:600"><input type="checkbox" name="gps" style="width:auto" checked> 📍 Meinen Standort als Standort des Hydranten speichern <span id="gpsinfo" class="sub">(wird ermittelt …)</span></label>` : ""}
       <div id="ckerr"></div>
       <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="reopen">Abbrechen</button></div>
     </form></div></div>`;
-  if (h.lat == null) locate();
+  if (h.lat == null) { S.pos = null; locate(p => { const el = $("#gpsinfo"); if (el) el.textContent = `(± ${Math.round(p.coords.accuracy)} m${p.coords.accuracy > 50 ? " – zu ungenau" : ""})`; }); }
 }
 async function saveCheck(form) {
   const h = S.hyd.find(x => x.id === CUR), fd = new FormData(form);
   const btn = form.querySelector("button.primary"); btn.disabled = true; btn.textContent = "Speichert …";
   const err = t => { $("#ckerr").innerHTML = `<div class="note err">${esc(t)}</div>`; btn.disabled = false; btn.textContent = "Speichern"; };
+  const gpsOk = !!fd.get("gps") && gpsFresh();
+  if (fd.get("gps") && !gpsOk) return err(!S.pos || Date.now() - S.posTs > 120000 ? "Standort ist noch nicht ermittelt. Kurz warten oder den Haken beim Standort entfernen." : `Standort zu ungenau (± ${Math.round(S.acc)} m). Unter freiem Himmel nochmal probieren oder den Haken entfernen.`);
   try {
     let foto = null;
     if (PICKED) foto = await uploadPhoto(h.id, PICKED);
     const row = { hydrant_id: h.id, ergebnis: fd.get("erg") || "ok", notiz: String(fd.get("notiz") || "").trim(), foto, by_name: S.me.name || S.me.email || "" };
     const { error } = await sb.from("hy_kontrollen").insert(row);
     if (error) { if (foto) removePhotos([foto]); return err("Speichern hat nicht geklappt: " + error.message); }
-    if (fd.get("gps") && S.pos) await sb.from("hy_hydranten").update({ lat: S.pos[0], lng: S.pos[1] }).eq("id", h.id);
+    if (gpsOk) await sb.from("hy_hydranten").update({ lat: S.pos[0], lng: S.pos[1] }).eq("id", h.id);
     const { data: nh } = await sb.from("hy_hydranten").select("*").eq("id", h.id).single();
     if (nh) Object.assign(h, nh);
     if (foto) await signThumbs([foto, thumbOf(foto)]);
@@ -515,13 +522,15 @@ function openEdit(h) {
       <div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="${isNew ? "close" : "reopen"}">Abbrechen</button><span class="grow"></span>${!isNew ? `<button type="button" class="btn danger" data-act="hdel">Löschen</button>` : ""}</div>
     </form></div></div>`;
 }
+// Länge/Breite vertauscht? In Mitteleuropa ist die Breite (40–60) immer größer als die Länge (0–20)
+const fixSwap = (a, b) => (a >= 0 && a < 25 && b >= 35 && b <= 70) ? [b, a] : [a, b];
 function parseCoord(s) {
   s = String(s || "").trim(); if (!s) return [null, null];
   const m = s.match(/(-?\d{1,3}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)/) || s.match(/(-?\d{1,3}\.\d+)\D+(-?\d{1,3}\.\d+)/);
   if (!m) return false;
   const a = parseFloat(m[1].replace(",", ".")), b = parseFloat(m[2].replace(",", "."));
   if (isNaN(a) || isNaN(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return false;
-  return [a, b];
+  return fixSwap(a, b);
 }
 async function saveEdit(form) {
   const fd = new FormData(form), id = form.dataset.id || null, g = k => String(fd.get(k) || "").trim();
@@ -539,7 +548,7 @@ async function saveEdit(form) {
       const old = S.hyd.find(x => x.id === h.id)?.foto, foto = await uploadPhoto(h.id, PICKED);
       const r = await sb.from("hy_hydranten").update({ foto }).eq("id", h.id).select().single(); if (r.data) h = r.data;
       await signThumbs([foto, thumbOf(foto)]);
-      const usedByCheck = (S.kon[h.id] || []).some(k => k.foto === old);
+      const ks = S.kon[h.id], usedByCheck = !ks || ks.some(k => k.foto === old); // Verlauf unbekannt → sicherheitshalber behalten
       if (old && !usedByCheck) removePhotos([old]);
     } catch (e) { console.warn(e); toast("Gespeichert, aber das Foto hat nicht geklappt."); }
   }
@@ -594,8 +603,10 @@ function parseImport(txt) {
     const PAIR = /^-?\d{1,2}[.,]\d{2,}\s*[,; ]\s*-?\d{1,3}[.,]\d{2,}$/;
     if (r.lat == null && sep !== ",") v.forEach(x => { if (r.lat == null && PAIR.test(x)) { const c = parseCoord(x); if (c) [r.lat, r.lng] = c; } });
     for (const k of ["nr", "ort", "art", "dn", "notiz"]) if (PAIR.test(r[k])) r[k] = "";
+    if (r.lat != null && r.lng != null) [r.lat, r.lng] = fixSwap(r.lat, r.lng);
     if (r.lat != null && (Math.abs(r.lat) > 90 || r.lng == null || Math.abs(r.lng) > 180)) { r.lat = null; r.lng = null; }
-    const ma = mapArt(r.art);
+    const looksStreet = x => /\d|stra(ß|ss)e|str\.|weg\b|weg$|gasse|platz|allee|ring\b|steig|halde|^(am|an der|an den|im|in der|auf der|auf dem|zum|zur|beim|bei der|hinter|vor)\s/i.test(x);
+    const ma = !r.ort && looksStreet(r.art) ? null : mapArt(r.art);
     if (ma === null && !r.ort) { r.ort = r.art; r.art = "Unterflurhydrant"; } // Örtlichkeit stand in der Art-Spalte
     else r.art = (ma === null ? r.art.slice(0, 60) : ma) || "Unterflurhydrant";
     for (const k of ["nr", "ort", "dn", "notiz"]) r[k] = r[k].slice(0, k === "nr" ? 40 : k === "dn" ? 30 : k === "ort" ? 200 : 2000);
@@ -619,8 +630,8 @@ async function impGo(btn) {
   const rows = IMP.filter(r => !r.dup).map(({ dup, ...r }) => r);
   for (let i = 0; i < rows.length; i += 200) {
     const { data, error } = await sb.from("hy_hydranten").insert(rows.slice(i, i + 200)).select();
-    if (error) { btn.disabled = false; btn.textContent = "Nochmal versuchen"; return toast("Hat nicht geklappt: " + error.message); }
-    S.hyd.push(...data);
+    if (error) { toast("Hat nicht geklappt: " + error.message); return impPreview(); }
+    S.hyd.push(...data); data.forEach(d => { const r = IMP.find(x => !x.dup && x.nr === d.nr && x.ort === d.ort); if (r) r.dup = true; });
   }
   toast(`${rows.length} übernommen ✓`); location.hash = "liste";
 }
@@ -712,7 +723,7 @@ document.addEventListener("click", async e => {
   else if (act === "csv") exportCsv();
   else if (act === "impcheck") impPreview();
   else if (act === "impgo") impGo(a);
-  else if (act === "mapprove") memberUpdate(mEl.dataset.uid, { status: "approved", tiles: { hydranten: "edit" } });
+  else if (act === "mapprove") memberUpdate(mEl.dataset.uid, { status: "approved", tiles: { hydranten: "view" } });
   else if (act === "mrole") { const m = S.members.find(x => x.user_id === mEl.dataset.uid); memberUpdate(m.user_id, { role: m.role === "admin" ? "member" : "admin" }); }
   else if (act === "mdel") { if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = "Wirklich?"; return; } const { error } = await sb.from("hy_members").delete().eq("user_id", mEl.dataset.uid); if (error) return toast("Hat nicht geklappt."); S.members = S.members.filter(x => x.user_id !== mEl.dataset.uid); render(); }
   else if (act === "pushon") pushOn(a);
@@ -734,7 +745,7 @@ document.addEventListener("submit", async e => {
   else if (k === "myname") { const n = String(new FormData(form).get("n") || ""); const { error } = await sb.rpc("hy_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n.trim(); const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = S.me.name; toast("Gespeichert"); render(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const lb = $(".lightbox"); if (lb) lb.remove(); else if ($("#modal").innerHTML) closeModal(); } });
-addEventListener("hashchange", () => { if (!location.hash.startsWith("#h=")) { $("#modal").innerHTML = ""; CUR = null; S.back = null; } render(); });
+addEventListener("hashchange", () => { if (!location.hash.startsWith("#h=")) { $("#modal").innerHTML = ""; CUR = null; S.back = null; S.pushed = false; } render(); });
 boot();
 </script>
 <script>
