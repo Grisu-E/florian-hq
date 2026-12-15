@@ -73,6 +73,11 @@ main{flex:1;background:var(--bg);border-radius:30px 30px 0 0;padding:20px max(16
 .tile.small{flex-direction:row;align-items:center;gap:12px;padding:15px 14px}.tile.small>div{min-width:0}.tile.small span{display:block;font-size:13px}.tile.small b{font-size:15.5px;display:block}
 .tile span.hot{color:var(--crit);font-weight:700}.tile.t-pri span.hot{color:var(--blossom)}
 .ring{width:62px;height:62px;flex:none}
+.kats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(min-width:720px){.kats{grid-template-columns:repeat(4,1fr)}}
+.kat{background:var(--surface);color:var(--ink);border:0;border-radius:22px;padding:15px;text-align:left;min-width:0;display:flex;flex-direction:column}
+.kat svg.i{width:24px;height:24px;color:var(--pri);margin-bottom:14px}.kat b{font:700 17px/1.2 var(--disp)}.kat span{font-size:13px;color:var(--muted);margin-top:2px}
+.kat[aria-pressed=true]{background:var(--blossom);color:var(--on-blossom)}.kat[aria-pressed=true] svg.i{color:inherit}.kat[aria-pressed=true] span{color:#6B2437}
 .seg{display:flex;gap:3px;height:9px;margin-top:14px;width:100%}.seg i{border-radius:9px;background:currentColor;min-width:0}.seg i.x{opacity:.22}
 /* Navigation unten */
 nav.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe));z-index:6;display:flex;gap:2px;padding:6px;border-radius:999px;background:rgba(11,48,53,.9);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(5,30,34,.28)}
@@ -172,7 +177,7 @@ tbody th{color:var(--muted);font-weight:600;position:sticky;left:0;background:va
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hochzeit";
-const VERSION = 3; // gleich wie in sw.js
+const VERSION = 4; // gleich wie in sw.js
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hz-auth" } });
 const TILES = [["aufgaben", "Aufgaben"], ["standesamt", "Standesamt"], ["locations", "Locations"], ["gaeste", "Gäste & Sitzplan"], ["essen", "Essen & Trinken"], ["budget", "Budget"], ["dienstleister", "Dienstleister"], ["ablauf", "Tagesablauf"], ["geschenke", "Geschenke & Danke"], ["ideen", "Ideen"]];
 const ICON = {
@@ -187,6 +192,8 @@ const ICON = {
   geschenke: '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-5 0-5-4-2.500-4S12 7 12 7s0-4 2.500-4S17 7 12 7"/>',
   ideen: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/>',
   home: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM9.500 20v-6h5v6"/>',
+  ringe: '<circle cx="9" cy="13" r="6"/><circle cx="15" cy="13" r="6"/>',
+  party: '<path d="M7 3h10l-.8 6.500a4.200 4.200 0 0 1-8.400 0zM12 13.500V21M8 21h8M7.500 7h9"/>',
   personen: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>',
   push: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'
 };
@@ -221,7 +228,9 @@ const one = kind => of(kind)[0];
 const cfg = () => one("config")?.data || {};
 const namen = () => [cfg().name1, cfg().name2].filter(Boolean);
 const byName = (a, b) => String(a.data.name || "").localeCompare(String(b.data.name || ""), "de");
-const due = t => t.data.datum || (cfg().datum && t.data.vor !== undefined && t.data.vor !== "" ? addD(cfg().datum, -t.data.vor) : "");
+// Freie Trauung und Party zählen auf ihren eigenen Tag hin, wenn er eingetragen ist
+const stichtag = b => ["Freie Trauung", "Party"].includes(b) && cfg().feierdatum || cfg().datum;
+const due = t => t.data.datum || (cfg().datum && t.data.vor !== undefined && t.data.vor !== "" ? addD(stichtag(t.data.bereich), -t.data.vor) : "");
 const guests = () => of("gast");
 const gaeste = () => guests().filter(g => !g.data.paar); // ohne das Brautpaar selbst
 const comes = g => g.data.status !== "Abgesagt";
@@ -264,13 +273,13 @@ async function del(id) {
 const WER = () => [...namen(), "Beide"];
 const KOSTENART = ["Standesamt", "Location", "Essen & Trinken", "Outfit", "Ringe", "Foto & Video", "Musik", "Deko & Blumen", "Papeterie", "Torte", "Übernachtung & Fahrt", "Flitterwochen", "Sonstiges"];
 const DL_ART = ["Fotograf", "Video", "DJ / Band", "Catering", "Torte", "Blumen & Deko", "Friseur & Make-up", "Papeterie", "Fahrzeug", "Kinderbetreuung", "Sonstiges"];
-const BEREICH = ["Standesamt", "Location", "Gäste", "Essen", "Dienstleister", "Outfit & Ringe", "Deko & Papier", "Geld", "Der Tag", "Danach"];
+const BEREICH = ["Vorplanung", "Standesamt", "Freie Trauung", "Party"];
 const GANG = ["Sektempfang", "Vorspeise", "Hauptgang", "Beilage", "Dessert", "Kuchen & Torte", "Mitternachtssnack", "Alkoholfrei", "Bier & Wein", "Sonstiges"];
 const DIAET = ["Alles", "Vegetarisch", "Vegan", "Fisch, kein Fleisch", "Kinderessen"];
 const K = {
-  config: { tile: "start", titel: "Eure Hochzeit", f: [["name1", "Name", "text", { half: 1, req: 1 }], ["name2", "Name", "text", { half: 1, req: 1 }], ["datum", "Datum der Trauung", "date", { half: 1, hint: "Steht noch nicht fest? Wunschdatum eintragen, alle Fristen rechnen später mit." }], ["zeit", "Uhrzeit", "time", { half: 1 }], ["feierdatum", "Feier an einem anderen Tag", "date", { half: 1 }], ["gaesteplan", "Geplante Personenzahl", "num", { half: 1 }], ["ort", "Ort der Trauung", "text"], ["gaestefix", "Gästeliste ist vollständig, ab jetzt mit ihr statt mit der geplanten Zahl rechnen", "check"]] },
+  config: { tile: "start", titel: "Eure Hochzeit", f: [["name1", "Name", "text", { half: 1, req: 1 }], ["name2", "Name", "text", { half: 1, req: 1 }], ["datum", "Datum der Trauung", "date", { half: 1, hint: "Steht noch nicht fest? Wunschdatum eintragen, alle Fristen rechnen später mit." }], ["zeit", "Uhrzeit", "time", { half: 1 }], ["feierdatum", "Freie Trauung / Party, falls anderer Tag", "date", { half: 1 }], ["gaesteplan", "Geplante Personenzahl", "num", { half: 1 }], ["ort", "Ort der Trauung", "text"], ["gaestefix", "Gästeliste ist vollständig, ab jetzt mit ihr statt mit der geplanten Zahl rechnen", "check"]] },
   budgetcfg: { tile: "budget", titel: "Budget festlegen", f: [["gesamt", "Gesamtbudget", "money"]] },
-  aufgabe: { tile: "aufgaben", neu: "Aufgabe", f: [["name", "Was ist zu tun?", "text", { req: 1 }], ["bereich", "Bereich", "sel", { o: BEREICH, half: 1 }], ["wer", "Wer", "list", { o: WER, half: 1 }], ["datum", "Fällig am", "date", { hint: it => it && !it.data.datum && due(it) ? `Ohne Datum gilt automatisch ${fD(due(it))}, passend zum Hochzeitsdatum.` : "" }], ["notiz", "Notiz", "area"]] },
+  aufgabe: { tile: "aufgaben", neu: "Aufgabe", f: [["name", "Was ist zu tun?", "text", { req: 1 }], ["bereich", "Kategorie", "sel", { o: BEREICH, half: 1 }], ["wer", "Wer", "list", { o: WER, half: 1 }], ["datum", "Fällig am", "date", { hint: it => it && !it.data.datum && due(it) ? `Ohne Datum gilt automatisch ${fD(due(it))}, passend zum Hochzeitsdatum.` : "" }], ["notiz", "Notiz", "area"]] },
   standesamt: { tile: "standesamt", titel: "Angaben zum Standesamt", f: [["status", "Stand", "sel", { o: ["Noch offen", "Termin angefragt", "Termin reserviert", "Angemeldet", "Alles bestätigt"] }], ["amt", "Standesamt der Trauung", "text"], ["raum", "Trauzimmer / Trauort", "text", { half: 1 }], ["plaetze", "Plätze im Trauzimmer", "num", { half: 1 }], ["anmeldeamt", "Anmeldung beim Standesamt", "text", { hint: "Zuständig ist das Standesamt am Wohnort von einem von euch. Heiraten könnt ihr in jedem." }], ["termin", "Termin zur Anmeldung", "date", { half: 1 }], ["terminzeit", "Uhrzeit", "time", { half: 1 }], ["kontakt", "Ansprechperson", "text", { half: 1 }], ["tel", "Telefon", "tel", { half: 1 }], ["nachname", "Nachname nach der Hochzeit", "text"], ["zeugen", "Trauzeugen (freiwillig)", "text"], ["notiz", "Notiz", "area"]] },
   unterlage: { tile: "standesamt", neu: "Unterlage", f: [["name", "Unterlage", "text", { req: 1 }], ["wer", "Für wen", "list", { o: WER, half: 1 }], ["status", "Stand", "sel", { o: ["Fehlt", "Beantragt", "Da"], half: 1 }], ["ausgestellt", "Ausgestellt am", "date", { half: 1 }], ["monate", "Höchstens so viele Monate alt", "num", { half: 1 }], ["notiz", "Notiz", "area"]] },
   location: { tile: "locations", neu: "Location", f: [["name", "Name", "text", { req: 1 }], ["status", "Stand", "sel", { o: ["Idee", "Angefragt", "Besichtigt", "Favorit", "Gebucht", "Raus"], half: 1 }], ["plaetze", "Platz für … Personen", "num", { half: 1 }], ["ort", "Adresse / Ort", "text"], ["miete", "Miete", "money", { half: 1 }], ["prokopf", "Essen & Trinken pro Person", "money", { half: 1 }], ["extra", "Sonstige Kosten", "money", { half: 1, hint: "Reinigung, Personal, Korkgeld …" }], ["ende", "Feiern bis", "text", { half: 1 }], ["termin", "Besichtigung am", "date", { half: 1 }], ["terminzeit", "Uhrzeit", "time", { half: 1 }], ["trauung", "Trauung vor Ort möglich", "check"], ["regen", "Platz bei schlechtem Wetter", "check"], ["schlafen", "Übernachtung möglich", "check"], ["barrierefrei", "Barrierefrei", "check"], ["eigenescatering", "Eigenes Catering erlaubt", "check"], ["kontakt", "Ansprechperson", "text", { half: 1 }], ["tel", "Telefon", "tel", { half: 1 }], ["web", "Webseite", "url"], ["plus", "Was gefällt euch?", "area"], ["minus", "Was spricht dagegen?", "area"]] },
@@ -286,10 +295,9 @@ const K = {
 const uniq = (list, k) => [...new Set(list.map(i => i.data[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
 
 /* ---------- Vorlagen ---------- */
-const T_AUFGABEN = [[300, "Standesamt", "Wunschtermin beim Standesamt anfragen"], [290, "Location", "Locations sammeln und Besichtigungen ausmachen"], [280, "Gäste", "Erste Gästeliste schreiben"], [270, "Geld", "Budget festlegen"], [240, "Location", "Location buchen"], [230, "Gäste", "Save-the-Date verschicken"], [220, "Dienstleister", "Fotograf anfragen und buchen"], [210, "Dienstleister", "Musik oder DJ buchen"], [190, "Standesamt", "Ausdruck aus dem Geburtenregister beantragen (beide)"], [180, "Standesamt", "Eheschließung beim Standesamt anmelden"], [170, "Standesamt", "Über den Nachnamen entscheiden"], [160, "Outfit & Ringe", "Kleid und Anzug aussuchen"], [150, "Essen", "Caterer auswählen und Probeessen ausmachen"], [120, "Outfit & Ringe", "Trauringe aussuchen und gravieren lassen"], [110, "Deko & Papier", "Einladungen gestalten und drucken"], [90, "Gäste", "Einladungen verschicken"], [85, "Gäste", "Übernachtungen für Gäste von auswärts reservieren"], [75, "Essen", "Torte bestellen"], [60, "Deko & Papier", "Deko und Blumen festlegen"], [50, "Dienstleister", "Friseur und Make-up mit Probetermin buchen"], [42, "Gäste", "Fehlende Rückmeldungen nachfragen"], [30, "Essen", "Menü, Getränke und Allergien an den Caterer geben"], [28, "Outfit & Ringe", "Letzte Anprobe, Schuhe einlaufen"], [21, "Gäste", "Sitzplan fertig machen"], [14, "Der Tag", "Tagesablauf an Trauzeugen und Dienstleister schicken"], [10, "Essen", "Endgültige Personenzahl durchgeben"], [5, "Outfit & Ringe", "Ringe abholen und Größe prüfen"], [2, "Der Tag", "Notfalltasche packen"], [1, "Standesamt", "Ausweise und Ringe bereitlegen"], [-10, "Danach", "Namen ändern: Ausweis, Bank, Versicherung, Arbeitgeber"], [-30, "Danach", "Dankeskarten verschicken"]];
-function tplAufgaben(datum) {
-  const left = datum ? diff(datum, today()) : 999;
-  return T_AUFGABEN.map(([vor, bereich, name]) => ({ tile: "aufgaben", kind: "aufgabe", data: { name, bereich, vor: vor > 0 && left > 0 && vor > left ? Math.max(left - 7, Math.min(vor, left, 1)) : vor, vorlage: true } }));
+const T_AUFGABEN = [[300, "Standesamt", "Wunschtermin beim Standesamt anfragen"], [290, "Vorplanung", "Locations sammeln und Besichtigungen ausmachen"], [280, "Vorplanung", "Erste Gästeliste schreiben"], [270, "Vorplanung", "Budget festlegen"], [250, "Freie Trauung", "Rednerin oder Redner anfragen und buchen"], [240, "Vorplanung", "Location buchen"], [235, "Freie Trauung", "Ort für die Zeremonie festlegen, mit Plan B bei Regen"], [230, "Vorplanung", "Save-the-Date verschicken"], [220, "Vorplanung", "Fotograf anfragen und buchen"], [210, "Party", "Musik oder DJ buchen"], [190, "Standesamt", "Ausdruck aus dem Geburtenregister beantragen (beide)"], [180, "Standesamt", "Eheschließung beim Standesamt anmelden"], [170, "Standesamt", "Über den Nachnamen entscheiden"], [160, "Vorplanung", "Kleid und Anzug aussuchen"], [150, "Party", "Caterer auswählen und Probeessen ausmachen"], [150, "Freie Trauung", "Vorgespräch zur Traurede führen"], [120, "Vorplanung", "Trauringe aussuchen und gravieren lassen"], [110, "Vorplanung", "Einladungen gestalten und drucken"], [90, "Vorplanung", "Einladungen verschicken"], [90, "Freie Trauung", "Ablauf und Rituale festlegen"], [85, "Vorplanung", "Übernachtungen für Gäste von auswärts reservieren"], [75, "Party", "Torte bestellen"], [70, "Freie Trauung", "Eheversprechen schreiben"], [65, "Freie Trauung", "Musik für Einzug und Auszug aussuchen"], [60, "Party", "Deko und Blumen festlegen"], [50, "Vorplanung", "Friseur und Make-up mit Probetermin buchen"], [45, "Freie Trauung", "Stühle, Traubogen und Technik organisieren"], [42, "Vorplanung", "Fehlende Rückmeldungen nachfragen"], [30, "Party", "Menü, Getränke und Allergien an den Caterer geben"], [28, "Vorplanung", "Letzte Anprobe, Schuhe einlaufen"], [21, "Party", "Sitzplan fertig machen"], [14, "Party", "Tagesablauf an Trauzeugen und Dienstleister schicken"], [10, "Party", "Endgültige Personenzahl durchgeben"], [5, "Vorplanung", "Ringe abholen und Größe prüfen"], [3, "Freie Trauung", "Einzug kurz proben"], [2, "Vorplanung", "Notfalltasche packen"], [1, "Standesamt", "Ausweise und Ringe bereitlegen"], [-10, "Standesamt", "Namen ändern: Ausweis, Bank, Versicherung, Arbeitgeber"], [-30, "Party", "Dankeskarten verschicken"]];
+function tplAufgaben() {
+  return T_AUFGABEN.map(([vor, bereich, name]) => [vor, bereich, name, stichtag(bereich) ? diff(stichtag(bereich), today()) : 999]).map(([vor, bereich, name, left]) => ({ tile: "aufgaben", kind: "aufgabe", data: { name, bereich, vor: vor > 0 && left > 0 && vor > left ? Math.max(left - 7, Math.min(vor, left, 1)) : vor, vorlage: true } }));
 }
 function tplUnterlagen() {
   const [a, b] = [namen()[0] || "Person 1", namen()[1] || "Person 2"], r = [];
@@ -301,7 +309,7 @@ function tplAblauf() {
   const z = x => { x = ((t0 + x) % 1440 + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
   return [[-240, "Friseur und Make-up"], [-90, "Anziehen"], [-45, "Abfahrt zum Standesamt"], [-15, "Gäste treffen ein"], [0, "Trauung"], [35, "Glückwünsche und Gruppenfoto"], [60, "Sektempfang"], [120, "Paarfotos"], [210, "Kaffee und Torte"], [300, "Abendessen"], [420, "Reden und Spiele"], [450, "Eröffnungstanz und Party"]].map(([x, name]) => ({ tile: "ablauf", kind: "punkt", data: { name, zeit: z(x), vorlage: true } }));
 }
-const TPL = { aufgaben: () => tplAufgaben(cfg().datum), standesamt: tplUnterlagen, ablauf: tplAblauf };
+const TPL = { aufgaben: () => tplAufgaben(), standesamt: tplUnterlagen, ablauf: tplAblauf };
 
 /* ---------- Anmeldung ---------- */
 async function boot() {
@@ -408,7 +416,7 @@ const stCls = s => ({ Gebucht: "b-ok", Zugesagt: "b-ok", Da: "b-ok", "Steht fest
 const badge = s => s ? `<span class="badge ${stCls(s)}">${esc(s)}</span>` : "";
 const dueTxt = d => { if (!d) return ""; const n = diff(d, today()); return n < 0 ? `<span class="late">überfällig seit ${fD(d)}</span>` : n <= 14 ? `<span class="soon">${n === 0 ? "heute" : n === 1 ? "morgen" : "in " + n + " Tagen"}</span>` : "bis " + fD(d); };
 
-function openTasks() { return of("aufgabe").filter(t => !t.data.erledigt).sort((a, b) => (due(a) || "9") < (due(b) || "9") ? -1 : (due(a) || "9") > (due(b) || "9") ? 1 : byName(a, b)); }
+function openTasks() { return of("aufgabe").filter(t => !t.data.erledigt).sort((a, b) => (due(a) || "9") < (due(b) || "9") ? -1 : (due(a) || "9") > (due(b) || "9") ? 1 : num(b.data.vor) - num(a.data.vor) || byName(a, b)); }
 function renderHome() {
   const c = cfg(), n = c.datum ? diff(c.datum, today()) : null;
   const art = `<svg class="art" viewBox="0 0 330 270" fill="none" stroke="currentColor" stroke-width="26" aria-hidden="true"><circle cx="122" cy="135" r="92"/><circle cx="222" cy="135" r="92"/></svg>`;
@@ -445,16 +453,20 @@ function renderHome() {
   return (next.length ? `<h3 class="sec">Als Nächstes</h3><div class="list" style="margin-bottom:26px">${next.map(taskRow).join("")}</div>` : "")
     + `<div class="bento">${t.join("")}</div><p class="sub foot">Version ${VERSION} · <button class="link" data-act="hardreload">App neu laden</button></p>`;
 }
-const taskRow = t => `<div class="row ${t.data.erledigt ? "done" : ""}">${tick(t, t.data.erledigt, "done", "Erledigt: " + t.data.name)}${rowOpen(t, t.data.name, meta(t.data.erledigt ? "erledigt" : dueTxt(due(t)), esc(t.data.wer || ""), esc(t.data.bereich || "")))}</div>`;
+const taskRow = (t, kat = true) => `<div class="row ${t.data.erledigt ? "done" : ""}">${tick(t, t.data.erledigt, "done", "Erledigt: " + t.data.name)}${rowOpen(t, t.data.name, meta(t.data.erledigt ? "erledigt" : dueTxt(due(t)), esc(t.data.wer || ""), kat === false ? "" : esc(t.data.bereich || "")))}</div>`;
+const KAT_ICO = { Vorplanung: "aufgaben", Standesamt: "standesamt", "Freie Trauung": "ringe", Party: "party" };
 PAGE.aufgaben = () => {
-  const all = of("aufgabe"); if (!all.length) return emptyBox("aufgaben", "Noch keine Aufgaben. Die Vorlage bringt 31 typische Schritte mit, vom Termin beim Standesamt bis zu den Dankeskarten.", "Vorlage laden");
-  const cur = S.flt.aufgaben || "offen", open = openTasks(), w = uniq(all, "wer");
-  const opts = [["offen", `Offen ${open.length}`], ...w.map(x => ["w:" + x, x]), ...BEREICH.filter(b => open.some(t => t.data.bereich === b)).map(b => ["b:" + b, b]), ["fertig", `Erledigt ${all.length - open.length}`]];
-  const list = cur === "fertig" ? all.filter(t => t.data.erledigt) : open.filter(t => cur.startsWith("w:") ? t.data.wer === cur.slice(2) : cur.startsWith("b:") ? t.data.bereich === cur.slice(2) : true);
-  const g = new Map(), T = today();
-  for (const t of list) { const d = due(t); const k = cur === "fertig" ? "Erledigt" : !d ? "Ohne Datum" : d < T ? "Überfällig" : diff(d, T) <= 14 ? "Jetzt dran" : fD(d, { month: "long", year: "numeric" }); g.set(k, [...(g.get(k) || []), t]); }
-  return `<div class="panel"><b>${all.length - open.length} von ${all.length} erledigt</b><div class="bar"><i style="width:${(all.length - open.length) / all.length * 100}%"></i></div>${!cfg().datum ? `<p class="sub" style="margin-top:10px">Ohne Hochzeitsdatum haben die Aufgaben der Vorlage noch keine Frist.</p>` : ""}</div>${pills("aufgaben", opts, cur)}`
-    + ([...g].map(([k, l]) => `<h3 class="sec">${k}<small>${l.length}</small></h3><div class="list">${l.map(taskRow).join("")}</div>`).join("") || `<div class="panel empty">Hier ist nichts offen.</div>`);
+  const all = of("aufgabe"); if (!all.length) return emptyBox("aufgaben", `Noch keine Aufgaben. Die Vorlage bringt ${T_AUFGABEN.length} typische Schritte mit, von der Vorplanung bis zur Party.`, "Vorlage laden");
+  const katOf = t => t.data.bereich || BEREICH[0], kats = [...BEREICH, ...new Set(all.map(katOf).filter(k => !BEREICH.includes(k)))];
+  const kat = kats.includes(S.flt.akat) ? S.flt.akat : "", inKat = t => !kat || katOf(t) === kat, w = uniq(all, "wer");
+  const cur = S.flt.aufgaben || "offen", open = openTasks(), offen = open.filter(inKat), fertig = all.filter(t => t.data.erledigt && inKat(t));
+  const cards = kats.map(k => { const a = all.filter(t => katOf(t) === k), d = a.filter(t => t.data.erledigt).length; return `<button class="kat" data-flt="akat" data-v="${k === kat ? "" : esc(k)}" aria-pressed="${k === kat}">${ico(KAT_ICO[k] || "aufgaben")}<b>${esc(k)}</b><span>${a.length ? `${d} von ${a.length} erledigt` : "noch leer"}</span><div class="seg" aria-hidden="true">${d ? `<i style="flex:${d}"></i>` : ""}${a.length - d || !a.length ? `<i class="x" style="flex:${a.length - d || 1}"></i>` : ""}</div></button>`; }).join("");
+  const list = cur === "fertig" ? fertig : offen.filter(t => !cur.startsWith("w:") || t.data.wer === cur.slice(2));
+  // ohne Auswahl nach Kategorie, in einer Kategorie nach Monat
+  const g = new Map(), T = today(); if (!kat) kats.forEach(k => g.set(k, []));
+  for (const t of list) { const d = due(t), k = !kat ? katOf(t) : cur === "fertig" ? "Erledigt" : !d ? "Ohne Datum" : d < T ? "Überfällig" : diff(d, T) <= 14 ? "Jetzt dran" : fD(d, { month: "long", year: "numeric" }); g.set(k, [...(g.get(k) || []), t]); }
+  return `<div class="kats">${cards}</div>${!cfg().datum ? `<div class="note">Sobald euer Hochzeitsdatum eingetragen ist, bekommt jede Aufgabe automatisch eine Frist.</div>` : ""}${pills("aufgaben", [["offen", `Offen ${offen.length}`], ...w.map(x => ["w:" + x, x]), ["fertig", `Erledigt ${fertig.length}`]], cur)}`
+    + ([...g].filter(([, l]) => l.length).map(([k, l]) => `<h3 class="sec">${esc(k)}<small>${l.length}</small></h3><div class="list">${l.map(t => taskRow(t, false)).join("")}</div>`).join("") || `<div class="panel empty">${cur === "fertig" ? "Hier ist noch nichts erledigt." : "Hier ist nichts offen."}</div>`);
 };
 PAGE.standesamt = () => {
   const s = one("standesamt")?.data || {}, c = cfg(), T = today(), ed = canEdit("standesamt"); let n = "";
@@ -725,7 +737,7 @@ document.addEventListener("click", e => {
   const d = x.dataset;
   if (d.go !== undefined) { if (location.hash.slice(1) === d.go) { if ($("#modal").innerHTML) closeModal(); scrollTo({ top: 0, behavior: "smooth" }); } else location.hash = d.go; }
   else if (d.open) { const it = S.items.find(i => i.id === d.open); if (it) openForm(it.kind, it); }
-  else if (d.new) openForm(d.new, null, d.new === "aufgabe" ? { bereich: (S.flt.aufgaben || "").startsWith("b:") ? S.flt.aufgaben.slice(2) : undefined } : d.new === "tisch" ? { name: "Tisch " + (of("tisch").length + 1), plaetze: 8 } : d.new === "idee" && S.flt.ideen !== "Alle" ? { kat: S.flt.ideen } : null);
+  else if (d.new) openForm(d.new, null, d.new === "aufgabe" ? { bereich: S.flt.akat || undefined } : d.new === "tisch" ? { name: "Tisch " + (of("tisch").length + 1), plaetze: 8 } : d.new === "idee" && S.flt.ideen !== "Alle" ? { kat: S.flt.ideen } : null);
   else if (d.flt) { const sc = x.parentElement.scrollLeft; S.flt[d.flt] = d.v; render(); const p = $(".pills"); if (p) p.scrollLeft = sc; }
   else ACT[d.act]?.(x, e);
 });

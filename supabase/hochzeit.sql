@@ -123,14 +123,14 @@ exception when others then return new;
 end $$;
 
 create function public.hz_daily_reminders() returns void language plpgsql security definer set search_path to 'public' as $$
-declare heute date := (now() at time zone 'Europe/Berlin')::date; h date; n int; liste text; r record;
+declare heute date := (now() at time zone 'Europe/Berlin')::date; h date; f2 date; n int; liste text; r record;
 begin
-  select public.hz_date(data->>'datum') into h from public.hz_items where kind = 'config';
+  select public.hz_date(data->>'datum'), public.hz_date(data->>'feierdatum') into h, f2 from public.hz_items where kind = 'config';
   -- Aufgaben: in 7 Tagen, morgen, seit gestern überfällig – je eine Sammelmeldung
   for r in select f.d, f.titel from (values (heute + 7, 'In einer Woche fällig'), (heute + 1, 'Morgen fällig'), (heute - 1, 'Seit gestern überfällig')) f(d, titel) loop
     select count(*), string_agg(name, ', ' order by name) into n, liste from (
       select data->>'name' as name, coalesce(public.hz_date(data->>'datum'),
-        case when h is not null and (data->>'vor') ~ '^-?\d{1,4}$' then h - (data->>'vor')::int end) as due
+        case when h is not null and (data->>'vor') ~ '^-?\d{1,4}$' then (case when data->>'bereich' in ('Freie Trauung','Party') then coalesce(f2, h) else h end) - (data->>'vor')::int end) as due
       from public.hz_items where kind = 'aufgabe' and coalesce(data->>'erledigt','') <> 'true') q where due = r.d;
     if n > 0 then perform public.hz_send(jsonb_build_object('category','aufgaben','tile','aufgaben','title', r.titel, 'body', left(liste, 180), 'url','./#aufgaben')); end if;
   end loop;
