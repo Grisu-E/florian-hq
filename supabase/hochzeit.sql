@@ -130,7 +130,7 @@ begin
   for r in select f.d, f.titel from (values (heute + 7, 'In einer Woche fällig'), (heute + 1, 'Morgen fällig'), (heute - 1, 'Seit gestern überfällig')) f(d, titel) loop
     select count(*), string_agg(name, ', ' order by name) into n, liste from (
       select data->>'name' as name, coalesce(public.hz_date(data->>'datum'),
-        case when h is not null and (data->>'vor') ~ '^-?\d{1,4}$' then (case when data->>'bereich' in ('Freie Trauung','Party') then coalesce(f2, h) else h end) - (data->>'vor')::int end) as due
+        case when (data->>'vor') ~ '^-?\d{1,4}$' then (case when data->>'basis' = 'frueh' then least(h, f2) when data->>'bereich' = 'Standesamt' then h else f2 end) - (data->>'vor')::int end) as due
       from public.hz_items where kind = 'aufgabe' and coalesce(data->>'erledigt','') <> 'true') q where due = r.d;
     if n > 0 then perform public.hz_send(jsonb_build_object('category','aufgaben','tile','aufgaben','title', r.titel, 'body', left(liste, 180), 'url','./#aufgaben')); end if;
   end loop;
@@ -147,12 +147,14 @@ begin
       'title', case r.kind when 'location' then 'Morgen Besichtigung' when 'standesamt' then 'Morgen Anmeldung beim Standesamt' else 'Morgen Termin' end,
       'body', coalesce(nullif(r.data->>'name',''), 'Standesamt') || coalesce(' · ' || nullif(r.data->>'terminzeit',''), ''), 'url','./#' || r.tile));
   end loop;
-  if h is null then return; end if;
   if heute = (h - interval '6 months')::date and not exists (select 1 from public.hz_items where kind = 'standesamt' and data->>'status' in ('Angemeldet','Alles bestätigt')) then
     perform public.hz_send(jsonb_build_object('category','termin','tile','standesamt','title','Anmeldung ist jetzt möglich','body','Noch 6 Monate – ab jetzt könnt ihr die Eheschließung beim Standesamt anmelden.','url','./#standesamt'));
   end if;
   if h - heute in (100, 50, 30, 7, 1) then
-    perform public.hz_send(jsonb_build_object('category','countdown','title', case when h - heute = 1 then 'Morgen ist es so weit!' else 'Noch ' || (h - heute) || ' Tage' end,'body','bis zu eurer Hochzeit','url','./'));
+    perform public.hz_send(jsonb_build_object('category','countdown','title', case when h - heute = 1 then 'Morgen ist es so weit!' else 'Noch ' || (h - heute) || ' Tage' end,'body','bis zum Standesamt','url','./'));
+  end if;
+  if f2 is distinct from h and f2 - heute in (100, 50, 30, 7, 1) then
+    perform public.hz_send(jsonb_build_object('category','countdown','title', case when f2 - heute = 1 then 'Morgen ist es so weit!' else 'Noch ' || (f2 - heute) || ' Tage' end,'body','bis zur freien Trauung und Party','url','./'));
   end if;
 end $$;
 
