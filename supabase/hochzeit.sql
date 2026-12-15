@@ -137,12 +137,12 @@ begin
   -- Zahlungen
   for r in select data, public.hz_date(data->>'faellig') as f from public.hz_items
     where kind = 'kosten' and public.hz_date(data->>'faellig') in (heute + 3, heute - 1)
-      and (case when public.hz_num(data->>'ist') > 0 then public.hz_num(data->>'ist') else public.hz_num(data->>'plan') end) > public.hz_num(data->>'bezahlt') loop
+      and (case when coalesce(data->>'ist','') <> '' then public.hz_num(data->>'ist') else public.hz_num(data->>'plan') end) > public.hz_num(data->>'bezahlt') loop
     perform public.hz_send(jsonb_build_object('category','zahlung','tile','budget','title', case when r.f > heute then 'Zahlung in 3 Tagen fällig' else 'Zahlung überfällig' end,
       'body', coalesce(r.data->>'name',''), 'url','./#budget'));
   end loop;
   -- Termine morgen: Besichtigungen, Dienstleister, Anmeldung beim Standesamt
-  for r in select tile, kind, data from public.hz_items where kind in ('location','dienstleister','standesamt') and public.hz_date(data->>'termin') = heute + 1 loop
+  for r in select tile, kind, data from public.hz_items where kind in ('location','dienstleister','standesamt') and coalesce(data->>'status','') <> 'Raus' and public.hz_date(data->>'termin') = heute + 1 loop
     perform public.hz_send(jsonb_build_object('category','termin','tile',r.tile,
       'title', case r.kind when 'location' then 'Morgen Besichtigung' when 'standesamt' then 'Morgen Anmeldung beim Standesamt' else 'Morgen Termin' end,
       'body', coalesce(nullif(r.data->>'name',''), 'Standesamt') || coalesce(' · ' || nullif(r.data->>'terminzeit',''), ''), 'url','./#' || r.tile));
@@ -186,3 +186,13 @@ begin
   on conflict (id) do nothing;
   return new;
 end $function$;
+
+-- v2: Änderungen feldweise zusammenführen (zwei Personen gleichzeitig), Art muss zur Kachel passen
+create function public.hz_patch(p_id uuid, p jsonb) returns setof public.hz_items language sql security invoker set search_path to 'public' as $$
+  update public.hz_items set data = data || p || case when p ? 'stimmen' then jsonb_build_object('stimmen', coalesce(data->'stimmen','{}'::jsonb) || (p->'stimmen')) else '{}'::jsonb end
+  where id = p_id returning * $$;
+revoke all on function public.hz_patch(uuid, jsonb) from public, anon;
+grant execute on function public.hz_patch(uuid, jsonb) to authenticated;
+alter table public.hz_items add constraint hz_items_art check ((tile, kind) in (
+  ('start','config'),('budget','budgetcfg'),('budget','kosten'),('aufgaben','aufgabe'),('standesamt','standesamt'),('standesamt','unterlage'),
+  ('locations','location'),('gaeste','gast'),('gaeste','tisch'),('essen','speise'),('dienstleister','dienstleister'),('ablauf','punkt'),('geschenke','geschenk'),('ideen','idee')));
