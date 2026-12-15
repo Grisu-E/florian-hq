@@ -141,6 +141,21 @@ tbody th{color:var(--muted);font-weight:600;position:sticky;left:0;background:va
 .time .e{border-left:2px solid var(--line);padding:12px 0 12px 18px;position:relative}.time .e:before{content:"";position:absolute;left:-7px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--blossom);box-shadow:0 0 0 4px var(--surface)}
 .time .e button{background:none;border:0;text-align:left;padding:0;width:100%;min-height:24px}.time .e b{display:block}.time .e span{font-size:13.5px;color:var(--muted)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.chip{background:var(--sunken);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600}
+/* Gäste */
+.tabs.wahl{margin:0 0 14px;background:var(--surface)}.wahl button{padding:13px 6px}.tabs.wahl button.on{background:var(--pri);color:var(--on-pri)}
+.tabs button{font-size:14.5px}
+.kopf{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 var(--disp);flex:none;background:var(--c);color:var(--ct)}
+.c0{--c:#F7AEBD;--ct:#3A0F1B}.c1{--c:#A9D8D3;--ct:#0B3F45}.c2{--c:#F6D589;--ct:#3D2A00}.c3{--c:#B7D4F3;--ct:#0E2F52}.c4{--c:#C3E3B0;--ct:#1B3A12}.c5{--c:#D5DCDB;--ct:#2A3C3E}.c6{--c:#D3C8F3;--ct:#2C2160}.c7{--c:#F5BE9C;--ct:#4A2005}
+.row.gast{padding:12px 14px}.row.weg .open b{color:var(--muted);text-decoration:line-through;font-weight:500}.row.weg .kopf{opacity:.45}
+.gstat .gross{font:800 54px/.9 var(--disp);letter-spacing:-.05em;margin-right:8px}.gstat .line span{color:var(--muted);font-size:15px}
+.rsvp{display:flex;gap:4px;height:16px;margin:18px 0 10px}.rsvp i{border-radius:9px;min-width:8px}
+.s1{background:var(--pri)}.s2{background:var(--blossom)}.s3{background:var(--faint)}.s4{background:var(--crit)}
+.leg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 -8px 8px}.leg button{border:0;background:none;border-radius:16px;padding:9px 4px 9px 8px;text-align:left;min-width:0}.leg button[aria-pressed=true]{background:var(--sunken)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.leg b{font:800 20px/1 var(--disp)}.leg span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.tinhalt{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-top:12px}.tinhalt ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}.tinhalt li{display:flex;gap:8px;font-size:14.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.tinhalt li span{min-width:0}.tinhalt li i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;margin-top:5px}.tinhalt small{color:var(--muted);font-weight:500;font-size:12.5px}
+.tbild{width:100%}.tbild text{text-anchor:middle;dominant-baseline:central;font-family:var(--disp);font-weight:700;fill:var(--ct)}.tbild g circle{fill:var(--c)}.tbild .platte{fill:var(--sunken)}.tbild .anz{font-size:34px;font-weight:800;fill:var(--ink)}.tbild .frei{fill:none;stroke:var(--faint);stroke-width:2;stroke-dasharray:4 4}
+.leg2{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0 6px;font-size:14px;font-weight:600}.leg2 i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px}
+@media(min-width:720px){.tinhalt{grid-template-columns:200px 1fr}.tinhalt ul{grid-template-columns:1fr 1fr}}
 /* Dialog */
 .modal-bg{position:fixed;inset:0;background:rgba(4,22,25,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .modal{background:var(--surface);width:100%;max-width:600px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:30px 30px 0 0;padding:12px 18px 0}
@@ -177,7 +192,7 @@ tbody th{color:var(--muted);font-weight:600;position:sticky;left:0;background:va
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "hochzeit";
-const VERSION = 4; // gleich wie in sw.js
+const VERSION = 5; // gleich wie in sw.js
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "hz-auth" } });
 const TILES = [["aufgaben", "Aufgaben"], ["standesamt", "Standesamt"], ["locations", "Locations"], ["gaeste", "Gäste & Sitzplan"], ["essen", "Essen & Trinken"], ["budget", "Budget"], ["dienstleister", "Dienstleister"], ["ablauf", "Tagesablauf"], ["geschenke", "Geschenke & Danke"], ["ideen", "Ideen"]];
 const ICON = {
@@ -274,6 +289,7 @@ const WER = () => [...namen(), "Beide"];
 const KOSTENART = ["Standesamt", "Location", "Essen & Trinken", "Outfit", "Ringe", "Foto & Video", "Musik", "Deko & Blumen", "Papeterie", "Torte", "Übernachtung & Fahrt", "Flitterwochen", "Sonstiges"];
 const DL_ART = ["Fotograf", "Video", "DJ / Band", "Catering", "Torte", "Blumen & Deko", "Friseur & Make-up", "Papeterie", "Fahrzeug", "Kinderbetreuung", "Sonstiges"];
 const BEREICH = ["Vorplanung", "Standesamt", "Freie Trauung", "Party"];
+const ROLLEN = ["Trauzeugin", "Trauzeuge", "Mutter", "Vater", "Schwester", "Bruder", "Oma", "Opa", "Tante", "Onkel", "Cousine", "Cousin", "Patin", "Pate", "Freundin", "Freund", "Kollegin", "Kollege", "Nachbarn"];
 const GANG = ["Sektempfang", "Vorspeise", "Hauptgang", "Beilage", "Dessert", "Kuchen & Torte", "Mitternachtssnack", "Alkoholfrei", "Bier & Wein", "Sonstiges"];
 const DIAET = ["Alles", "Vegetarisch", "Vegan", "Fisch, kein Fleisch", "Kinderessen"];
 const K = {
@@ -283,7 +299,7 @@ const K = {
   standesamt: { tile: "standesamt", titel: "Angaben zum Standesamt", f: [["status", "Stand", "sel", { o: ["Noch offen", "Termin angefragt", "Termin reserviert", "Angemeldet", "Alles bestätigt"] }], ["amt", "Standesamt der Trauung", "text"], ["raum", "Trauzimmer / Trauort", "text", { half: 1 }], ["plaetze", "Plätze im Trauzimmer", "num", { half: 1 }], ["anmeldeamt", "Anmeldung beim Standesamt", "text", { hint: "Zuständig ist das Standesamt am Wohnort von einem von euch. Heiraten könnt ihr in jedem." }], ["termin", "Termin zur Anmeldung", "date", { half: 1 }], ["terminzeit", "Uhrzeit", "time", { half: 1 }], ["kontakt", "Ansprechperson", "text", { half: 1 }], ["tel", "Telefon", "tel", { half: 1 }], ["nachname", "Nachname nach der Hochzeit", "text"], ["zeugen", "Trauzeugen (freiwillig)", "text"], ["notiz", "Notiz", "area"]] },
   unterlage: { tile: "standesamt", neu: "Unterlage", f: [["name", "Unterlage", "text", { req: 1 }], ["wer", "Für wen", "list", { o: WER, half: 1 }], ["status", "Stand", "sel", { o: ["Fehlt", "Beantragt", "Da"], half: 1 }], ["ausgestellt", "Ausgestellt am", "date", { half: 1 }], ["monate", "Höchstens so viele Monate alt", "num", { half: 1 }], ["notiz", "Notiz", "area"]] },
   location: { tile: "locations", neu: "Location", f: [["name", "Name", "text", { req: 1 }], ["status", "Stand", "sel", { o: ["Idee", "Angefragt", "Besichtigt", "Favorit", "Gebucht", "Raus"], half: 1 }], ["plaetze", "Platz für … Personen", "num", { half: 1 }], ["ort", "Adresse / Ort", "text"], ["miete", "Miete", "money", { half: 1 }], ["prokopf", "Essen & Trinken pro Person", "money", { half: 1 }], ["extra", "Sonstige Kosten", "money", { half: 1, hint: "Reinigung, Personal, Korkgeld …" }], ["ende", "Feiern bis", "text", { half: 1 }], ["termin", "Besichtigung am", "date", { half: 1 }], ["terminzeit", "Uhrzeit", "time", { half: 1 }], ["trauung", "Trauung vor Ort möglich", "check"], ["regen", "Platz bei schlechtem Wetter", "check"], ["schlafen", "Übernachtung möglich", "check"], ["barrierefrei", "Barrierefrei", "check"], ["eigenescatering", "Eigenes Catering erlaubt", "check"], ["kontakt", "Ansprechperson", "text", { half: 1 }], ["tel", "Telefon", "tel", { half: 1 }], ["web", "Webseite", "url"], ["plus", "Was gefällt euch?", "area"], ["minus", "Was spricht dagegen?", "area"]] },
-  gast: { tile: "gaeste", neu: "Gast", f: [["name", "Name", "text", { req: 1 }], ["haushalt", "Einladung zusammen mit", "list", { o: () => uniq(guests(), "haushalt"), half: 1, hint: "z. B. Familie Maier" }], ["gruppe", "Gruppe", "list", { o: () => [...new Set(["Familie", "Freunde", "Arbeit", "Nachbarn", ...uniq(guests(), "gruppe")])], half: 1 }], ["status", "Rückmeldung", "sel", { o: ["Offen", "Eingeladen", "Zugesagt", "Abgesagt"], half: 1 }], ["alter", "Alter", "sel", { o: ["Erwachsen", "Kind", "Kleinkind"], half: 1 }], ["amt", "Bei der Trauung dabei", "check", { def: true }], ["feier", "Bei der Feier dabei", "check", { def: true }], ["schlafen", "Braucht eine Übernachtung", "check"], ["diaet", "Isst", "sel", { o: DIAET, half: 1 }], ["allergie", "Allergien", "text", { half: 1 }], ["tel", "Telefon", "tel", { half: 1 }], ["mail", "E-Mail", "email", { half: 1 }], ["adresse", "Adresse für die Einladung", "area"], ["notiz", "Notiz", "area"]] },
+  gast: { tile: "gaeste", neu: "Gast", f: [["name", "Name", "text", { req: 1 }], ["haushalt", "Einladung zusammen mit", "list", { o: () => uniq(guests(), "haushalt"), half: 1, hint: "z. B. Familie Maier" }], ["gruppe", "Gruppe", "list", { o: () => [...new Set(["Familie", "Freunde", "Arbeit", "Nachbarn", ...uniq(guests(), "gruppe")])], half: 1 }], ["rolle", "Bezeichnung", "list", { o: ROLLEN, half: 1, hint: "Danach richtet sich der Sitzvorschlag" }], ["seite", "Gast von", "sel", { o: () => ["Beide", ...namen()], half: 1 }], ["status", "Rückmeldung", "sel", { o: ["Offen", "Eingeladen", "Zugesagt", "Abgesagt"], half: 1 }], ["alter", "Alter", "sel", { o: ["Erwachsen", "Kind", "Kleinkind"], half: 1 }], ["amt", "Bei der Trauung dabei", "check", { def: true }], ["feier", "Bei der Feier dabei", "check", { def: true }], ["schlafen", "Braucht eine Übernachtung", "check"], ["diaet", "Isst", "sel", { o: DIAET, half: 1 }], ["allergie", "Allergien", "text", { half: 1 }], ["tel", "Telefon", "tel", { half: 1 }], ["mail", "E-Mail", "email", { half: 1 }], ["adresse", "Adresse für die Einladung", "area"], ["notiz", "Notiz", "area"]] },
   tisch: { tile: "gaeste", neu: "Tisch", f: [["name", "Tisch", "text", { req: 1, half: 1 }], ["plaetze", "Plätze", "num", { half: 1 }], ["notiz", "Notiz", "area"]] },
   speise: { tile: "essen", neu: "Speise oder Getränk", f: [["name", "Was?", "text", { req: 1 }], ["gang", "Gang", "sel", { o: GANG, half: 1 }], ["diaet", "Geeignet für", "sel", { o: ["Alle außer Vegetarier", "Vegetarisch", "Vegan", "Fisch", "Kinderessen", "Getränk / egal"], half: 1 }], ["status", "Stand", "sel", { o: ["Idee", "Probe gegessen", "Steht fest"], half: 1 }], ["woher", "Woher", "list", { o: () => ["Caterer", "Selbst gemacht", "Gäste bringen mit", "Einkauf", ...of("dienstleister").map(d => d.data.name)], half: 1 }], ["menge", "Menge pro Person", "num", { half: 1 }], ["einheit", "Einheit", "list", { o: ["Portion", "g", "Stück", "Liter", "Flasche", "Glas"], half: 1 }], ["basis", "Rechnen für", "sel", { o: ["Alle", "Nur Erwachsene"], half: 1 }], ["preis", "Preis pro Person", "money", { half: 1 }], ["notiz", "Notiz", "area"]] },
   kosten: { tile: "budget", neu: "Ausgabe", f: [["name", "Wofür?", "text", { req: 1 }], ["kat", "Kategorie", "sel", { o: KOSTENART, half: 1 }], ["wer", "Wer zahlt", "list", { o: () => [...WER(), "Eltern"], half: 1 }], ["plan", "Geplant", "money", { half: 1 }], ["ist", "Tatsächlich", "money", { half: 1, hint: "Sobald Angebot oder Rechnung da ist" }], ["bezahlt", "Schon bezahlt", "money", { half: 1 }], ["faellig", "Nächste Zahlung am", "date", { half: 1 }], ["notiz", "Notiz", "area"]] },
@@ -402,7 +418,7 @@ function render() {
   if (tile) html = canView(r) ? PAGE[r]() : `<div class="panel empty">Für diesen Bereich hast du keine Freigabe.</div>`;
   else html = r === "personen" && isAdmin() ? renderMembers() : r === "push" ? renderPush() : renderHome();
   app.innerHTML = html;
-  const fab = { aufgaben: "aufgabe", locations: "location", gaeste: S.flt.gaeste === "Sitzplan" ? "tisch" : "gast", essen: "speise", budget: "kosten", dienstleister: "dienstleister", ablauf: "punkt", geschenke: "geschenk", ideen: "idee", standesamt: "unterlage" }[r];
+  const fab = { aufgaben: "aufgabe", locations: "location", gaeste: { Sitzplan: "tisch", Vorschlag: "" }[S.flt.gtab] ?? "gast", essen: "speise", budget: "kosten", dienstleister: "dienstleister", ablauf: "punkt", geschenke: "geschenk", ideen: "idee", standesamt: "unterlage" }[r];
   if (fab && canEdit(r)) document.body.insertAdjacentHTML("beforeend", `<button class="fab" data-new="${fab}">+ ${K[fab].neu}</button>`);
   if (r === "push") refreshPush();
   if (r !== lastRoute) { scrollTo(0, 0); lastRoute = r; }
@@ -507,25 +523,116 @@ PAGE.locations = () => {
 };
 const budgetBtn = (x, betrag) => { if (!canEdit("budget") || !betrag) return ""; const k = of("kosten").find(b => b.data.ref === x.id); if (x.data.status === "Raus") return k ? `<button class="btn small danger" data-act="unbudget" data-id="${k.id}">Aus dem Budget nehmen</button>` : ""; return k && num(k.data.plan) === betrag ? `<span class="badge" style="align-self:center">im Budget</span>` : `<button class="btn small" data-act="tobudget" data-id="${x.id}">${k ? "Budget aktualisieren" : "Ins Budget"}</button>`; };
 /* Gäste */
+const initial = n => { const w = String(n || "?").trim().split(/\s+/); return (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
+// Einordnung aus Bezeichnung, Gruppe und erstem Wort des Namens („Oma Inge“)
+function einordnen(g) {
+  const d = g.data, t = " " + [d.rolle, d.gruppe, String(d.name || "").split(" ")[0]].join(" ").toLowerCase().replace(/[^a-zäöüß ]+/g, " ") + " ", is = r => r.test(t);
+  if (is(/trauzeug/)) return { nah: 1, art: is(/ (schwester|bruder|cousin|cousine) /) ? "Familie" : "Freunde" };
+  if (is(/ (schwieger|stief)?(eltern|mutter|vater|mama|papa|mami|papi) /)) return { nah: 2, art: "Familie" };
+  if (is(/ (halb|stief)?(schwester|bruder|geschwister) /)) return { nah: 3, art: "Familie" };
+  if (is(/ (ur)?(oma|opa|omi|opi) | gro(ß|ss)(eltern|mutter|vater) /)) return { nah: 4, art: "Familie" };
+  if (is(/famili|verwandt| tante | onkel |cousin|kusine| nichte | neffe | patin | pate | schwager | schwägerin /)) return { nah: 0, art: "Familie" };
+  if (is(/freund/)) return { nah: 0, art: "Freunde" };
+  if (is(/arbeit|kolleg| chef|büro|firma/)) return { nah: 0, art: "Arbeit" };
+  if (is(/nachbar/)) return { nah: 0, art: "Nachbarn" };
+  return { nah: 0, art: d.gruppe || "" };
+}
+const artVon = g => g.data.paar ? "Brautpaar" : einordnen(g).art || "Gäste";
+const artFarbe = a => { const fix = ["Brautpaar", "Familie", "Freunde", "Arbeit", "Nachbarn", "Gäste"], i = fix.indexOf(a); return "c" + (i >= 0 ? i : 6 + [...new Set(guests().map(artVon).filter(x => !fix.includes(x)))].sort().indexOf(a) % 2); };
+const kopf = g => `<span class="kopf ${artFarbe(artVon(g))}" aria-hidden="true">${esc(initial(g.data.name))}</span>`;
 PAGE.gaeste = () => {
-  const list = guests(), all = gaeste(), view = S.flt.gaeste || "Alle", ed = canEdit("gaeste");
-  const c = s => all.filter(g => (g.data.status || "Offen") === s).length;
-  const tabs = pills("gaeste", [["Alle", "Alle"], ["Offen", "Offen"], ["Eingeladen", "Eingeladen"], ["Zugesagt", "Zugesagt"], ["Abgesagt", "Abgesagt"], ["Schlafen", "Übernachtung"], ["Sitzplan", "Sitzplan"]], view);
-  if (view === "Sitzplan") return tabs + seating();
-  const btns = `<div class="btns">${ed ? `<button class="btn small" data-act="bulk">Mehrere eintragen</button>` : ""}${all.length ? `<button class="btn small" data-act="csv">Als Tabelle speichern</button>` : ""}</div>`;
-  if (!all.length) return `<div class="panel empty">Noch keine Gäste. Am schnellsten geht es, wenn ihr die Namen untereinander eintippt oder einfügt. Euch beide zählt die App schon mit.${ed ? `<div class="btns"><button class="btn primary" data-act="bulk">Namen eintragen</button></div>` : ""}</div>`;
+  const list = guests(), all = gaeste(), tab = S.flt.gtab || "Liste", ed = canEdit("gaeste");
+  const seg = `<div class="tabs wahl">${["Liste", "Sitzplan", "Vorschlag"].map(t => `<button class="${t === tab ? "on" : ""}" aria-pressed="${t === tab}" data-flt="gtab" data-v="${t}">${t}</button>`).join("")}</div>`;
+  if (tab === "Sitzplan") return seg + seating();
+  if (tab === "Vorschlag") return seg + vorschlagSeite();
+  if (!all.length) return seg + `<div class="panel empty">Noch keine Gäste. Am schnellsten geht es, wenn ihr die Namen untereinander eintippt oder einfügt. Euch beide zählt die App schon mit.${ed ? `<div class="btns"><button class="btn primary" data-act="bulk">Namen eintragen</button></div>` : ""}</div>`;
+  const view = S.flt.gaeste || "Alle", st = g => g.data.status || "Offen", c = s => all.filter(g => st(g) === s).length;
+  const teile = [["Zugesagt", "s1"], ["Eingeladen", "s2"], ["Offen", "s3"], ["Abgesagt", "s4"]].map(([k, cl]) => [k, cl, c(k)]);
+  const kinder = all.filter(g => comes(g) && (g.data.alter || "Erwachsen") !== "Erwachsen").length, schlaf = all.filter(g => g.data.schlafen && comes(g)).length;
   const q = S.q.trim().toLowerCase();
-  const l = list.filter(g => (view === "Alle" || (view === "Schlafen" ? g.data.schlafen && comes(g) : (g.data.status || "Offen") === view)) && (!q || [g.data.name, g.data.haushalt, g.data.gruppe, g.data.notiz].join(" ").toLowerCase().includes(q)));
-  const gr = new Map(); for (const g of l.sort(byName)) { const k = g.data.haushalt || g.data.gruppe || "Einzeln"; gr.set(k, [...(gr.get(k) || []), g]); }
-  return `<div class="panel"><div class="nums"><div><b>${all.length}</b>Gäste</div><div><b>${c("Zugesagt")}</b>zugesagt</div><div><b>${c("Offen") + c("Eingeladen")}</b>ohne Antwort</div><div><b>${all.filter(g => comes(g) && (g.data.alter || "Erwachsen") !== "Erwachsen").length}</b>Kinder</div></div><p class="sub" style="margin-top:10px">Trauung: ${all.filter(g => comes(g) && g.data.amt !== false).length} · Feier: ${all.filter(toParty).length}, ohne euch beide und ohne Absagen</p>${btns}</div>
-    <input id="q" type="search" placeholder="Name oder Familie suchen" aria-label="Gäste suchen" value="${esc(S.q)}" style="margin-bottom:10px">${tabs}`
-    + ([...gr].sort((a, b) => a[0].localeCompare(b[0], "de")).map(([k, x]) => `<h3 class="sec">${esc(k)}<small>${x.length}</small></h3><div class="list">${x.map(g => `<div class="row">${rowOpen(g, g.data.name, meta(g.data.alter && g.data.alter !== "Erwachsen" ? esc(g.data.alter) : "", g.data.diaet && g.data.diaet !== "Alles" ? esc(g.data.diaet) : "", g.data.allergie ? `<span class="late">${esc(g.data.allergie)}</span>` : "", g.data.feier === false ? "nur Trauung" : g.data.amt === false ? "nur Feier" : "", g.data.schlafen ? "übernachtet" : ""))}${ed ? `<button class="badge ${stCls(g.data.status)}" data-act="gask" data-id="${g.id}" aria-label="Rückmeldung ändern, jetzt: ${esc(g.data.status || "Offen")}">${esc(g.data.status || "Offen")}</button>` : badge(g.data.status || "Offen")}</div>`).join("")}</div>`).join("") || `<div class="panel empty">Niemand passt zu dieser Auswahl.</div>`);
+  const l = list.filter(g => (view === "Alle" || (view === "Schlafen" ? g.data.schlafen && comes(g) : st(g) === view)) && (!q || [g.data.name, g.data.haushalt, g.data.gruppe, g.data.rolle, g.data.notiz].join(" ").toLowerCase().includes(q)));
+  const gr = new Map(); for (const g of l.sort(byName)) { const k = g.data.paar ? "Brautpaar" : g.data.haushalt || g.data.gruppe || "Weitere Gäste"; gr.set(k, [...(gr.get(k) || []), g]); }
+  const rang = k => k === "Brautpaar" ? 0 : k === "Weitere Gäste" ? 2 : 1;
+  return `${seg}<div class="panel gstat"><div class="line"><div class="grow"><b class="gross">${all.length}</b><span>Gäste${kinder ? `, davon ${kinder} ${kinder === 1 ? "Kind" : "Kinder"}` : ""}</span></div>${ed ? `<button class="btn small" data-act="bulk">Mehrere eintragen</button>` : ""}</div>
+    <div class="rsvp" aria-hidden="true">${teile.filter(t => t[2]).map(([, cl, n]) => `<i class="${cl}" style="flex:${n}"></i>`).join("")}</div>
+    <div class="leg">${teile.map(([k, cl, n]) => `<button data-flt="gaeste" data-v="${view === k ? "Alle" : k}" aria-pressed="${view === k}"><i class="${cl}"></i><b>${n}</b><span>${k}</span></button>`).join("")}</div>
+    <p class="sub">Trauung ${all.filter(g => comes(g) && g.data.amt !== false).length}, Feier ${all.filter(toParty).length}, ohne euch beide und ohne Absagen</p></div>
+    <input id="q" type="search" placeholder="Name, Familie oder Bezeichnung suchen" aria-label="Gäste suchen" value="${esc(S.q)}" style="margin-bottom:8px">
+    ${view !== "Alle" || schlaf ? pills("gaeste", [["Alle", "Alle"], ...(!["Alle", "Schlafen"].includes(view) ? [[view, view]] : []), ...(schlaf || view === "Schlafen" ? [["Schlafen", `Übernachtung ${schlaf}`]] : [])], view) : ""}`
+    + ([...gr].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], "de")).map(([k, x]) => `<h3 class="sec">${esc(k)}<small>${x.length}</small></h3><div class="list">${x.map(g => `<div class="row gast ${comes(g) ? "" : "weg"}">${kopf(g)}${rowOpen(g, g.data.name, meta(esc(g.data.rolle || ""), g.data.alter && g.data.alter !== "Erwachsen" ? esc(g.data.alter) : "", g.data.diaet && g.data.diaet !== "Alles" ? esc(g.data.diaet) : "", g.data.allergie ? `<span class="late">${esc(g.data.allergie)}</span>` : "", g.data.feier === false ? "nur Trauung" : g.data.amt === false ? "nur Feier" : "", g.data.schlafen ? "übernachtet" : ""))}${ed ? `<button class="badge ${stCls(g.data.status)}" data-act="gask" data-id="${g.id}" aria-label="Rückmeldung ändern, jetzt: ${esc(st(g))}">${esc(st(g))}</button>` : badge(st(g))}</div>`).join("")}</div>`).join("") || `<div class="panel empty">Niemand passt zu dieser Auswahl.</div>`)
+    + `<div class="btns" style="justify-content:center;margin-top:22px"><button class="btn small" data-act="csv">Als Tabelle speichern</button></div>`;
 };
+// Tisch von oben: Plätze im Kreis, Farbe nach Gruppe
+function tischBild(g, plaetze) {
+  const n = Math.max(plaetze, g.length, 1), R = 78, sr = Math.min(17, Math.PI * R / n * .84);
+  return `<svg class="tbild" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="50" class="platte"/><text x="100" y="101" class="anz">${g.length || n}</text>${Array.from({ length: n }, (_, i) => { const w = i / n * 2 * Math.PI - Math.PI / 2, x = (100 + R * Math.cos(w)).toFixed(1), y = (100 + R * Math.sin(w)).toFixed(1), p = g[i]; return p ? `<g class="${artFarbe(artVon(p))}"><circle cx="${x}" cy="${y}" r="${sr.toFixed(1)}"/>${sr > 9 ? `<text x="${x}" y="${y}" style="font-size:${(sr * .78).toFixed(1)}px">${esc(initial(p.data.name))}</text>` : ""}</g>` : `<circle cx="${x}" cy="${y}" r="${(sr - 1).toFixed(1)}" class="frei"/>`; }).join("")}</svg>`;
+}
+const tischKarte = (name, g, pl, grund, btns = "") => `<div class="panel tisch"><div class="line"><h3 class="grow">${esc(name)}</h3><span class="badge ${pl && g.length > pl ? "b-crit" : pl && g.length === pl ? "b-ok" : ""}">${pl ? `${g.length} von ${pl}` : g.length}</span></div>${grund ? `<p class="sub">${esc(grund)}</p>` : ""}<div class="tinhalt">${tischBild(g, pl)}<ul>${g.map(y => `<li><i class="${artFarbe(artVon(y))}"></i><span>${esc(y.data.name)}${y.data.rolle ? ` <small>${esc(y.data.rolle)}</small>` : ""}</span></li>`).join("") || `<li class="sub">Noch frei</li>`}</ul></div>${btns}</div>`;
 function seating() {
   const t = of("tisch"), ids = new Set(t.map(x => x.id)), p = guests().filter(toParty), free = p.filter(g => !ids.has(g.data.tisch)).sort(byName), ed = canEdit("gaeste");
-  if (!t.length) return `<div class="panel empty">Legt zuerst Tische an, dann verteilt ihr die Gäste darauf.${p.length ? ` Es warten ${p.length} Gäste auf einen Platz.` : ""}</div>`;
+  if (!t.length) return `<div class="panel empty">Noch keine Tische. Lasst euch einen Sitzplan vorschlagen oder legt die Tische selbst an.<div class="btns"><button class="btn primary" data-flt="gtab" data-v="Vorschlag">Vorschlag ansehen</button></div></div>`;
   return `<div class="panel"><div class="nums"><div><b>${p.length - free.length}</b>haben einen Platz</div><div><b>${free.length}</b>noch ohne Tisch</div><div><b>${nf(sum(t, x => x.data.plaetze))}</b>Plätze gesamt</div></div>${free.length ? `<div class="chips">${free.map(g => `<span class="chip">${esc(g.data.name)}</span>`).join("")}</div>` : ""}</div>`
-    + t.sort((a, b) => a.data.name.localeCompare(b.data.name, "de", { numeric: true })).map(x => { const g = p.filter(y => y.data.tisch === x.id).sort(byName), pl = num(x.data.plaetze); return `<div class="panel"><div class="line"><h3 class="grow">${esc(x.data.name)}</h3><span class="badge ${pl && g.length > pl ? "b-crit" : pl && g.length === pl ? "b-ok" : ""}">${g.length}${pl ? " von " + pl : ""} Plätze${pl ? "n" : ""}</span></div>${x.data.notiz ? `<p class="sub">${esc(x.data.notiz)}</p>` : ""}<div class="chips">${g.map(y => `<span class="chip">${esc(y.data.name)}</span>`).join("") || `<span class="sub">Noch leer</span>`}</div>${ed ? `<div class="btns"><button class="btn small primary" data-act="seat" data-id="${x.id}">Gäste setzen</button><button class="btn small" data-open="${x.id}">Tisch bearbeiten</button></div>` : ""}</div>`; }).join("");
+    + t.sort((a, b) => (b.data.name === "Brautpaar-Tisch") - (a.data.name === "Brautpaar-Tisch") || a.data.name.localeCompare(b.data.name, "de", { numeric: true })).map(x => tischKarte(x.data.name, p.filter(y => y.data.tisch === x.id).sort((a, b) => !!b.data.paar - !!a.data.paar || String(a.data.haushalt || "").localeCompare(String(b.data.haushalt || ""), "de") || byName(a, b)), num(x.data.plaetze), x.data.notiz, ed ? `<div class="btns"><button class="btn small primary" data-act="seat" data-id="${x.id}">Gäste setzen</button><button class="btn small" data-open="${x.id}">Tisch bearbeiten</button></div>` : "")).join("");
+}
+/* Sitzvorschlag: Wer zusammen eingeladen ist, bleibt zusammen. Dann sitzen gleiche Gruppen an einem Tisch, kleine Reste werden zusammengelegt. */
+function packen(units, cap) {
+  const u = units.flatMap(x => { if (x.g.length <= cap) return [x]; const k = Math.ceil(x.g.length / cap), r = []; for (let i = 0, p = 0; i < k; i++) { const n = Math.ceil((x.g.length - p) / (k - i)); r.push({ ...x, g: x.g.slice(p, p += n) }); } return r; }).sort((a, b) => b.g.length - a.g.length);
+  for (let k = Math.ceil(sum(u, x => x.g.length) / cap) || 1; ; k++) {
+    const b = Array.from({ length: k }, () => ({ u: [], n: 0 }));
+    if (u.every(x => { const z = b.filter(y => y.n + x.g.length <= cap).sort((p, q) => p.n - q.n)[0]; if (!z) return false; z.u.push(x); z.n += x.g.length; return true; })) return b.filter(x => x.n);
+  }
+}
+function vorschlag(cap, nahDabei) {
+  const p = guests().filter(toParty), paar = p.filter(g => g.data.paar), m = new Map();
+  for (const g of p.filter(g => !g.data.paar).sort(byName)) { const k = g.data.haushalt ? "h:" + g.data.haushalt.trim().toLowerCase() : g.id; m.set(k, [...(m.get(k) || []), g]); }
+  let units = [...m.values()].map(g => { const e = g.map(einordnen), nah = Math.min(...e.map(x => x.nah || 9)); return { g, nah, art: (e.find(x => x.art === "Familie") || e.find(x => x.art) || {}).art || "Gäste", seite: g.map(x => x.data.seite).find(x => x && x !== "Beide") || "" }; });
+  const kopfT = { name: "Brautpaar-Tisch", g: [...paar], grund: "Nur ihr beide" };
+  if (nahDabei) {
+    const mit = new Set();
+    for (const u of units.filter(u => u.nah <= 3).sort((a, b) => a.nah - b.nah || a.g.length - b.g.length)) if (kopfT.g.length + u.g.length <= cap) { kopfT.g.push(...u.g); mit.add(u); }
+    const da = new Set([...mit].flatMap(u => u.g.map(g => einordnen(g).nah))), r = ["", "Trauzeugen", "Eltern", "Geschwistern"].filter((x, i) => i && da.has(i)); if (r.length) kopfT.grund = "Ihr beide mit " + r.join(", ").replace(/, ([^,]+)$/, " und $1");
+    units = units.filter(u => !mit.has(u));
+  }
+  const cl = new Map(); for (const u of units) { const k = u.art + (u.seite && ["Familie", "Freunde"].includes(u.art) ? " von " + u.seite : ""); cl.set(k, [...(cl.get(k) || []), u]); }
+  let T = [...cl].flatMap(([k, us]) => packen(us, cap).map(b => ({ arten: [us[0].art], k: [k], u: b.u, n: b.n })));
+  // halb leere Tische zusammenlegen, zuerst innerhalb derselben Art
+  // erst innerhalb derselben Art (beide Familien), dann quer – Familientische bleiben dabei möglichst unter sich
+  const gleich = (a, b) => a.arten.join() === b.arten.join(), fam = t => t.arten.includes("Familie");
+  for (const quer of [false, true]) for (let los = true; los;) {
+    los = false; T.sort((a, b) => a.n - b.n);
+    for (const a of T) { if (a.n * 2 >= cap) break; const z = T.filter(b => b !== a && a.n + b.n <= cap && (quer || gleich(a, b))).sort((x, y) => gleich(y, a) - gleich(x, a) || fam(x) - fam(y) || x.n - y.n)[0]; if (z) { z.u.push(...a.u); z.n += a.n; z.k = [...new Set([...z.k, ...a.k])]; z.arten = [...new Set([...z.arten, ...a.arten])].sort(); T = T.filter(x => x !== a); los = true; break; } }
+  }
+  const rang = t => t.arten.length > 1 ? 9 : { Familie: 0, Freunde: 1 }[t.arten[0]] ?? 5;
+  T.sort((a, b) => rang(a) - rang(b) || a.k[0].localeCompare(b.k[0], "de") || b.n - a.n);
+  const haus = t => { const h = [...new Set(t.u.flatMap(u => u.g.map(g => g.data.haushalt || "")))]; return h.length === 1 ? h[0] : ""; };
+  const base = t => haus(t) || (t.k.length === 1 ? t.k[0] : t.arten.length < 3 ? t.arten.join(" & ") : "Gemischter Tisch"), zahl = {}, lauf = {}; T.forEach(t => zahl[base(t)] = (zahl[base(t)] || 0) + 1);
+  return [kopfT, ...T.map(t => { const b = base(t), hs = [...new Set(t.u.filter(u => u.g.length > 1).map(u => u.g[0].data.haushalt).filter(Boolean))]; lauf[b] = (lauf[b] || 0) + 1; return { name: zahl[b] > 1 ? `${b} ${lauf[b]}` : b, g: t.u.flatMap(u => u.g), grund: haus(t) ? "" : t.k.length > 1 ? t.k.join(", ").replace(/, ([^,]+)$/, " und $1") : hs.length ? "Bleiben zusammen: " + hs.join(", ") : "" }; })];
+}
+const vOpt = () => [num(S.flt.vcap || 8), (S.flt.vnah || "mit") === "mit"];
+function vorschlagSeite() {
+  const [cap, nah] = vOpt(), all = gaeste().filter(toParty), h = headcount(), ed = canEdit("gaeste"), da = of("tisch").length;
+  const wahl = `<div class="panel"><h3>So soll es sein</h3><label class="f">Plätze pro Tisch</label><div class="tabs" style="margin:0">${[6, 8, 10, 12].map(n => `<button class="${n === cap ? "on" : ""}" aria-pressed="${n === cap}" data-flt="vcap" data-v="${n}">${n}</button>`).join("")}</div><label class="f">Am Tisch des Brautpaars</label><div class="tabs" style="margin:0"><button class="${nah ? "on" : ""}" aria-pressed="${nah}" data-flt="vnah" data-v="mit">Trauzeugen & Eltern</button><button class="${nah ? "" : "on"}" aria-pressed="${!nah}" data-flt="vnah" data-v="zu zweit">Nur ihr beide</button></div></div>`;
+  if (!all.length) {
+    if (!h.n) return wahl + `<div class="panel empty">Für einen Vorschlag brauche ich eure Gäste oder wenigstens die geplante Personenzahl aus den Grunddaten.</div>`;
+    const rest = Math.max(0, h.n - (nah ? cap : 2)), k = Math.ceil(rest / cap);
+    return wahl + `<div class="panel"><div class="nums"><div><b>${h.n}</b>Personen geplant</div><div><b>${k + 1}</b>${k ? "Tische" : "Tisch"}</div></div><p class="sub" style="margin-top:10px">Sobald die Gäste mit Namen eingetragen sind, verteilt der Vorschlag sie auf die Tische.</p></div>`;
+  }
+  const v = vorschlag(cap, nah), ohne = all.filter(g => artVon(g) === "Gäste").length, leg = [...new Set(guests().filter(toParty).map(artVon))];
+  return wahl + `<div class="panel"><div class="nums"><div><b>${v.length}</b>${v.length === 1 ? "Tisch" : "Tische"}</div><div><b>${sum(v, t => t.g.length)}</b>Personen</div></div><div class="leg2">${leg.map(a => `<span><i class="${artFarbe(a)}"></i>${esc(a)}</span>`).join("")}</div>
+    ${h.n > sum(v, t => t.g.length) ? `<p class="sub">Geplant sind ${h.n} Personen. Dafür braucht ihr insgesamt etwa ${1 + Math.ceil(Math.max(0, h.n - v[0].g.length) / cap)} Tische.</p>` : ""}
+    ${ed ? `<div class="btns"><button class="btn primary" data-act="vnehmen">${da ? "Sitzplan ersetzen" : "Vorschlag übernehmen"}</button></div><p class="hint">${da ? "Euer jetziger Sitzplan wird dann überschrieben." : "Danach könnt ihr alles im Sitzplan von Hand ändern."}</p>` : ""}</div>
+    ${ohne ? `<div class="note">Bei ${ohne} ${ohne === 1 ? "Gast" : "Gästen"} fehlt noch Gruppe oder Bezeichnung, zum Beispiel Familie, Trauzeugin oder Onkel. Je mehr davon eingetragen ist, desto besser passt der Vorschlag.</div>` : ""}`
+    + v.map((t, i) => tischKarte(t.name, t.g, i || nah ? cap : 2, t.grund)).join("");
+}
+async function vorschlagNehmen(a) {
+  if (of("tisch").length && !sure(a)) return;
+  a.disabled = true; a.textContent = "Wird übernommen …";
+  const [cap, nah] = vOpt(), v = vorschlag(cap, nah), alt = of("tisch").map(t => t.id); let ok = true; const jobs = [], neu = [];
+  for (const [i, t] of v.entries()) { const r = await ins("gaeste", "tisch", { name: t.name, plaetze: i || nah ? cap : 2, notiz: "", vorlage: true }); if (!r) { ok = false; break; } neu.push(r.id); t.g.forEach(g => jobs.push([g.id, r.id])); }
+  if (!ok) { for (const id of neu) await del(id); return render(); } // nichts Halbes stehen lassen, der alte Plan bleibt
+  for (let i = 0; i < jobs.length; i += 10) ok = (await Promise.all(jobs.slice(i, i + 10).map(([g, t]) => upd(g, { tisch: t })))).every(Boolean) && ok;
+  if (ok) for (const id of alt) await del(id);
+  S.flt.gtab = "Sitzplan"; render(); scrollTo(0, 0); toast(ok ? "Sitzplan steht" : "Nicht alle Gäste konnten gesetzt werden. Die alten Tische sind noch da.");
 }
 /* Essen */
 function dietInfo() {
@@ -630,7 +737,7 @@ async function saveForm(form) {
   toast(rest ? "Gespeichert" : "Grunddaten gespeichert, die Vorlage fehlt noch. Ihr könnt sie in den Bereichen einzeln laden."); closeModal();
 }
 function openBulk() {
-  modal("Mehrere Gäste eintragen", `<p class="sub">Ein Name pro Zeile. Wer zusammen eingeladen wird, bekommt dieselbe Einladung.</p><label class="f" for="bn">Namen</label><textarea id="bn" name="namen" style="min-height:180px" placeholder="Anna Maier&#10;Peter Maier"></textarea><div class="grid2"><div><label class="f" for="bh">Einladung (freiwillig)</label><input id="bh" name="haushalt" placeholder="Familie Maier" maxlength="120"></div><div><label class="f" for="bg">Gruppe</label><input id="bg" name="gruppe" list="bgl" maxlength="120"><datalist id="bgl"><option value="Familie"><option value="Freunde"><option value="Arbeit"><option value="Nachbarn"></datalist></div></div>`, `<button class="btn primary">Eintragen</button><button type="button" class="btn" data-act="close">Abbrechen</button>`, "bulk");
+  modal("Mehrere Gäste eintragen", `<p class="sub">Ein Name pro Zeile. Wer zusammen eingeladen wird, bekommt dieselbe Einladung.</p><label class="f" for="bn">Namen</label><textarea id="bn" name="namen" style="min-height:180px" placeholder="Anna Maier&#10;Peter Maier"></textarea><div class="grid2"><div><label class="f" for="bh">Einladung (freiwillig)</label><input id="bh" name="haushalt" placeholder="Familie Maier" maxlength="120"></div><div><label class="f" for="bg">Gruppe</label><input id="bg" name="gruppe" list="bgl" maxlength="120"><datalist id="bgl"><option value="Familie"><option value="Freunde"><option value="Arbeit"><option value="Nachbarn"></datalist></div><div class="full"><label class="f" for="bs">Gäste von</label><select id="bs" name="seite">${["Beide", ...namen()].map(x => `<option>${esc(x)}</option>`).join("")}</select></div></div>`, `<button class="btn primary">Eintragen</button><button type="button" class="btn" data-act="close">Abbrechen</button>`, "bulk");
   $("#bn").focus();
 }
 function openSeat(id) {
@@ -643,7 +750,7 @@ async function share(title, text) {
   try { await navigator.clipboard.writeText(text); toast("Text kopiert"); } catch (_) { toast("Teilen hat nicht geklappt."); }
 }
 function exportCsv() {
-  const tn = id => S.items.find(i => i.id === id)?.data.name || "", cols = [["Name", d => d.name], ["Einladung", d => d.haushalt], ["Gruppe", d => d.gruppe], ["Rückmeldung", d => d.status || "Offen"], ["Alter", d => d.alter], ["Trauung", d => d.amt === false ? "nein" : "ja"], ["Feier", d => d.feier === false ? "nein" : "ja"], ["Isst", d => d.diaet], ["Allergien", d => d.allergie], ["Übernachtung", d => d.schlafen ? "ja" : ""], ["Tisch", d => tn(d.tisch)], ["Telefon", d => d.tel], ["E-Mail", d => d.mail], ["Adresse", d => d.adresse], ["Notiz", d => d.notiz]];
+  const tn = id => S.items.find(i => i.id === id)?.data.name || "", cols = [["Name", d => d.name], ["Einladung", d => d.haushalt], ["Bezeichnung", d => d.rolle], ["Gast von", d => d.seite], ["Gruppe", d => d.gruppe], ["Rückmeldung", d => d.status || "Offen"], ["Alter", d => d.alter], ["Trauung", d => d.amt === false ? "nein" : "ja"], ["Feier", d => d.feier === false ? "nein" : "ja"], ["Isst", d => d.diaet], ["Allergien", d => d.allergie], ["Übernachtung", d => d.schlafen ? "ja" : ""], ["Tisch", d => tn(d.tisch)], ["Telefon", d => d.tel], ["E-Mail", d => d.mail], ["Adresse", d => d.adresse], ["Notiz", d => d.notiz]];
   const q = v => { v = String(v ?? "").replace(/\r?\n/g, ", "); if (/^[=+\-@]/.test(v) && !/^\+?[\d\s/()-]+$/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + [cols.map(c => q(c[0])).join(";"), ...guests().sort(byName).map(g => cols.map(c => q(c[1](g.data))).join(";"))].join("\r\n")], { type: "text/csv" })); a.download = "Gaesteliste.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -719,6 +826,7 @@ const ACT = {
     const kat = loc ? "Location" : { Fotograf: "Foto & Video", Video: "Foto & Video", "DJ / Band": "Musik", Catering: "Essen & Trinken", Torte: "Torte", "Blumen & Deko": "Deko & Blumen", "Friseur & Make-up": "Outfit", Papeterie: "Papeterie", Fahrzeug: "Übernachtung & Fahrt" }[i.data.art] || "Sonstiges";
     if (k ? await upd(k.id, { plan }) : await ins("budget", "kosten", { name: i.data.name, kat, plan, ref: i.id })) toast("Steht im Budget"); render(); },
   unbudget: async a => { if (!sure(a)) return; a.disabled = true; if (await del(a.dataset.id)) toast("Aus dem Budget genommen"); render(); },
+  vnehmen: vorschlagNehmen,
   bulk: openBulk, csv: exportCsv,
   seat: a => openSeat(a.dataset.id),
   caterer: () => share("Essen für unsere Hochzeit", catererText()),
@@ -760,7 +868,7 @@ document.addEventListener("submit", async e => {
   else if (k === "bulk") {
     const n = String(fd.get("namen")).split(/\r?\n|;/).map(s => s.trim().slice(0, 120)).filter(Boolean); if (!n.length) return toast("Bitte mindestens einen Namen eintragen.");
     btn.disabled = true; const hs = String(fd.get("haushalt")).trim(), gr = String(fd.get("gruppe")).trim();
-    if (await insMany(n.map(name => ({ tile: "gaeste", kind: "gast", data: { name, haushalt: hs, gruppe: gr, status: "Offen", alter: "Erwachsen", amt: true, feier: true } })))) { toast(n.length === 1 ? "1 Gast eingetragen" : n.length + " Gäste eingetragen"); closeModal(); } else btn.disabled = false;
+    if (await insMany(n.map(name => ({ tile: "gaeste", kind: "gast", data: { name, haushalt: hs, gruppe: gr, seite: String(fd.get("seite") || "Beide"), status: "Offen", alter: "Erwachsen", amt: true, feier: true } })))) { toast(n.length === 1 ? "1 Gast eingetragen" : n.length + " Gäste eingetragen"); closeModal(); } else btn.disabled = false;
   }
   else if (k === "seat") { btn.disabled = true; const on = new Set(fd.getAll("g")), id = edit.id; const r = await Promise.all(guests().filter(g => on.has(g.id) !== (g.data.tisch === id) && toParty(g)).map(g => upd(g.id, { tisch: on.has(g.id) ? id : "" }))); if (r.every(Boolean)) toast("Gespeichert"); closeModal(); }
   else if (k === "myname") { const n = String(fd.get("n") || "").trim(); const { error } = await sb.rpc("hz_set_name", { n }); if (error) return toast("Hat nicht geklappt."); S.me.name = n; const m = S.members.find(x => x.user_id === S.uid); if (m) m.name = n; toast("Gespeichert"); document.activeElement?.blur(); render(); }
