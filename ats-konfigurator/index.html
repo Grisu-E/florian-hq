@@ -110,7 +110,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 11; // gleich wie in sw.js
+const VERSION = 12; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -571,7 +571,7 @@ window.__atsSaveHook = async x => {
   const f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
   const r = plan ? { rows: [] } : calcPrice(doc);
   if (r.rows.length) await addPricePages(pdf, doc, r, f, fb);
-  await brandPdf(pdf, f, fb, !plan);
+  await brandPdf(pdf, f, fb, !plan, await pdfLink().catch(() => null));
   return { ...x, data: new Blob([await pdf.save()], { type: "application/pdf" }) };
 };
 /* KranWerk-Logo als PNG (für das PDF), einmal aus dem SVG gezeichnet */
@@ -583,14 +583,46 @@ async function logoPng() {
   const c = document.createElement("canvas"); c.width = c.height = 256; c.getContext("2d").drawImage(img, 0, 0, 256, 256);
   return (LOGO_PNG = new Uint8Array(await (await fetch(c.toDataURL("image/png"))).arrayBuffer()));
 }
+/* Link für den QR-Code: führt zurück zu genau dieser Konfiguration */
+async function pdfLink() {
+  await cfgFlush();
+  if (!CF.code) { CF.base = "\u0000"; await cfgSave(); } // beim Drucken immer einen Code anlegen
+  if (!CF.code) return null;
+  let k = LINK;
+  if (!k && isMaster()) {
+    const { data } = await sb.from("ats_links").select("token, ablauf").eq("aktiv", true).order("id").limit(20);
+    k = (data || []).find(l => !l.ablauf || new Date(l.ablauf) > new Date())?.token || null;
+  }
+  return { code: CF.code, url: location.origin + location.pathname + "?" + (k ? "k=" + k + "&" : "") + "c=" + CF.code };
+}
+function drawQr(p, url, x, y, size) {
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  const n = q.getModuleCount(), c = size / n, { rgb } = PDFLib, ink = rgb(0.08, 0.13, 0.17);
+  p.drawRectangle({ x: x - 2 * c, y: y - 2 * c, width: size + 4 * c, height: size + 4 * c, color: rgb(1, 1, 1) });
+  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) {
+    if (!q.isDark(r, i)) continue; let j = i; while (j + 1 < n && q.isDark(r, j + 1)) j++;
+    p.drawRectangle({ x: x + i * c, y: y + size - (r + 1) * c, width: (j - i + 1) * c + 0.05, height: c + 0.05, color: ink }); i = j;
+  }
+}
 /* Name und Logo auf jede Seite: Logo oben rechts, Fußzeile „KranWerk · …“ statt der alten */
-async function brandPdf(pdf, f, fb, fuss) {
+async function brandPdf(pdf, f, fb, fuss, link) {
   const { rgb } = PDFLib, png = await pdf.embedPng(await logoPng());
+  if (link) await loadLib("lib/qrcode.js", "qrcode");
+  let a4qr = false;
   const navy = rgb(0.114, 0.31, 0.478), red = rgb(0.894, 0, 0.169), grey = rgb(0.47, 0.47, 0.47);
   const pages = pdf.getPages(), n = pages.length, d = new Date().toLocaleDateString("de-DE");
   pages.forEach((p, i) => {
     const W = p.getWidth(), H = p.getHeight(), a3 = W > 700;
-    const s = a3 ? 15 : 20, fs = a3 ? 11 : 13, xr = W - (a3 ? 29 : 42), yb = a3 ? H - 25 : H - 44;
+    const s = a3 ? 15 : 20, fs = a3 ? 11 : 13, yb = a3 ? H - 25 : H - 44;
+    let xr = W - (a3 ? 29 : 42);
+    if (link && (a3 || !a4qr)) {
+      // QR-Code: A4 oben rechts auf der ersten Seite, A3 über dem Schriftfeld
+      const q = a3 ? 78 : 50, qx = a3 ? W - 38 - q : W - 44 - q, qy = a3 ? 158 : H - 74;
+      drawQr(p, link.url, qx, qy, q);
+      const cap = ["Scannen: Konfiguration öffnen", "Code " + link.code];
+      cap.forEach((t, k) => { const fz = k ? 8.5 : 7.5, ft = k ? fb : f; p.drawText(t, { x: qx - 8 - ft.widthOfTextAtSize(t, fz), y: (a3 ? qy + q - 10 : H - 57) - k * 10.5, size: fz, font: ft, color: k ? navy : grey }); });
+      if (!a3) { a4qr = true; xr = qx - 8; }
+    }
     const w1 = fb.widthOfTextAtSize("Kran", fs), w2 = fb.widthOfTextAtSize("Werk", fs), x0 = xr - w1 - w2;
     p.drawImage(png, { x: x0 - s - 6, y: yb, width: s, height: s });
     p.drawText("Kran", { x: x0, y: yb + (s - fs * 0.72) / 2, size: fs, font: fb, color: navy });
