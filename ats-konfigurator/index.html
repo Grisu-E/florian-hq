@@ -107,7 +107,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 7; // gleich wie in sw.js
+const VERSION = 8; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -124,7 +124,7 @@ const can = r => isMaster() || !!S.me?.rechte?.[r];
 const fDT = d => new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 let toastT; function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3200); }
-const route = () => { const h = location.hash.slice(1); return ["links", "nutzer", "versionen"].includes(h) && isMaster() ? h : "app"; };
+const route = () => { const h = location.hash.slice(1); return ["links", "nutzer", "versionen", "preise"].includes(h) && isMaster() ? h : "app"; };
 
 /* ---------- Anmeldung ---------- */
 sb.auth.onAuthStateChange((ev, session) => {
@@ -221,7 +221,7 @@ function render() {
     showKonfig();
   } else {
     S.loadedRel = null;
-    cfgFlush(); app.innerHTML = r === "links" ? renderLinks() : r === "nutzer" ? renderNutzer() : renderVersionen();
+    cfgFlush(); app.innerHTML = r === "preise" ? renderPreise() : r === "links" ? renderLinks() : r === "nutzer" ? renderNutzer() : renderVersionen();
     if (r !== lastRoute) scrollTo(0, 0);
   }
   renderCfg();
@@ -274,7 +274,7 @@ document.addEventListener("DOMContentLoaded",function(){var m=document.querySele
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500), { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); }, { once: true });
   renderCfg();
 }
 
@@ -431,6 +431,7 @@ function renderVersionen() {
   ${S.releases.map(r => `<div class="card"><div class="rel"><div><b>Version ${r.id}</b> ${r.aktiv ? `<span class="badge b-ok">aktiv</span>` : ""}<div class="sub" style="margin:2px 0 0">${fDT(r.created_at)}${r.notiz ? " · " + esc(r.notiz) : ""}</div></div>
     <div class="btns" style="margin:0">${r.aktiv ? "" : `<button class="btn small primary" data-act="activate" data-id="${r.id}">Aktivieren</button><button class="btn small danger" data-act="delrel" data-id="${r.id}">Löschen</button>`}</div></div>
     <div class="files" style="margin-top:8px">${(r.dateien || []).map(f => `<button class="link" data-act="dlfile" data-id="${r.id}" data-n="${esc(f.name)}">${esc(f.name)}</button> <span class="sub">(${kb(f.size)})</span>`).join(" · ")}</div></div>`).join("") || `<div class="card empty">Noch keine Version hochgeladen.</div>`}
+  <p style="text-align:right;margin:4px 0 0"><button class="link" data-go="preise" style="font-size:12px;color:var(--mut)">Preistabelle</button></p>
   </div>`;
 }
 async function addFiles(list) {
@@ -493,6 +494,84 @@ async function protectHtml(html) {
   return "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
 }
 
+/* ---------- Preise (Testwerte) ---------- */
+const PR = { list: null };
+const EINHEITEN = [["Stk", "je Stück"], ["m", "je Meter (Länge aus dem Bauteilnamen)"], ["alu_m", "Alu je Meter (aus der Sägeliste)"], ["schnitt", "je Sägeschnitt (gekürzte Stange)"]];
+async function loadPrices() {
+  try {
+    if (LINK) { const r = await linkPost({ f: "prices" }); PR.list = r.ok ? await r.json() : []; }
+    else { const { data } = await sb.from("ats_prices").select("*").order("sort").order("id"); PR.list = data || []; }
+  } catch (_) { PR.list = []; }
+  return PR.list;
+}
+const eur = n => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+const deNum = t => { const x = String(t).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return parseFloat(x) || 0; };
+function calcPrice(doc) {
+  const L = PR.list || [], rows = [];
+  const alu = L.find(p => p.einheit === "alu_m"), cut = L.find(p => p.einheit === "schnitt");
+  let m = 0, cuts = 0;
+  doc.querySelectorAll("#saw tbody tr").forEach(tr => { const c = tr.cells; if (c.length < 3) return; const len = deNum(c[1].textContent), n = deNum(c[2].textContent); m += len * n / 1000; if (len > 0 && len < 6000) cuts += n; });
+  if (alu && m) rows.push({ t: alu.bezeichnung, q: m, u: "m", p: +alu.preis });
+  if (cut && cuts) rows.push({ t: cut.bezeichnung, q: cuts, u: "Stk", p: +cut.preis });
+  const muster = L.filter(p => (p.einheit === "Stk" || p.einheit === "m") && p.muster).sort((a, b) => b.muster.length - a.muster.length);
+  doc.querySelectorAll("#bom tbody tr").forEach(tr => {
+    const c = tr.cells; if (c.length < 3) return;
+    const name = c[1].textContent.trim(), n = deNum(c[2].textContent); if (!n) return;
+    if (alu && alu.muster && name.startsWith(alu.muster)) return; // Alu läuft über die Sägeliste
+    const p = muster.find(x => name.startsWith(x.muster));
+    if (!p) { rows.push({ t: name, q: n, u: "Stk", p: null }); return; }
+    if (p.einheit === "m") { const all = [...name.matchAll(/(\d+(?:,\d+)?)\s*m(?![m\w])/g)], len = all.length ? deNum(all[all.length - 1][1]) : 0; rows.push({ t: name, q: n * len, u: "m", p: +p.preis, x: `${n} × ${String(len).replace(".", ",")} m` }); }
+    else rows.push({ t: name, q: n, u: "Stk", p: +p.preis });
+  });
+  const netto = rows.reduce((s, r) => s + (r.p == null ? 0 : r.q * r.p), 0);
+  return { rows, netto, offen: rows.filter(r => r.p == null).length };
+}
+function setupPrices() {
+  const fr = $("#frame"), w = fr?.contentWindow, doc = fr?.contentDocument; if (!doc || !doc.getElementById("bom")) return;
+  const host = doc.querySelector(".ats-left") || doc.querySelector(".lists"); if (!host) return;
+  const st = doc.createElement("style");
+  st.textContent = `#atsPrice tfoot td{font-weight:700;border-bottom:0}#atsPrice tfoot tr.sum td{font-size:16px;border-top:2px solid var(--line2)}#atsPrice .np{color:var(--mut);font-style:italic}#atsPrice .tag{font:600 11px Inter,sans-serif;background:var(--k-bg);color:var(--k-ac);border:1px solid var(--k-ln);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+#atsPriceSum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}#atsPriceSum span{color:var(--mut);font-size:13px}#atsPriceSum b{font:800 clamp(20px,2vw,26px)/1.1 Archivo,Inter,sans-serif;color:var(--navy)}`;
+  doc.head.appendChild(st);
+  const card = doc.createElement("section"); card.className = "card sec"; card.id = "atsPrice";
+  const lists = doc.querySelector(".lists"); if (lists && lists.parentNode === host) lists.after(card); else host.appendChild(card);
+  const figs = doc.getElementById("figs"); const sum = doc.createElement("div"); sum.id = "atsPriceSum"; if (figs) figs.after(sum);
+  const draw = () => {
+    if (!PR.list) return;
+    const r = calcPrice(doc), mw = r.netto * 0.19, n = v => v.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+    sum.innerHTML = `<span>Preis netto, Testwerte${r.offen ? ` · ${r.offen} ohne Preis` : ""}</span><b>${eur(r.netto)}</b>`;
+    card.innerHTML = `<h2>Preis <span class="tag">Testwerte</span><small>netto, ohne Montage und Fracht</small></h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Position</th><th class="n">Menge</th><th class="n">Einzelpreis</th><th class="n">Gesamt</th></tr></thead><tbody>
+      ${r.rows.map(x => `<tr><td>${esc(x.t)}</td><td class="n">${x.x ? esc(x.x) : n(x.q) + " " + x.u}</td><td class="n">${x.p == null ? '<span class="np">ohne Preis</span>' : eur(x.p) + (x.u === "m" ? "/m" : "")}</td><td class="n">${x.p == null ? "–" : eur(x.q * x.p)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr class="sum"><td colspan="3">Summe netto</td><td class="n">${eur(r.netto)}</td></tr><tr><td colspan="3" style="font-weight:400">zzgl. 19 % MwSt.</td><td class="n" style="font-weight:400">${eur(mw)}</td></tr><tr><td colspan="3">Gesamt brutto</td><td class="n">${eur(r.netto + mw)}</td></tr></tfoot></table></div>
+      ${isMaster() && !LINK ? `<p class="note" style="margin-top:10px"><a href="#" id="atsPriceEdit">Preise ändern</a></p>` : ""}`;
+    const ed = doc.getElementById("atsPriceEdit"); if (ed) ed.onclick = e => { e.preventDefault(); location.hash = "preise"; };
+  };
+  let t; const later = () => { clearTimeout(t); t = setTimeout(draw, 80); };
+  ["bom", "saw"].forEach(id => { const el = doc.getElementById(id); if (el) new w.MutationObserver(later).observe(el, { childList: true, subtree: true, characterData: true }); });
+  (PR.list ? Promise.resolve() : loadPrices()).then(draw);
+}
+function renderPreise() {
+  if (!PR.list) { loadPrices().then(() => { if (route() === "preise") render(); }); return `<div class="empty">Lädt …</div>`; }
+  return `<div class="page"><h2 class="t">Preistabelle <span class="badge b-warn">nur zum Testen</span></h2>
+  <p class="sub">Änderungen gelten sofort für alle, die den Konfigurator öffnen. „Muster“ ist der Anfang des Bauteilnamens aus der Stückliste. Bauteile ohne passendes Muster erscheinen als „ohne Preis“.</p>
+  <div class="card" style="padding:8px 12px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px"><thead><tr style="text-align:left;color:var(--mut);font-size:12px"><th style="padding:8px 6px">Bezeichnung</th><th style="padding:8px 6px">Muster</th><th style="padding:8px 6px">Einheit</th><th style="padding:8px 6px;text-align:right">Preis €</th><th></th></tr></thead><tbody>
+  ${PR.list.map(p => `<tr style="border-top:1px solid var(--line)">
+    <td style="padding:6px"><input type="text" data-pr="bezeichnung" data-id="${p.id}" value="${esc(p.bezeichnung)}" style="padding:7px 9px"></td>
+    <td style="padding:6px"><input type="text" data-pr="muster" data-id="${p.id}" value="${esc(p.muster)}" style="padding:7px 9px" ${p.einheit === "schnitt" ? "disabled" : ""}></td>
+    <td style="padding:6px"><select data-pr="einheit" data-id="${p.id}" style="padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--soft)">${EINHEITEN.map(([v, l]) => `<option value="${v}" ${p.einheit === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+    <td style="padding:6px;width:110px"><input type="text" inputmode="decimal" data-pr="preis" data-id="${p.id}" value="${String(p.preis).replace(".", ",")}" style="padding:7px 9px;text-align:right"></td>
+    <td style="padding:6px;width:40px"><button class="btn small danger" data-act="prdel" data-id="${p.id}" aria-label="Zeile löschen">×</button></td></tr>`).join("")}
+  </tbody></table><div class="btns" style="margin:10px 0 6px"><button class="btn small primary" data-act="pradd">+ Zeile</button><button class="btn small" data-go="">Zum Konfigurator</button></div></div></div>`;
+}
+async function savePrice(el) {
+  const id = +el.dataset.id, k = el.dataset.pr; let v = el.value;
+  if (k === "preis") { v = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); if (!(v >= 0)) { toast("Bitte eine Zahl eingeben"); return; } }
+  const { error } = await sb.from("ats_prices").update({ [k]: v, updated_at: new Date().toISOString() }).eq("id", id);
+  toast(error ? "Hat nicht geklappt: " + error.message : "Gespeichert");
+  await loadPrices(); if (k === "einheit") render();
+}
+
 /* ---------- Konto ---------- */
 function openKonto() {
   const d = $("#dlg");
@@ -501,7 +580,7 @@ function openKonto() {
     <label class="f" for="kf">Firma</label><input id="kf" name="firma" type="text" value="${esc(S.me.firma || "")}">
     <label class="f" for="kp">Neues Passwort (optional)</label><input id="kp" name="pw" type="password" minlength="8" autocomplete="new-password">
     <div class="btns"><button class="btn primary" value="save">Speichern</button><button class="btn" value="cancel" formnovalidate>Schließen</button><button type="button" class="btn danger" data-act="logout">Abmelden</button></div>
-    <p class="sub" style="margin:14px 0 0;font-size:12px">App-Version ${VERSION}${S.active ? " · Konfigurator-Version " + S.active.id : ""}</p></form>`;
+    <p class="sub" style="margin:14px 0 0;font-size:12px">App-Version ${VERSION}${S.active ? " · Konfigurator-Version " + S.active.id : ""}${isMaster() ? ` · <a href="#preise" onclick="document.getElementById('dlg').close()" style="color:inherit">Preise</a>` : ""}</p></form>`;
   d.showModal();
 }
 $("#dlg").addEventListener("close", async () => {
@@ -536,6 +615,8 @@ document.addEventListener("click", async e => {
     case "recheck": { S.auth = "loading"; S.loadedRel = null; render(); const { data } = await sb.auth.getSession(); data.session ? afterLogin(data.session) : (S.auth = "out", render()); break; }
     case "konto": openKonto(); break;
     case "cfgopen": cfgOpenDialog(); break;
+    case "pradd": { const { error } = await sb.from("ats_prices").insert({ bezeichnung: "Neues Bauteil", muster: "", einheit: "Stk", preis: 0, sort: 1000 }); if (error) toast("Hat nicht geklappt: " + error.message); await loadPrices(); render(); break; }
+    case "prdel": { const p = PR.list.find(x => x.id === +id); if (!p || !confirm(`„${p.bezeichnung}“ aus der Preistabelle löschen?`)) break; const { error } = await sb.from("ats_prices").delete().eq("id", p.id); if (error) toast("Hat nicht geklappt: " + error.message); await loadPrices(); render(); break; }
     case "cfgpick": $("#dlg").close(); cfgGo(b.dataset.c); break;
     case "cfgnew": if (!confirm(CF.code ? `Neue Konfiguration anlegen? Die aktuelle bleibt unter Code ${CF.code} gespeichert.` : "Neue Konfiguration anlegen? Die aktuellen Eingaben werden zurückgesetzt.")) break;
       await cfgFlush(); CFG_KEYS.concat("ats-kts1", "ats-last-code").forEach(k => localStorage.removeItem(k)); cfgGo(null); break;
@@ -567,6 +648,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "pick") { addFiles([...t.files]); return; }
+  if (t.dataset.pr) { savePrice(t); return; }
   if (t.dataset.lrecht) { const l = S.links.find(x => x.id === +t.dataset.id); sb.from("ats_links").update({ rechte: { ...(l.rechte || {}), [t.dataset.lrecht]: t.checked } }).eq("id", l.id).then(async ({ error }) => { toast(error ? "Hat nicht geklappt: " + error.message : "Recht gespeichert"); await loadLinks(); render(); }); return; }
   if (t.dataset.recht) { const m = S.members.find(x => x.user_id === t.dataset.id); updMember(m.user_id, { rechte: { ...(m.rechte || {}), [t.dataset.recht]: t.checked } }, "Recht gespeichert"); }
 });

@@ -150,3 +150,7 @@ create policy ats_configs_update on public.ats_configs for update to authenticat
 create policy ats_configs_delete on public.ats_configs for delete to authenticated using (public.ats_is_master());
 revoke all on public.ats_configs from anon;
 revoke truncate, references, trigger on public.ats_configs from authenticated;
+
+-- v8: Preistabelle (Testwerte), Besucher lesen sie über die Edge Function ats-file (f = prices)
+-- Tabelle ats_prices (bezeichnung, muster = Anfang des Bauteilnamens, einheit Stk/m/alu_m/schnitt, preis, sort);
+-- lesen: freigegebene Nutzer, ändern: nur App-Master. Startwerte per Migration „ats_prices“ eingetragen.
