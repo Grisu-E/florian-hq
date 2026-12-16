@@ -107,7 +107,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 8; // gleich wie in sw.js
+const VERSION = 9; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -258,7 +258,7 @@ function mount(html, allowed, verboten, fileFn) {
   const hide = verboten.flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
   const prelude = `<script>(function(){var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
-var save=async function(x){var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
+var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
 document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 /* Am PC: 3D-Ansicht rechts bleibt stehen, links wird alles Schritt für Schritt gescrollt */
@@ -551,6 +551,55 @@ function setupPrices() {
   ["bom", "saw"].forEach(id => { const el = doc.getElementById(id); if (el) new w.MutationObserver(later).observe(el, { childList: true, subtree: true, characterData: true }); });
   (PR.list ? Promise.resolve() : loadPrices()).then(draw);
 }
+/* Preisseite ans Druckblatt-PDF hängen (nicht an den Montageplan) */
+const loadLib = (u, g) => window[g] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+window.__atsSaveHook = async x => {
+  const nm = String(x.filename || "");
+  if (!/\.pdf$/i.test(nm) || /Montageplan/i.test(nm) || !(x.data && typeof x.data.arrayBuffer === "function")) return x; // Blob kommt aus dem iframe, daher kein instanceof
+  const doc = $("#frame")?.contentDocument; if (!doc) return x;
+  if (!PR.list) await loadPrices();
+  const r = calcPrice(doc); if (!r.rows.length) return x;
+  await loadLib("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js", "PDFLib");
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const pdf = await PDFDocument.load(new Uint8Array(await x.data.arrayBuffer()));
+  const f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const safe = t => [...String(t)].map(ch => { try { f.encodeText(ch); return ch; } catch (_) { return { "≤": "<=", "≥": ">=", "−": "-" }[ch] || "?"; } }).join("");
+  const navy = rgb(0.114, 0.31, 0.478), mut = rgb(0.36, 0.41, 0.45), line = rgb(0.85, 0.88, 0.91);
+  const pages = pdf.getPages(); let at = 0; pages.forEach((p, i) => { if (p.getWidth() < 700) at = i + 1; });
+  const W = 595.28, H = 841.89, M = 42, colX = [M, 330, 420, W - M];
+  const nf = v => v.toLocaleString("de-DE", { maximumFractionDigits: 2 }), money = v => eur(v).replace(/\u00a0/g, " ");
+  const proj = (doc.getElementById("proj")?.value || "").trim();
+  let page, y, nr = 0;
+  const fit = (t, font, size, w) => { t = safe(t); if (font.widthOfTextAtSize(t, size) <= w) return t; while (t.length > 3 && font.widthOfTextAtSize(t + "...", size) > w) t = t.slice(0, -1); return t.trimEnd() + "..."; };
+  const right = (t, xr, yy, font, size, c) => page.drawText(safe(t), { x: xr - font.widthOfTextAtSize(safe(t), size), y: yy, size, font, color: c || rgb(0.08, 0.13, 0.17) });
+  const newPage = () => {
+    page = pdf.insertPage(at + nr++, [W, H]); y = H - M;
+    page.drawText("Preis", { x: M, y: y - 18, size: 20, font: fb, color: navy });
+    page.drawText(safe(`TESTWERTE · netto, ohne Montage und Fracht${proj ? " · " + proj : ""} · ${new Date().toLocaleDateString("de-DE")}`), { x: M, y: y - 34, size: 9, font: f, color: mut });
+    y -= 58;
+    page.drawRectangle({ x: M, y: y - 4, width: W - 2 * M, height: 18, color: rgb(0.965, 0.973, 0.98) });
+    page.drawText("Position", { x: M + 4, y: y + 1, size: 8.5, font: fb, color: mut });
+    right("Menge", colX[1] + 50, y + 1, fb, 8.5, mut); right("Einzelpreis", colX[2] + 60, y + 1, fb, 8.5, mut); right("Gesamt", colX[3] - 4, y + 1, fb, 8.5, mut);
+    y -= 20;
+  };
+  newPage();
+  for (const it of r.rows) {
+    if (y < M + 90) newPage();
+    page.drawText(fit(it.t, f, 9, 270), { x: M + 4, y, size: 9, font: f });
+    right(it.x || nf(it.q) + " " + it.u, colX[1] + 50, y, f, 9);
+    right(it.p == null ? "ohne Preis" : money(it.p) + (it.u === "m" ? "/m" : ""), colX[2] + 60, y, f, 9, it.p == null ? mut : undefined);
+    right(it.p == null ? "–" : money(it.q * it.p), colX[3] - 4, y, f, 9);
+    page.drawLine({ start: { x: M, y: y - 5 }, end: { x: W - M, y: y - 5 }, thickness: 0.5, color: line });
+    y -= 16;
+  }
+  if (y < M + 80) newPage();
+  y -= 6; page.drawLine({ start: { x: M, y: y + 10 }, end: { x: W - M, y: y + 10 }, thickness: 1.2, color: navy });
+  const mw = r.netto * 0.19;
+  [["Summe netto", r.netto, fb, 11], ["zzgl. 19 % MwSt.", mw, f, 9.5], ["Gesamt brutto", r.netto + mw, fb, 12]].forEach(([l, v, font, size]) => {
+    page.drawText(safe(l), { x: M + 4, y, size, font }); right(money(v), colX[3] - 4, y, font, size); y -= size + 8; });
+  page.drawText(safe("Unverbindliche Testpreise zur Abstimmung. Alu nach Zuschnittlänge laut Sägeliste, Sägeschnitt je gekürzter Stange." + (r.offen ? ` ${r.offen} Positionen ohne Preis.` : "")), { x: M, y: M, size: 7.5, font: f, color: mut });
+  return { ...x, data: new Blob([await pdf.save()], { type: "application/pdf" }) };
+};
 function renderPreise() {
   if (!PR.list) { loadPrices().then(() => { if (route() === "preise") render(); }); return `<div class="empty">Lädt …</div>`; }
   return `<div class="page"><h2 class="t">Preistabelle <span class="badge b-warn">nur zum Testen</span></h2>
