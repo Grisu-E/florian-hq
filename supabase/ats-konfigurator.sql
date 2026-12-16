@@ -133,3 +133,20 @@ alter policy ats_app_read on storage.objects using (
   bucket_id = 'ats-app' and (public.ats_is_master() or (public.ats_is_approved()
     and storage.filename(name) <> 'index.html'
     and (storage.filename(name) <> 'step-lib.txt' or public.ats_can('step')))));
+
+-- v6: Konfigurationen unter einem Code (Besucher über Edge Function ats-file, Angemeldete direkt)
+create table public.ats_configs (
+  code text primary key check (code ~ '^[A-Z0-9]{8}$'),
+  data jsonb not null default '{}'::jsonb check (pg_column_size(data) <= 100000),
+  titel text check (length(titel) <= 120),
+  link_id bigint references public.ats_links(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.ats_configs enable row level security;
+create policy ats_configs_select on public.ats_configs for select to authenticated using (public.ats_is_approved());
+create policy ats_configs_insert on public.ats_configs for insert to authenticated with check (public.ats_is_approved());
+create policy ats_configs_update on public.ats_configs for update to authenticated using (public.ats_is_approved()) with check (public.ats_is_approved());
+create policy ats_configs_delete on public.ats_configs for delete to authenticated using (public.ats_is_master());
+revoke all on public.ats_configs from anon;
+revoke truncate, references, trigger on public.ats_configs from authenticated;
