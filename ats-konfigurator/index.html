@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{color-scheme:light dark;
@@ -107,7 +108,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 9; // gleich wie in sw.js
+const VERSION = 10; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -260,6 +261,7 @@ function mount(html, allowed, verboten, fileFn) {
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
+var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s){window.__atsScene=s;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
 document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 /* Am PC: 3D-Ansicht rechts bleibt stehen, links wird alles Schritt für Schritt gescrollt */
 .ats-left>.lists,.ats-left>.info{padding-inline:0;margin:0;max-width:none;width:auto}
@@ -274,7 +276,7 @@ document.addEventListener("DOMContentLoaded",function(){var m=document.querySele
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); }, { once: true });
   renderCfg();
 }
 
@@ -619,6 +621,72 @@ async function savePrice(el) {
   const { error } = await sb.from("ats_prices").update({ [k]: v, updated_at: new Date().toISOString() }).eq("id", id);
   toast(error ? "Hat nicht geklappt: " + error.message : "Gespeichert");
   await loadPrices(); if (k === "einheit") render();
+}
+
+/* ---------- Anlage in AR ansehen (iPhone/iPad: AR Quick Look in Originalgröße) ---------- */
+const AR_OK = (() => { try { return document.createElement("a").relList.supports("ar"); } catch (_) { return false; } })();
+function setupAR() {
+  const doc = $("#frame")?.contentDocument, bar = doc?.querySelector(".vbar"); if (!bar || doc.getElementById("atsAR")) return;
+  const b = doc.createElement("button"); b.type = "button"; b.id = "atsAR"; b.textContent = "In AR ansehen";
+  b.title = "Anlage in Originalgröße im Kamerabild zeigen (iPhone/iPad, Safari)";
+  b.style.cssText = "min-height:34px;padding:6px 12px;font-size:13px;margin-left:6px";
+  const sp = bar.querySelector(".sp"); sp ? sp.before(b) : bar.appendChild(b);
+  b.addEventListener("click", () => openAR(b));
+}
+async function buildUSDZ() {
+  const w = $("#frame").contentWindow;
+  const scene = w.__atsScene;
+  if (!scene || !w.THREE) throw new Error("3D-Ansicht ist noch nicht bereit");
+  const T = w.THREE, root = new T.Group();
+  const T3 = await import("three"), BGU = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js");
+  scene.updateMatrixWorld(true);
+  const isFloor = m => m.roughness >= 0.9 && m.color && m.color.getHex() === 0xd9dcdf;
+  const keep = o => o.isMesh && o.material && o.material.isMeshStandardMaterial && !isFloor(o.material) && o.geometry && o.geometry.attributes.position;
+  // Für das Handy leicht halten: Schrauben und Endkappen weglassen, Strangprofile als Quader, gleiche Teile nur einmal
+  const skip = m => [0x5d6369, 0x1d1d1d].includes(m.color?.getHex());
+  const geoCache = new Map(), boxCache = new Map();
+  const sig = g => { g.computeBoundingBox(); const b = g.boundingBox; return [g.attributes.position.count, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => Math.round(v * 1e4)).join(","); };
+  const light = g => {
+    const k = sig(g);
+    if (g.type === "ExtrudeGeometry") {
+      if (!boxCache.has(k)) { const b = g.boundingBox, sz = new T.Vector3(), c = new T.Vector3(); b.getSize(sz); b.getCenter(c); const bx = new T.BoxGeometry(sz.x, sz.y, sz.z); bx.translate(c.x, c.y, c.z); boxCache.set(k, bx); }
+      return boxCache.get(k);
+    }
+    if (!geoCache.has(k)) {
+      // Dreiecksuppe aus den STEP-Teilen zu einem indizierten Netz zusammenfassen (viel kleinere Datei)
+      let s2 = g;
+      try { const c = new T3.BufferGeometry(); c.setAttribute("position", new T3.BufferAttribute(new Float32Array(g.attributes.position.array), 3)); if (g.index) c.setIndex(Array.from(g.index.array)); s2 = BGU.mergeVertices(c, 1e-4); s2.computeVertexNormals(); } catch (_) { s2 = g; }
+      geoCache.set(k, s2);
+    }
+    return geoCache.get(k);
+  };
+  const add = (o, mat4) => { if (skip(o.material)) return; const m = new T.Mesh(light(o.geometry), o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); };
+  scene.traverseVisible(o => {
+    if (!keep(o)) return;
+    if (o.isInstancedMesh) { const im = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); add(o, new T.Matrix4().multiplyMatrices(o.matrixWorld, im)); } }
+    else add(o, o.matrixWorld);
+  });
+  if (!root.children.length) throw new Error("Keine Bauteile gefunden");
+  // Mitte der Anlage auf den Ankerpunkt, Boden bleibt bei 0
+  const box = new T.Box3(); root.children.forEach(m => { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix)); });
+  root.position.set(-(box.min.x + box.max.x) / 2, 0, -(box.min.z + box.max.z) / 2);
+  root.updateMatrixWorld(true);
+  const { USDZExporter } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/USDZExporter.js");
+  const data = await new USDZExporter().parse(root, { quickLookCompatible: true });
+  return new Blob([data], { type: "model/vnd.usdz+zip" });
+}
+let arBusy = false;
+async function openAR(btn) {
+  if (!AR_OK) { toast("Öffne diesen Link auf dem iPhone oder iPad in Safari. Dann zeigt dieser Knopf die Anlage in Originalgröße im Kamerabild."); return; }
+  if (arBusy) return; arBusy = true;
+  const old = btn.textContent; btn.textContent = "AR wird vorbereitet …"; btn.disabled = true;
+  try {
+    const blob = await buildUSDZ();
+    const a = document.createElement("a"); a.rel = "ar"; a.href = URL.createObjectURL(blob) + "#allowsContentScaling=0";
+    a.appendChild(document.createElement("img")); document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); }, 60000);
+  } catch (e) { toast("AR ging nicht: " + (e?.message || "Fehler")); }
+  finally { btn.textContent = old; btn.disabled = false; arBusy = false; }
 }
 
 /* ---------- Konto ---------- */
