@@ -93,7 +93,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 4; // gleich wie in sw.js
+const VERSION = 3; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -245,9 +245,6 @@ window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";
 var save=async function(x){var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};})();<\/script>${hide ? `<style>${hide}{display:none!important}</style>` : ""}`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + prelude) : prelude + html;
-  // Kachel-Übersicht (nur Darstellung) aus dem App-Ordner dazuladen
-  const base = location.origin + location.pathname.replace(/[^/]*$/, "");
-  html = html.replace(/<\/head>/i, `<link rel="stylesheet" href="${base}kacheln.css?v=${VERSION}"></head>`).replace(/<\/body>(?![\s\S]*<\/body>)/i, `<script src="${base}kacheln.js?v=${VERSION}"><\/script></body>`);
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
@@ -266,7 +263,6 @@ async function bootLink() {
   const res = await linkFile("index.pub.html").catch(() => null);
   if (!res || !res.ok) return linkErr("Der Konfigurator ist gerade nicht verfügbar. Bitte versuch es später noch einmal.");
   const allowed = (info.dateien || []).filter(n => !n.startsWith("index"));
-  document.querySelector("header").hidden = true; // Besucher sehen nur den Konfigurator
   mount(await res.text(), allowed, RECHTE.filter(([k]) => !info.rechte?.[k]), async n => { const r = await linkFile(n); return r.ok ? new Response(await r.blob(), { status: 200 }) : new Response("", { status: 403 }); });
 }
 function linkErr(t) { $("#app").innerHTML = `<div class="card auth"><h2>Kein Zugang</h2><p class="sub">${esc(t)}</p></div>`; }
