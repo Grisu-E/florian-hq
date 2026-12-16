@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ATS-120 Konfigurator</title>
+<title>KranWerk – ATS-120 Konfigurator</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1d4f7a">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +29,8 @@ button{cursor:pointer}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-variation-settings:"wdth" 108;letter-spacing:-.01em}
 :focus-visible{outline:3px solid #f5a623;outline-offset:2px}
 header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 8px) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));flex:none}
-header svg.logo{width:30px;height:30px;flex:none}
+header svg.logo{width:32px;height:32px;flex:none;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+header h1.kw{flex:0 1 auto;font-weight:900;letter-spacing:-.01em;font-size:20px}header h1.kw span{color:#ff6b7f}
 header h1{font-size:18px;margin:0;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header nav{display:flex;gap:6px;align-items:center}
 #cfgbar{display:flex;gap:6px;align-items:center;font-size:13px;color:#c9dbeb}
@@ -43,7 +45,7 @@ header nav{display:flex;gap:6px;align-items:center}
 .cfglist{list-style:none;margin:12px 0 0;padding:0;max-height:40vh;overflow:auto}
 .cfglist li button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
 .cfglist li button span{color:var(--mut);font-size:12px;white-space:nowrap}
-@media(max-width:760px){#cfgbar .st,header h1,header svg.logo{display:none}#cfgbar{flex:1;flex-wrap:wrap;row-gap:6px}.cfgline input{width:8.5em}}
+@media(max-width:760px){#cfgbar .st,header h1{display:none}header svg.logo{width:28px;height:28px}#cfgbar{flex:1;flex-wrap:wrap;row-gap:6px}.cfgline input{width:8.5em}}
 header nav button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;min-height:36px}
 header nav button[aria-current="page"]{background:#fff;color:var(--navy)}
 header nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
@@ -95,8 +97,8 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 </head>
 <body>
 <header>
-  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="5" rx="1" fill="#fff"/><rect x="5" y="11" width="5" height="18" rx="1" fill="#c9dbeb"/><rect x="22" y="11" width="5" height="18" rx="1" fill="#c9dbeb"/><rect x="14.5" y="11" width="3" height="8" fill="#d7002b"/><circle cx="16" cy="21" r="2.4" fill="none" stroke="#d7002b" stroke-width="1.6"/></svg>
-  <h1>ATS-120 Konfigurator</h1>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="kwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6496"/><stop offset="1" stop-color="#163d5f"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#kwg)"/><rect x="8" y="13" width="48" height="7" rx="1.5" fill="#fff"/><rect x="12" y="20" width="6.5" height="31" fill="#dfe8f1"/><rect x="45.5" y="20" width="6.5" height="31" fill="#dfe8f1"/><rect x="9" y="50" width="12.5" height="3.5" rx="1" fill="#fff"/><rect x="42.5" y="50" width="12.5" height="3.5" rx="1" fill="#fff"/><rect x="26" y="20" width="12" height="5.5" rx="1" fill="#f5a623"/><path d="M32 25.5V35" stroke="#fff" stroke-width="2"/><path d="M32 35v4.2a4.3 4.3 0 1 1-4.3 4.3" fill="none" stroke="#e4002b" stroke-width="3.2" stroke-linecap="round"/></svg>
+  <h1 class="kw">Kran<span>Werk</span></h1>
   <div id="cfgbar"></div>
   <nav id="nav"></nav>
 </header>
@@ -108,7 +110,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 10; // gleich wie in sw.js
+const VERSION = 11; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -255,6 +257,7 @@ async function showKonfig() {
 }
 const loadErr = () => `<div class="page"><div class="card empty">Der Konfigurator konnte nicht geladen werden.<div class="btns" style="justify-content:center"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div></div>`;
 // Brücke in den Konfigurator: Dateien aus dem Speicher, Downloads, ausgeblendete Knöpfe je nach Rechten
+const KWSVG = "<svg class=\"kwlogo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"kwg2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2a6496\"/><stop offset=\"1\" stop-color=\"#163d5f\"/></linearGradient></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"url(#kwg2)\"/><rect x=\"8\" y=\"13\" width=\"48\" height=\"7\" rx=\"1.5\" fill=\"#fff\"/><rect x=\"12\" y=\"20\" width=\"6.5\" height=\"31\" fill=\"#dfe8f1\"/><rect x=\"45.5\" y=\"20\" width=\"6.5\" height=\"31\" fill=\"#dfe8f1\"/><rect x=\"9\" y=\"50\" width=\"12.5\" height=\"3.5\" rx=\"1\" fill=\"#fff\"/><rect x=\"42.5\" y=\"50\" width=\"12.5\" height=\"3.5\" rx=\"1\" fill=\"#fff\"/><rect x=\"26\" y=\"20\" width=\"12\" height=\"5.5\" rx=\"1\" fill=\"#f5a623\"/><path d=\"M32 25.5V35\" stroke=\"#fff\" stroke-width=\"2\"/><path d=\"M32 35v4.2a4.3 4.3 0 1 1-4.3 4.3\" fill=\"none\" stroke=\"#e4002b\" stroke-width=\"3.2\" stroke-linecap=\"round\"/></svg>";
 function mount(html, allowed, verboten, fileFn) {
   const hide = verboten.flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
   const prelude = `<script>(function(){var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
@@ -262,7 +265,8 @@ window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
 var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s){window.__atsScene=s;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
-document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
+var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.textContent="ATS-120 Konfigurator · Freistehendes Aluminium-Traggerüst für Hängekrane"}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
+.top h1.kwh{display:flex;align-items:center;gap:12px}.top h1.kwh .kwlogo{width:1.25em;height:1.25em;flex:none;border-radius:.3em;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.top h1.kwh .kwn{font-weight:900;letter-spacing:-.01em}.top h1.kwh b{color:#ff6b7f;font-weight:900}
 /* Am PC: 3D-Ansicht rechts bleibt stehen, links wird alles Schritt für Schritt gescrollt */
 .ats-left>.lists,.ats-left>.info{padding-inline:0;margin:0;max-width:none;width:auto}
 @media(min-width:961px){html body .main{grid-template-columns:minmax(420px,1fr) minmax(0,1.25fr);align-items:start}
@@ -274,7 +278,7 @@ document.addEventListener("DOMContentLoaded",function(){var m=document.querySele
 </style>${hide ? `<style>${hide}{display:none!important}</style>` : ""}`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + prelude) : prelude + html;
   window.__atsFile = fileFn;
-  $("#app").innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
+  $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
   $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); }, { once: true });
   renderCfg();
@@ -557,14 +561,48 @@ function setupPrices() {
 const loadLib = (u, g) => window[g] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 window.__atsSaveHook = async x => {
   const nm = String(x.filename || "");
-  if (!/\.pdf$/i.test(nm) || /Montageplan/i.test(nm) || !(x.data && typeof x.data.arrayBuffer === "function")) return x; // Blob kommt aus dem iframe, daher kein instanceof
+  if (!/\.pdf$/i.test(nm) || !(x.data && typeof x.data.arrayBuffer === "function")) return x; // Blob kommt aus dem iframe, daher kein instanceof
+  const plan = /Montageplan/i.test(nm);
   const doc = $("#frame")?.contentDocument; if (!doc) return x;
   if (!PR.list) await loadPrices();
-  const r = calcPrice(doc); if (!r.rows.length) return x;
   await loadLib("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js", "PDFLib");
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
   const pdf = await PDFDocument.load(new Uint8Array(await x.data.arrayBuffer()));
   const f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const r = plan ? { rows: [] } : calcPrice(doc);
+  if (r.rows.length) await addPricePages(pdf, doc, r, f, fb);
+  await brandPdf(pdf, f, fb, !plan);
+  return { ...x, data: new Blob([await pdf.save()], { type: "application/pdf" }) };
+};
+/* KranWerk-Logo als PNG (für das PDF), einmal aus dem SVG gezeichnet */
+let LOGO_PNG = null;
+async function logoPng() {
+  if (LOGO_PNG) return LOGO_PNG;
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(KWSVG.replace(' class="kwlogo"', ' width="256" height="256"'));
+  await img.decode();
+  const c = document.createElement("canvas"); c.width = c.height = 256; c.getContext("2d").drawImage(img, 0, 0, 256, 256);
+  return (LOGO_PNG = new Uint8Array(await (await fetch(c.toDataURL("image/png"))).arrayBuffer()));
+}
+/* Name und Logo auf jede Seite: Logo oben rechts, Fußzeile „KranWerk · …“ statt der alten */
+async function brandPdf(pdf, f, fb, fuss) {
+  const { rgb } = PDFLib, png = await pdf.embedPng(await logoPng());
+  const navy = rgb(0.114, 0.31, 0.478), red = rgb(0.894, 0, 0.169), grey = rgb(0.47, 0.47, 0.47);
+  const pages = pdf.getPages(), n = pages.length, d = new Date().toLocaleDateString("de-DE");
+  pages.forEach((p, i) => {
+    const W = p.getWidth(), H = p.getHeight(), a3 = W > 700;
+    const s = a3 ? 15 : 20, fs = a3 ? 11 : 13, xr = W - (a3 ? 29 : 42), yb = a3 ? H - 25 : H - 44;
+    const w1 = fb.widthOfTextAtSize("Kran", fs), w2 = fb.widthOfTextAtSize("Werk", fs), x0 = xr - w1 - w2;
+    p.drawImage(png, { x: x0 - s - 6, y: yb, width: s, height: s });
+    p.drawText("Kran", { x: x0, y: yb + (s - fs * 0.72) / 2, size: fs, font: fb, color: navy });
+    p.drawText("Werk", { x: x0 + w1, y: yb + (s - fs * 0.72) / 2, size: fs, font: fb, color: red });
+    if (fuss) {
+      p.drawRectangle({ x: 30, y: 13, width: W * 0.6, height: 14, color: rgb(1, 1, 1) });
+      p.drawText(`KranWerk · ATS-120 Konfigurator · ${d} · Seite ${i + 1}/${n}`, { x: 42.5, y: 17.5, size: 8, font: f, color: grey });
+    }
+  });
+}
+async function addPricePages(pdf, doc, r, f, fb) {
+  const { rgb } = PDFLib;
   const safe = t => [...String(t)].map(ch => { try { f.encodeText(ch); return ch; } catch (_) { return { "≤": "<=", "≥": ">=", "−": "-" }[ch] || "?"; } }).join("");
   const navy = rgb(0.114, 0.31, 0.478), mut = rgb(0.36, 0.41, 0.45), line = rgb(0.85, 0.88, 0.91);
   const pages = pdf.getPages(); let at = 0; pages.forEach((p, i) => { if (p.getWidth() < 700) at = i + 1; });
@@ -600,8 +638,7 @@ window.__atsSaveHook = async x => {
   [["Summe netto", r.netto, fb, 11], ["zzgl. 19 % MwSt.", mw, f, 9.5], ["Gesamt brutto", r.netto + mw, fb, 12]].forEach(([l, v, font, size]) => {
     page.drawText(safe(l), { x: M + 4, y, size, font }); right(money(v), colX[3] - 4, y, font, size); y -= size + 8; });
   page.drawText(safe("Unverbindliche Testpreise zur Abstimmung. Alu nach Zuschnittlänge laut Sägeliste, Sägeschnitt je gekürzter Stange." + (r.offen ? ` ${r.offen} Positionen ohne Preis.` : "")), { x: M, y: M, size: 7.5, font: f, color: mut });
-  return { ...x, data: new Blob([await pdf.save()], { type: "application/pdf" }) };
-};
+}
 function renderPreise() {
   if (!PR.list) { loadPrices().then(() => { if (route() === "preise") render(); }); return `<div class="empty">Lädt …</div>`; }
   return `<div class="page"><h2 class="t">Preistabelle <span class="badge b-warn">nur zum Testen</span></h2>
