@@ -36,10 +36,13 @@ header nav{display:flex;gap:6px;align-items:center}
 #cfgbar .st{white-space:nowrap}
 #cfgbar .hb{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;min-height:34px}
 #cfgbar .hb.pri{background:#fff;color:var(--navy)}
+.cfgline{display:flex;gap:4px;align-items:center}
+.cfgline input{width:9.5em;height:34px;border:0;border-radius:999px;padding:0 12px;background:rgba(255,255,255,.95);color:#14202b;font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+.cfgline input::placeholder{font-family:Inter,sans-serif;font-weight:500;letter-spacing:0;text-transform:none;color:#5d6974}
 .cfglist{list-style:none;margin:12px 0 0;padding:0;max-height:40vh;overflow:auto}
 .cfglist li button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
 .cfglist li button span{color:var(--mut);font-size:12px;white-space:nowrap}
-@media(max-width:760px){#cfgbar .st,header h1{display:none}#cfgbar{flex:1}}
+@media(max-width:760px){#cfgbar .st,header h1,header svg.logo{display:none}#cfgbar{flex:1;flex-wrap:wrap;row-gap:6px}.cfgline input{width:8.5em}}
 header nav button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;min-height:36px}
 header nav button[aria-current="page"]{background:#fff;color:var(--navy)}
 header nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
@@ -104,7 +107,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 6; // gleich wie in sw.js
+const VERSION = 7; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -331,7 +334,8 @@ function renderCfg() {
   const bar = $("#cfgbar"); if (!bar) return;
   if (!$("#frame")) { bar.innerHTML = ""; return; }
   bar.innerHTML = `${CF.code ? `<button class="code" data-act="cfgcopy" title="Code kopieren">${CF.code}</button>` : ""}<span class="st">${esc(CF.code ? CF.state : "Neue Konfiguration, wird beim Ändern gespeichert")}</span>
-    <button class="hb" data-act="cfgopen">Öffnen</button><button class="hb pri" data-act="cfgnew">+ Neu</button>`;
+    <form data-form="cfgline" class="cfgline"><input name="code" type="text" maxlength="8" placeholder="Code eingeben" aria-label="Konfigurations-Code eingeben" autocomplete="off" spellcheck="false"><button class="hb">Öffnen</button></form>
+    ${!LINK && S.auth === "in" ? `<button class="hb" data-act="cfgopen" title="Zuletzt bearbeitete Konfigurationen">Liste</button>` : ""}<button class="hb pri" data-act="cfgnew">+ Neu</button>`;
 }
 async function cfgOpenDialog() {
   const d = $("#dlg");
@@ -519,6 +523,7 @@ document.addEventListener("submit", e => {
   const f = e.target; if (!f.dataset.form || f.dataset.form === "konto") return;
   e.preventDefault();
   if (f.dataset.form === "newlink") return createLink(f);
+  if (f.dataset.form === "cfgline") { const c = String(new FormData(f).get("code") || "").trim().toUpperCase(); if (/^[A-Z0-9]{8}$/.test(c)) cfgGo(c); else toast("Der Code hat 8 Zeichen, z. B. K7M2P9QA"); return; }
   authSubmit(f);
 });
 document.addEventListener("click", async e => {
