@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATS-120 Konfigurator</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d4f7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f4,#0d1116);--card:light-dark(#fff,#151b22);--ink:light-dark(#14202b,#e8edf2);--mut:light-dark(#5d6974,#9aa6b1);
+--line:light-dark(#dde3e9,#26303a);--soft:light-dark(#f6f8fa,#1b222a);--navy:#1d4f7a;--navy-d:#163d5f;--red:#d7002b;
+--ok:light-dark(#1d8a52,#6fd09c);--ok-soft:light-dark(#e1f3e8,#16301f);--warn:light-dark(#8a5d00,#f0c35a);--warn-soft:light-dark(#fbf0d6,#33290f);
+--crit:light-dark(#b4002a,#ff8fa3);--crit-soft:light-dark(#fbe3e8,#3a1620);--pri:light-dark(#1d4f7a,#8fc0ea);--pri-soft:light-dark(#e7eff7,#16283a)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-variation-settings:"wdth" 108;letter-spacing:-.01em}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 8px) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));flex:none}
+header svg.logo{width:30px;height:30px;flex:none}
+header h1{font-size:18px;margin:0;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header nav{display:flex;gap:6px;align-items:center}
+header nav button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;min-height:36px}
+header nav button[aria-current="page"]{background:#fff;color:var(--navy)}
+header nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#frame{flex:1;border:0;width:100%;min-height:0;background:var(--bg)}
+.page{width:100%;max-width:980px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left)) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.auth{max-width:420px;margin:7vh auto 40px;width:calc(100% - 32px)}
+.auth h2{margin:0 0 4px;font-size:24px}
+.sub{color:var(--mut);margin:0 0 14px}
+label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+input[type=email],input[type=password],input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 16px;font-weight:600;min-height:40px}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--crit)}
+.btn.small{padding:5px 11px;min-height:32px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--pri);text-decoration:underline;padding:4px}
+.tabs{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:10px 0 4px}
+.tabs button{flex:1;border:0;background:none;border-radius:9px;padding:8px;font-weight:600;color:var(--mut)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.note{border-radius:10px;padding:10px 12px;margin:12px 0 0;background:var(--ok-soft);color:var(--ok)}
+.note.err{background:var(--crit-soft);color:var(--crit)}
+.note.info{background:var(--pri-soft);color:var(--pri)}
+.empty{color:var(--mut);text-align:center;padding:50px 16px}
+h2.t{font-size:24px;margin:0 0 4px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-warn{background:var(--warn-soft);color:var(--warn)}.b-crit{background:var(--crit-soft);color:var(--crit)}.b-pri{background:var(--pri-soft);color:var(--pri)}
+.mem{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:start}
+.mem h3{margin:0;font-size:17px}
+.mem .m{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.rights{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;padding-top:6px;border-top:1px solid var(--line)}
+.rights label{display:flex;align-items:center;gap:6px;font-size:14px}
+.rights input{width:18px;height:18px;accent-color:var(--navy)}
+.rel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.rel .files{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mut)}
+.drop.on{border-color:var(--navy);background:var(--pri-soft)}
+.filelist{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+.filelist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ok{color:var(--ok)}.miss{color:var(--crit)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14202b;color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;z-index:20;display:none;max-width:calc(100% - 32px)}
+#toast.on{display:block}
+dialog{border:0;border-radius:16px;padding:22px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,20,30,.5)}
+@media(max-width:620px){header nav button{padding:7px 10px}header nav .lbl{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="5" rx="1" fill="#fff"/><rect x="5" y="11" width="5" height="18" rx="1" fill="#c9dbeb"/><rect x="22" y="11" width="5" height="18" rx="1" fill="#c9dbeb"/><rect x="14.5" y="11" width="3" height="8" fill="#d7002b"/><circle cx="16" cy="21" r="2.4" fill="none" stroke="#d7002b" stroke-width="1.6"/></svg>
+  <h1>ATS-120 Konfigurator</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="app"><div class="empty">Lädt …</div></main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
+const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
+const APP = "atskonfig";
+const VERSION = 1; // gleich wie in sw.js
+const BUCKET = "ats-app";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
+// Einzelrechte, die der App-Master pro Nutzer einstellt
+const RECHTE = [["pdf", "Druckblatt-PDF", ["pdf"]], ["plan", "Montageplan-PDF", ["planPdf"]], ["step", "STEP-Modell", ["stepBtn"]], ["duebel", "Dübelplan (DXF/CSV)", ["dxfBtn", "csvBtn"]]];
+// Dateien, die zum Konfigurator gehören (index.html ist Pflicht)
+const FILES = ["index.html", "ats-parts.json", "kts-parts.json", "step-lib.txt"];
+
+const S = { auth: "loading", me: null, members: [], releases: [], active: null, authTab: "login", recovery: false, upload: {}, loadedRel: null };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isMaster = () => S.me?.role === "master" && S.me?.status === "approved";
+const can = r => isMaster() || !!S.me?.rechte?.[r];
+const fDT = d => new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+let toastT; function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3200); }
+const route = () => { const h = location.hash.slice(1); return ["nutzer", "versionen"].includes(h) && isMaster() ? h : "app"; };
+
+/* ---------- Anmeldung ---------- */
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === "PASSWORD_RECOVERY") { S.recovery = true; S.auth = "out"; render(); return; }
+  if (ev === "SIGNED_OUT") { S.auth = "out"; S.me = null; S.loadedRel = null; render(); }
+});
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  if (data.session && !S.recovery) await afterLogin(data.session); else { S.auth = "out"; render(); }
+}
+async function afterLogin(session) {
+  const uid = session.user.id;
+  let { data: m, error } = await sb.from("ats_members").select("*").eq("user_id", uid).maybeSingle();
+  if (error) { S.auth = "error"; return render(); }
+  if (!m) {
+    const md = session.user.user_metadata || {};
+    await sb.from("ats_members").insert({ user_id: uid, name: md.name || "", firma: md.firma || "" });
+    ({ data: m } = await sb.from("ats_members").select("*").eq("user_id", uid).maybeSingle());
+  }
+  S.me = m;
+  S.auth = !m ? "error" : m.status === "approved" ? "in" : m.status;
+  if (S.auth === "in") await loadAll();
+  render();
+}
+async function loadAll() {
+  const { data: rel } = await sb.from("ats_releases").select("*").order("id", { ascending: false }).limit(isMaster() ? 50 : 1);
+  S.releases = rel || []; S.active = S.releases.find(r => r.aktiv) || null;
+  if (isMaster()) { const { data } = await sb.from("ats_members").select("*").order("created_at"); S.members = data || []; }
+}
+function renderAuth() {
+  if (S.recovery) return `<div class="card auth"><h2>Neues Passwort</h2><form data-form="newpw"><label class="f" for="pw">Neues Passwort</label><input id="pw" name="pw" type="password" minlength="8" required autocomplete="new-password"><div id="autherr" role="alert"></div><div class="btns"><button class="btn primary">Speichern</button></div></form></div>`;
+  const t = S.authTab;
+  return `<div class="card auth">
+    <h2>Willkommen</h2><p class="sub">Melde dich an, um den Konfigurator zu nutzen. Neue Konten schaltet der App-Master frei.</p>
+    <div class="tabs"><button data-act="tab" data-t="login" class="${t === "login" ? "on" : ""}">Anmelden</button><button data-act="tab" data-t="signup" class="${t === "signup" ? "on" : ""}">Registrieren</button></div>
+    <form data-form="${t}">
+      ${t === "signup" ? `<label class="f" for="an">Name</label><input id="an" name="name" type="text" required autocomplete="name"><label class="f" for="af">Firma</label><input id="af" name="firma" type="text" autocomplete="organization">` : ""}
+      ${t === "reset" ? `<p class="sub" style="margin-top:10px">Du bekommst einen Link zum Zurücksetzen per E-Mail.</p>` : ""}
+      <label class="f" for="ae">E-Mail</label><input id="ae" name="email" type="email" required autocomplete="email">
+      ${t !== "reset" ? `<label class="f" for="ap">Passwort</label><input id="ap" name="pw" type="password" ${t === "signup" ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"'} required>` : ""}
+      <div id="autherr" role="alert"></div>
+      <div class="btns"><button class="btn primary">${t === "signup" ? "Konto anlegen" : t === "reset" ? "Link schicken" : "Anmelden"}</button>
+      ${t === "login" ? `<button type="button" class="link" data-act="tab" data-t="reset">Passwort vergessen?</button>` : t === "reset" ? `<button type="button" class="link" data-act="tab" data-t="login">Zurück</button>` : ""}</div>
+    </form></div>`;
+}
+async function authSubmit(form) {
+  const fd = new FormData(form), email = String(fd.get("email") || "").trim(), pw = String(fd.get("pw") || "");
+  const say = (t, ok) => { $("#autherr").innerHTML = `<div class="note ${ok ? "" : "err"}">${esc(t)}</div>`; };
+  const btn = form.querySelector("button.primary"); btn.disabled = true;
+  try {
+    const kind = form.dataset.form;
+    if (kind === "newpw") {
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) return say("Hat nicht geklappt: " + error.message);
+      S.recovery = false; history.replaceState(null, "", location.pathname);
+      const { data } = await sb.auth.getSession(); return data.session ? afterLogin(data.session) : (S.auth = "out", render());
+    }
+    if (kind === "signup") {
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname, data: { app: APP, name: String(fd.get("name") || "").trim(), firma: String(fd.get("firma") || "").trim() } } });
+      if (error) return say(/registered/i.test(error.message) ? "Diese E-Mail hat schon ein Konto. Bitte anmelden." : "Registrieren hat nicht geklappt: " + error.message);
+      if (data.session) return afterLogin(data.session);
+      return say("Fast geschafft: Bestätige den Link in deiner E-Mail und melde dich dann an.", true);
+    }
+    if (kind === "reset") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      return error ? say("Hat nicht geklappt: " + error.message) : say("Der Link ist unterwegs. Schau in dein Postfach.", true);
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) return say(/confirm/i.test(error.message) ? "Bitte zuerst den Link in der Bestätigungs-E-Mail öffnen." : "E-Mail oder Passwort stimmt nicht.");
+    await afterLogin(data.session);
+  } finally { if (document.body.contains(btn)) btn.disabled = false; }
+}
+
+/* ---------- Seiten ---------- */
+let lastRoute = null;
+function render() {
+  const r = route(), app = $("#app"), inn = S.auth === "in";
+  const wait = S.members.filter(m => m.status === "pending").length;
+  $("#nav").innerHTML = inn ? `
+    ${isMaster() ? `<button data-go="" ${r === "app" ? 'aria-current="page"' : ""}>Konfigurator</button>
+    <button data-go="nutzer" ${r === "nutzer" ? 'aria-current="page"' : ""}>Nutzer${wait ? `<span class="dot">${wait}</span>` : ""}</button>
+    <button data-go="versionen" ${r === "versionen" ? 'aria-current="page"' : ""}>Versionen</button>` : ""}
+    <button data-act="konto" aria-label="Konto">${esc((S.me?.name || S.me?.email || "?").trim().charAt(0).toUpperCase())}</button>`
+    : S.auth === "pending" || S.auth === "blocked" ? `<button data-act="logout">Abmelden</button>` : "";
+  if (S.auth === "loading") { app.innerHTML = `<div class="empty">Lädt …</div>`; return; }
+  if (S.auth === "error") { app.innerHTML = `<div class="card auth"><h2>Keine Verbindung</h2><p class="sub">Die Daten konnten nicht geladen werden.</p><div class="btns"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div>`; return; }
+  if (S.auth === "out") { app.innerHTML = renderAuth(); S.loadedRel = null; return; }
+  if (S.auth === "pending") { app.innerHTML = `<div class="card auth"><h2>Noch nicht freigegeben</h2><p class="sub">Dein Konto ist angelegt. Sobald der App-Master dich freischaltet, kannst du den Konfigurator benutzen.</p><div class="btns"><button class="btn primary" data-act="recheck">Nochmal prüfen</button></div></div>`; return; }
+  if (S.auth === "blocked") { app.innerHTML = `<div class="card auth"><h2>Zugang gesperrt</h2><p class="sub">Dein Zugang zum Konfigurator ist gesperrt. Wende dich bitte an den App-Master.</p></div>`; return; }
+  if (r === "app") {
+    if (S.loadedRel && S.loadedRel === S.active?.id && $("#frame")) { lastRoute = r; return; }
+    showKonfig();
+  } else {
+    S.loadedRel = null;
+    app.innerHTML = r === "nutzer" ? renderNutzer() : renderVersionen();
+    if (r !== lastRoute) scrollTo(0, 0);
+  }
+  lastRoute = r;
+}
+
+/* ---------- Konfigurator laden (Code kommt aus dem privaten Speicher) ---------- */
+const relPath = (rel, n) => `r${rel.id}/${n}`;
+async function fetchFile(rel, n) {
+  const { data, error } = await sb.storage.from(BUCKET).download(relPath(rel, n));
+  if (error) return new Response("", { status: 403, statusText: "Keine Freigabe" });
+  return new Response(data, { status: 200, headers: { "Content-Type": n.endsWith(".json") ? "application/json" : n.endsWith(".html") ? "text/html" : "text/plain" } });
+}
+async function showKonfig() {
+  const app = $("#app"), rel = S.active;
+  if (!rel) {
+    app.innerHTML = `<div class="page"><div class="card empty">Es ist noch keine Konfigurator-Version freigeschaltet.${isMaster() ? `<div class="btns" style="justify-content:center"><button class="btn primary" data-go="versionen">Version hochladen</button></div>` : ""}</div></div>`;
+    return;
+  }
+  app.innerHTML = `<div class="empty">Konfigurator wird geladen …</div>`;
+  const res = await fetchFile(rel, "index.html");
+  if (!res.ok) { app.innerHTML = `<div class="page"><div class="card empty">Der Konfigurator konnte nicht geladen werden.<div class="btns" style="justify-content:center"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div></div>`; return; }
+  let html = await res.text();
+  const allowed = (rel.dateien || []).map(f => f.name).filter(n => n !== "index.html" && (n !== "step-lib.txt" || can("step")));
+  const hide = RECHTE.filter(([k]) => !can(k)).flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
+  // Brücke in den Konfigurator: Dateien aus dem Speicher, Downloads, ausgeblendete Knöpfe je nach Rechten
+  const prelude = `<script>(function(){var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
+window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
+var save=async function(x){var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
+window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};})();<\/script>${hide ? `<style>${hide}{display:none!important}</style>` : ""}`;
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + prelude) : prelude + html;
+  window.__atsFile = n => fetchFile(rel, n);
+  app.innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
+  $("#frame").srcdoc = html;
+  S.loadedRel = rel.id;
+}
+
+/* ---------- Nutzerverwaltung (nur App-Master) ---------- */
+function renderNutzer() {
+  const order = { pending: 0, approved: 1, blocked: 2 };
+  const list = [...S.members].sort((a, b) => order[a.status] - order[b.status] || (a.name || a.email || "").localeCompare(b.name || b.email || "", "de"));
+  const st = m => m.status === "pending" ? `<span class="badge b-warn">wartet auf Freigabe</span>` : m.status === "blocked" ? `<span class="badge b-crit">gesperrt</span>` : m.role === "master" ? `<span class="badge b-pri">App-Master</span>` : `<span class="badge b-ok">Nutzer</span>`;
+  return `<div class="page"><h2 class="t">Nutzer und Rechte</h2><p class="sub">Nutzer können den Konfigurator nur benutzen. Den Code sehen und ändern, Versionen hochladen und Rechte vergeben kann nur ein App-Master.</p>
+  ${list.map(m => {
+    const self = m.user_id === S.me.user_id, master = m.role === "master";
+    return `<div class="card mem">
+      <div><h3>${esc(m.name || m.email)}${self ? " (du)" : ""}</h3><div class="m">${esc(m.email || "")}${m.firma ? " · " + esc(m.firma) : ""} · seit ${new Date(m.created_at).toLocaleDateString("de-DE")}</div></div>
+      <div>${st(m)}</div>
+      ${self ? "" : `<div class="rights">
+        ${master ? `<span class="m">Ein App-Master hat alle Rechte.</span>` : RECHTE.map(([k, l]) => `<label><input type="checkbox" data-recht="${k}" data-id="${m.user_id}" ${m.rechte?.[k] ? "checked" : ""}>${esc(l)}</label>`).join("")}
+      </div>
+      <div class="btns" style="grid-column:1/-1;margin-top:4px">
+        ${m.status !== "approved" ? `<button class="btn small primary" data-act="status" data-s="approved" data-id="${m.user_id}">Freischalten</button>` : `<button class="btn small" data-act="status" data-s="blocked" data-id="${m.user_id}">Sperren</button>`}
+        ${m.status === "approved" ? `<button class="btn small" data-act="role" data-id="${m.user_id}">${master ? "Zum Nutzer machen" : "Zum App-Master machen"}</button>` : ""}
+        <button class="btn small danger" data-act="remove" data-id="${m.user_id}">Entfernen</button>
+      </div>`}
+    </div>`;
+  }).join("") || `<div class="card empty">Noch niemand registriert.</div>`}
+  <div class="card"><b>Link für neue Nutzer</b><p class="sub" style="margin:4px 0 8px">Wer sich hier registriert, landet als „wartet auf Freigabe“ in dieser Liste.</p><div class="btns" style="margin:0"><input type="text" readonly value="${esc(location.origin + location.pathname)}" style="flex:1;min-width:200px"><button class="btn small" data-act="copy">Kopieren</button></div></div>
+  </div>`;
+}
+async function updMember(id, patch, msg) {
+  const { error } = await sb.from("ats_members").update(patch).eq("user_id", id);
+  if (error) toast(/letzte/.test(error.message) ? "Der letzte App-Master kann nicht entfernt werden." : "Hat nicht geklappt: " + error.message);
+  else if (msg) toast(msg);
+  await loadAll(); render();
+}
+
+/* ---------- Versionen (nur App-Master) ---------- */
+function renderVersionen() {
+  const up = S.upload, names = Object.keys(up);
+  return `<div class="page"><h2 class="t">Konfigurator-Versionen</h2>
+  <p class="sub">Der Code des Konfigurators liegt geschützt in eurer Datenbank, nicht öffentlich auf GitHub. Nur ein App-Master kann neue Versionen hochladen, alte wieder aktivieren oder die Dateien herunterladen.</p>
+  <div class="card"><b>Neue Version hochladen</b>
+    <div class="drop" id="drop" style="margin-top:10px">Dateien oder das ZIP hierher ziehen<br><small>${FILES.join(", ")}</small>
+      <div class="btns" style="justify-content:center"><label class="btn small">Dateien wählen<input type="file" id="pick" multiple accept=".html,.json,.txt,.zip" hidden></label></div></div>
+    ${names.length ? `<ul class="filelist">${FILES.map(n => `<li><span>${esc(n)}</span>${up[n] ? `<span class="ok">${kb(up[n].size)}</span>` : `<span class="${n === "index.html" ? "miss" : ""}">${n === "index.html" ? "fehlt (Pflicht)" : S.active?.dateien?.some(f => f.name === n) ? "aus aktiver Version übernehmen" : "fehlt"}</span>`}</li>`).join("")}</ul>
+    <label class="f" for="notiz">Notiz zur Version</label><input id="notiz" type="text" maxlength="300" placeholder="z. B. Statik-Werte eingetragen">
+    <div class="btns"><button class="btn primary" data-act="publish" ${up["index.html"] ? "" : "disabled"}>Hochladen und freischalten</button><button class="btn" data-act="clearup">Verwerfen</button><span id="upmsg" class="sub" style="margin:0"></span></div>` : ""}
+  </div>
+  ${S.releases.map(r => `<div class="card"><div class="rel"><div><b>Version ${r.id}</b> ${r.aktiv ? `<span class="badge b-ok">aktiv</span>` : ""}<div class="sub" style="margin:2px 0 0">${fDT(r.created_at)}${r.notiz ? " · " + esc(r.notiz) : ""}</div></div>
+    <div class="btns" style="margin:0">${r.aktiv ? "" : `<button class="btn small primary" data-act="activate" data-id="${r.id}">Aktivieren</button><button class="btn small danger" data-act="delrel" data-id="${r.id}">Löschen</button>`}</div></div>
+    <div class="files" style="margin-top:8px">${(r.dateien || []).map(f => `<button class="link" data-act="dlfile" data-id="${r.id}" data-n="${esc(f.name)}">${esc(f.name)}</button> <span class="sub">(${kb(f.size)})</span>`).join(" · ")}</div></div>`).join("") || `<div class="card empty">Noch keine Version hochgeladen.</div>`}
+  </div>`;
+}
+async function addFiles(list) {
+  for (const f of list) {
+    if (/\.zip$/i.test(f.name)) {
+      if (!window.JSZip) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const z = await JSZip.loadAsync(f);
+      for (const p of Object.keys(z.files)) { const n = p.split("/").pop(); if (FILES.includes(n) && !z.files[p].dir) { const b = await z.files[p].async("blob"); S.upload[n] = new File([b], n); } }
+    } else if (FILES.includes(f.name)) S.upload[f.name] = f;
+  }
+  if (!Object.keys(S.upload).length) toast("Keine passenden Dateien gefunden");
+  render();
+}
+async function publish() {
+  const msg = t => { const el = $("#upmsg"); if (el) el.textContent = t; };
+  const notiz = ($("#notiz")?.value || "").trim();
+  const { data: rel, error } = await sb.from("ats_releases").insert({ notiz }).select().single();
+  if (error) return toast("Hat nicht geklappt: " + error.message);
+  const dateien = [];
+  for (const n of FILES) {
+    let file = S.upload[n];
+    if (!file && S.active?.dateien?.some(f => f.name === n)) { msg(`Übernehme ${n} …`); const { data } = await sb.storage.from(BUCKET).download(relPath(S.active, n)); if (data) file = new File([data], n); }
+    if (!file) continue;
+    msg(`Lade ${n} hoch (${kb(file.size)}) …`);
+    const { error: e } = await sb.storage.from(BUCKET).upload(relPath(rel, n), file, { upsert: true, contentType: "text/plain" });
+    if (e) { await sb.from("ats_releases").delete().eq("id", rel.id); msg(""); return toast(`${n} konnte nicht hochgeladen werden: ${e.message}`); }
+    dateien.push({ name: n, size: file.size });
+  }
+  await sb.from("ats_releases").update({ dateien }).eq("id", rel.id);
+  const { error: e2 } = await sb.rpc("ats_activate", { rid: rel.id });
+  if (e2) return toast("Aktivieren hat nicht geklappt: " + e2.message);
+  S.upload = {}; toast(`Version ${rel.id} ist jetzt aktiv`);
+  await loadAll(); render();
+}
+
+/* ---------- Konto ---------- */
+function openKonto() {
+  const d = $("#dlg");
+  d.innerHTML = `<form method="dialog" data-form="konto"><h2 style="margin:0 0 4px">Konto</h2><p class="sub">${esc(S.me.email || "")} · ${isMaster() ? "App-Master" : "Nutzer"}</p>
+    <label class="f" for="kn">Name</label><input id="kn" name="name" type="text" value="${esc(S.me.name || "")}">
+    <label class="f" for="kf">Firma</label><input id="kf" name="firma" type="text" value="${esc(S.me.firma || "")}">
+    <label class="f" for="kp">Neues Passwort (optional)</label><input id="kp" name="pw" type="password" minlength="8" autocomplete="new-password">
+    <div class="btns"><button class="btn primary" value="save">Speichern</button><button class="btn" value="cancel" formnovalidate>Schließen</button><button type="button" class="btn danger" data-act="logout">Abmelden</button></div>
+    <p class="sub" style="margin:14px 0 0;font-size:12px">App-Version ${VERSION}${S.active ? " · Konfigurator-Version " + S.active.id : ""}</p></form>`;
+  d.showModal();
+}
+$("#dlg").addEventListener("close", async () => {
+  const d = $("#dlg"); if (d.returnValue !== "save") return;
+  const f = d.querySelector("form"), fd = new FormData(f);
+  const { error } = await sb.rpc("ats_set_profile", { n: String(fd.get("name") || ""), f: String(fd.get("firma") || "") });
+  const pw = String(fd.get("pw") || "");
+  let e2 = null; if (pw) ({ error: e2 } = await sb.auth.updateUser({ password: pw }));
+  toast(error || e2 ? "Hat nicht geklappt: " + (error || e2).message : "Gespeichert");
+  const { data } = await sb.from("ats_members").select("*").eq("user_id", S.me.user_id).maybeSingle(); if (data) S.me = data;
+  if (isMaster()) await loadAll();
+  render();
+});
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("submit", e => {
+  const f = e.target; if (!f.dataset.form || f.dataset.form === "konto") return;
+  e.preventDefault(); authSubmit(f);
+});
+document.addEventListener("click", async e => {
+  const go = e.target.closest("[data-go]");
+  if (go) { location.hash = go.dataset.go; return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const id = b.dataset.id, m = S.members.find(x => x.user_id === id);
+  switch (b.dataset.act) {
+    case "tab": S.authTab = b.dataset.t; render(); break;
+    case "recheck": { S.auth = "loading"; S.loadedRel = null; render(); const { data } = await sb.auth.getSession(); data.session ? afterLogin(data.session) : (S.auth = "out", render()); break; }
+    case "konto": openKonto(); break;
+    case "logout": $("#dlg").open && $("#dlg").close(); await sb.auth.signOut(); S.auth = "out"; S.me = null; S.members = []; location.hash = ""; render(); break;
+    case "status": updMember(id, { status: b.dataset.s }, b.dataset.s === "approved" ? `${m?.name || "Nutzer"} ist freigeschaltet` : `${m?.name || "Nutzer"} ist gesperrt`); break;
+    case "role": if (confirm(m.role === "master" ? `${m.name || m.email} wird normaler Nutzer.` : `${m.name || m.email} wird App-Master und kann dann Code, Versionen und Rechte ändern.`)) updMember(id, { role: m.role === "master" ? "member" : "master" }, "Rolle geändert"); break;
+    case "remove": if (confirm(`${m.name || m.email} aus dem Konfigurator entfernen? Das Konto selbst bleibt bestehen.`)) { const { error } = await sb.from("ats_members").delete().eq("user_id", id); toast(error ? "Hat nicht geklappt: " + error.message : "Entfernt"); await loadAll(); render(); } break;
+    case "copy": try { await navigator.clipboard.writeText(location.origin + location.pathname); toast("Link kopiert"); } catch (_) { toast("Bitte den Link markieren und kopieren"); } break;
+    case "publish": b.disabled = true; try { await publish(); } finally { b.disabled = false; } break;
+    case "clearup": S.upload = {}; render(); break;
+    case "activate": { const { error } = await sb.rpc("ats_activate", { rid: +id }); toast(error ? "Hat nicht geklappt: " + error.message : `Version ${id} ist jetzt aktiv`); await loadAll(); render(); break; }
+    case "delrel": {
+      const r = S.releases.find(x => x.id === +id); if (!r || !confirm(`Version ${id} endgültig löschen?`)) break;
+      await sb.storage.from(BUCKET).remove((r.dateien || []).map(f => relPath(r, f.name)));
+      const { error } = await sb.from("ats_releases").delete().eq("id", r.id); toast(error ? "Hat nicht geklappt: " + error.message : "Gelöscht"); await loadAll(); render(); break;
+    }
+    case "dlfile": {
+      const r = S.releases.find(x => x.id === +id); const { data, error } = await sb.storage.from(BUCKET).download(relPath(r, b.dataset.n));
+      if (error) { toast("Download ging nicht"); break; }
+      const u = URL.createObjectURL(data), a = document.createElement("a"); a.href = u; a.download = b.dataset.n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); break;
+    }
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "pick") { addFiles([...t.files]); return; }
+  if (t.dataset.recht) { const m = S.members.find(x => x.user_id === t.dataset.id); updMember(m.user_id, { rechte: { ...(m.rechte || {}), [t.dataset.recht]: t.checked } }, "Recht gespeichert"); }
+});
+document.addEventListener("dragover", e => { const d = e.target.closest?.("#drop"); if (d) { e.preventDefault(); d.classList.add("on"); } });
+document.addEventListener("dragleave", e => { const d = e.target.closest?.("#drop"); if (d) d.classList.remove("on"); });
+document.addEventListener("drop", e => { const d = e.target.closest?.("#drop"); if (d) { e.preventDefault(); d.classList.remove("on"); addFiles([...e.dataTransfer.files]); } });
+addEventListener("hashchange", render);
+// Beim Zurückkommen Rechte und aktive Version auffrischen, aber den laufenden Konfigurator nicht unterbrechen
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || S.auth !== "in") return;
+  const { data } = await sb.from("ats_members").select("*").eq("user_id", S.me.user_id).maybeSingle();
+  if (!data || data.status !== "approved") { S.me = data; S.auth = data ? data.status : "pending"; S.loadedRel = null; return render(); }
+  const rechteAlt = JSON.stringify(S.me.rechte), rolleAlt = S.me.role; S.me = data;
+  await loadAll();
+  if (route() !== "app" || S.loadedRel !== S.active?.id || rechteAlt !== JSON.stringify(data.rechte) || rolleAlt !== data.role) { if (route() === "app") S.loadedRel = null; render(); }
+});
+
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {}));
+}
+boot();
+</script>
+</body>
+</html>
