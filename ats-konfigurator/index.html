@@ -93,7 +93,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 1; // gleich wie in sw.js
+const VERSION = 2; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -246,7 +246,7 @@ function renderNutzer() {
   const order = { pending: 0, approved: 1, blocked: 2 };
   const list = [...S.members].sort((a, b) => order[a.status] - order[b.status] || (a.name || a.email || "").localeCompare(b.name || b.email || "", "de"));
   const st = m => m.status === "pending" ? `<span class="badge b-warn">wartet auf Freigabe</span>` : m.status === "blocked" ? `<span class="badge b-crit">gesperrt</span>` : m.role === "master" ? `<span class="badge b-pri">App-Master</span>` : `<span class="badge b-ok">Nutzer</span>`;
-  return `<div class="page"><h2 class="t">Nutzer und Rechte</h2><p class="sub">Nutzer können den Konfigurator nur benutzen. Den Code sehen und ändern, Versionen hochladen und Rechte vergeben kann nur ein App-Master.</p>
+  return `<div class="page"><h2 class="t">Nutzer und Rechte</h2><p class="sub">Nutzer können den Konfigurator nur benutzen. Versionen hochladen, alte Stände herunterladen und Rechte vergeben kann nur ein App-Master.</p>
   ${list.map(m => {
     const self = m.user_id === S.me.user_id, master = m.role === "master";
     return `<div class="card mem">

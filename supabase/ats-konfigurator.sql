@@ -101,3 +101,8 @@ begin
   on conflict (id) do nothing;
   return new;
 end $function$;
+
+-- Härtung wie bei den anderen Apps
+revoke all on public.ats_members, public.ats_releases from anon;
+revoke truncate, references, trigger on public.ats_members, public.ats_releases from authenticated;
+-- Hinweis: Der erste App-Master wurde bei der Einrichtung direkt per Insert angelegt.
