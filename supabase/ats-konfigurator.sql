@@ -106,3 +106,30 @@ end $function$;
 revoke all on public.ats_members, public.ats_releases from anon;
 revoke truncate, references, trigger on public.ats_members, public.ats_releases from authenticated;
 -- Hinweis: Der erste App-Master wurde bei der Einrichtung direkt per Insert angelegt.
+
+-- v3: Zugangslinks ohne Anmeldung (ausgeliefert von der Edge Function ats-file)
+create table public.ats_links (
+  id bigint generated always as identity primary key,
+  token text not null unique default encode(extensions.gen_random_bytes(16), 'hex'),
+  label text not null default '' check (length(label) <= 100),
+  rechte jsonb not null default '{"pdf":true,"plan":true}'::jsonb,
+  aktiv boolean not null default true,
+  ablauf timestamptz,
+  zugriffe integer not null default 0,
+  zuletzt timestamptz,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+alter table public.ats_links enable row level security;
+create policy ats_links_master on public.ats_links for all to authenticated using (public.ats_is_master()) with check (public.ats_is_master());
+revoke all on public.ats_links from anon;
+revoke truncate, references, trigger on public.ats_links from authenticated;
+create function public.ats_link_hit(t text) returns void language sql security definer set search_path to 'public' as $$
+  update public.ats_links set zugriffe = zugriffe + 1, zuletzt = now() where token = t $$;
+revoke all on function public.ats_link_hit(text) from public, anon, authenticated;
+grant execute on function public.ats_link_hit(text) to service_role;
+-- Lesbaren Code (index.html) sehen nur App-Master
+alter policy ats_app_read on storage.objects using (
+  bucket_id = 'ats-app' and (public.ats_is_master() or (public.ats_is_approved()
+    and storage.filename(name) <> 'index.html'
+    and (storage.filename(name) <> 'step-lib.txt' or public.ats_can('step')))));

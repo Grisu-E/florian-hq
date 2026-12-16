@@ -93,7 +93,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 2; // gleich wie in sw.js
+const VERSION = 3; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -101,7 +101,8 @@ const RECHTE = [["pdf", "Druckblatt-PDF", ["pdf"]], ["plan", "Montageplan-PDF", 
 // Dateien, die zum Konfigurator gehören (index.html ist Pflicht)
 const FILES = ["index.html", "ats-parts.json", "kts-parts.json", "step-lib.txt"];
 
-const S = { auth: "loading", me: null, members: [], releases: [], active: null, authTab: "login", recovery: false, upload: {}, loadedRel: null };
+const S = { auth: "loading", me: null, members: [], releases: [], active: null, authTab: "login", recovery: false, upload: {}, loadedRel: null, links: [], newLink: null };
+const LINK = new URLSearchParams(location.search).get("k");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const isMaster = () => S.me?.role === "master" && S.me?.status === "approved";
@@ -109,7 +110,7 @@ const can = r => isMaster() || !!S.me?.rechte?.[r];
 const fDT = d => new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 let toastT; function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3200); }
-const route = () => { const h = location.hash.slice(1); return ["nutzer", "versionen"].includes(h) && isMaster() ? h : "app"; };
+const route = () => { const h = location.hash.slice(1); return ["links", "nutzer", "versionen"].includes(h) && isMaster() ? h : "app"; };
 
 /* ---------- Anmeldung ---------- */
 sb.auth.onAuthStateChange((ev, session) => {
@@ -117,6 +118,7 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (ev === "SIGNED_OUT") { S.auth = "out"; S.me = null; S.loadedRel = null; render(); }
 });
 async function boot() {
+  if (LINK) return bootLink();
   const { data } = await sb.auth.getSession();
   if (data.session && !S.recovery) await afterLogin(data.session); else { S.auth = "out"; render(); }
 }
@@ -137,13 +139,13 @@ async function afterLogin(session) {
 async function loadAll() {
   const { data: rel } = await sb.from("ats_releases").select("*").order("id", { ascending: false }).limit(isMaster() ? 50 : 1);
   S.releases = rel || []; S.active = S.releases.find(r => r.aktiv) || null;
-  if (isMaster()) { const { data } = await sb.from("ats_members").select("*").order("created_at"); S.members = data || []; }
+  if (isMaster()) { const { data } = await sb.from("ats_members").select("*").order("created_at"); S.members = data || []; await loadLinks(); }
 }
 function renderAuth() {
   if (S.recovery) return `<div class="card auth"><h2>Neues Passwort</h2><form data-form="newpw"><label class="f" for="pw">Neues Passwort</label><input id="pw" name="pw" type="password" minlength="8" required autocomplete="new-password"><div id="autherr" role="alert"></div><div class="btns"><button class="btn primary">Speichern</button></div></form></div>`;
   const t = S.authTab;
   return `<div class="card auth">
-    <h2>Willkommen</h2><p class="sub">Melde dich an, um den Konfigurator zu nutzen. Neue Konten schaltet der App-Master frei.</p>
+    <h2>Anmeldung</h2><p class="sub">Den Konfigurator öffnet man über den Link, den man vom App-Master bekommen hat. Hier melden sich nur App-Master und Teammitglieder an.</p>
     <div class="tabs"><button data-act="tab" data-t="login" class="${t === "login" ? "on" : ""}">Anmelden</button><button data-act="tab" data-t="signup" class="${t === "signup" ? "on" : ""}">Registrieren</button></div>
     <form data-form="${t}">
       ${t === "signup" ? `<label class="f" for="an">Name</label><input id="an" name="name" type="text" required autocomplete="name"><label class="f" for="af">Firma</label><input id="af" name="firma" type="text" autocomplete="organization">` : ""}
@@ -190,6 +192,7 @@ function render() {
   const wait = S.members.filter(m => m.status === "pending").length;
   $("#nav").innerHTML = inn ? `
     ${isMaster() ? `<button data-go="" ${r === "app" ? 'aria-current="page"' : ""}>Konfigurator</button>
+    <button data-go="links" ${r === "links" ? 'aria-current="page"' : ""}>Links</button>
     <button data-go="nutzer" ${r === "nutzer" ? 'aria-current="page"' : ""}>Nutzer${wait ? `<span class="dot">${wait}</span>` : ""}</button>
     <button data-go="versionen" ${r === "versionen" ? 'aria-current="page"' : ""}>Versionen</button>` : ""}
     <button data-act="konto" aria-label="Konto">${esc((S.me?.name || S.me?.email || "?").trim().charAt(0).toUpperCase())}</button>`
@@ -204,7 +207,7 @@ function render() {
     showKonfig();
   } else {
     S.loadedRel = null;
-    app.innerHTML = r === "nutzer" ? renderNutzer() : renderVersionen();
+    app.innerHTML = r === "links" ? renderLinks() : r === "nutzer" ? renderNutzer() : renderVersionen();
     if (r !== lastRoute) scrollTo(0, 0);
   }
   lastRoute = r;
@@ -224,21 +227,65 @@ async function showKonfig() {
     return;
   }
   app.innerHTML = `<div class="empty">Konfigurator wird geladen …</div>`;
-  const res = await fetchFile(rel, "index.html");
-  if (!res.ok) { app.innerHTML = `<div class="page"><div class="card empty">Der Konfigurator konnte nicht geladen werden.<div class="btns" style="justify-content:center"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div></div>`; return; }
-  let html = await res.text();
-  const allowed = (rel.dateien || []).map(f => f.name).filter(n => n !== "index.html" && (n !== "step-lib.txt" || can("step")));
-  const hide = RECHTE.filter(([k]) => !can(k)).flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
-  // Brücke in den Konfigurator: Dateien aus dem Speicher, Downloads, ausgeblendete Knöpfe je nach Rechten
+  // Master sieht den lesbaren Code, alle anderen nur die verschleierte Fassung
+  const names = (rel.dateien || []).map(f => f.name);
+  const main = isMaster() || !names.includes("index.pub.html") ? "index.html" : "index.pub.html";
+  const res = await fetchFile(rel, main);
+  if (!res.ok) { app.innerHTML = loadErr(); return; }
+  const allowed = names.filter(n => !n.startsWith("index") && (n !== "step-lib.txt" || can("step")));
+  mount(await res.text(), allowed, RECHTE.filter(([k]) => !can(k)), n => fetchFile(rel, n));
+  S.loadedRel = rel.id;
+}
+const loadErr = () => `<div class="page"><div class="card empty">Der Konfigurator konnte nicht geladen werden.<div class="btns" style="justify-content:center"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div></div>`;
+// Brücke in den Konfigurator: Dateien aus dem Speicher, Downloads, ausgeblendete Knöpfe je nach Rechten
+function mount(html, allowed, verboten, fileFn) {
+  const hide = verboten.flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
   const prelude = `<script>(function(){var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
 var save=async function(x){var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};})();<\/script>${hide ? `<style>${hide}{display:none!important}</style>` : ""}`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + prelude) : prelude + html;
-  window.__atsFile = n => fetchFile(rel, n);
-  app.innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
+  window.__atsFile = fileFn;
+  $("#app").innerHTML = `<iframe id="frame" title="ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  S.loadedRel = rel.id;
+}
+
+/* ---------- Zugang nur über Link (ohne Anmeldung) ---------- */
+const FN_URL = SB_URL + "/functions/v1/ats-file";
+const linkFile = (f) => fetch(FN_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify({ k: LINK, f }) });
+async function bootLink() {
+  $("#nav").innerHTML = "";
+  const app = $("#app");
+  app.innerHTML = `<div class="empty">Konfigurator wird geladen …</div>`;
+  let info;
+  try { const r = await linkFile("info"); if (r.status === 403) return linkErr("Dieser Link ist ungültig, gesperrt oder abgelaufen. Bitte frag beim Absender nach einem neuen Link."); if (r.status === 404) return linkErr("Der Konfigurator ist gerade nicht verfügbar. Bitte versuch es später noch einmal."); if (!r.ok) throw 0; info = await r.json(); }
+  catch (_) { return linkErr("Keine Verbindung. Bitte prüf dein Internet und lade die Seite neu."); }
+  const res = await linkFile("index.pub.html").catch(() => null);
+  if (!res || !res.ok) return linkErr("Der Konfigurator ist gerade nicht verfügbar. Bitte versuch es später noch einmal.");
+  const allowed = (info.dateien || []).filter(n => !n.startsWith("index"));
+  mount(await res.text(), allowed, RECHTE.filter(([k]) => !info.rechte?.[k]), async n => { const r = await linkFile(n); return r.ok ? new Response(await r.blob(), { status: 200 }) : new Response("", { status: 403 }); });
+}
+function linkErr(t) { $("#app").innerHTML = `<div class="card auth"><h2>Kein Zugang</h2><p class="sub">${esc(t)}</p></div>`; }
+
+/* ---------- Zugangslinks (nur App-Master) ---------- */
+const linkUrl = l => location.origin + location.pathname + "?k=" + l.token;
+async function loadLinks() { const { data } = await sb.from("ats_links").select("*").order("created_at", { ascending: false }); S.links = data || []; }
+function renderLinks() {
+  const n = S.newLink || { label: "", rechte: { pdf: true, plan: true }, ablauf: "" };
+  const heute = new Date().toISOString().slice(0, 10);
+  const st = l => !l.aktiv ? `<span class="badge b-crit">gesperrt</span>` : l.ablauf && new Date(l.ablauf) < new Date() ? `<span class="badge b-warn">abgelaufen</span>` : `<span class="badge b-ok">aktiv</span>`;
+  return `<div class="page"><h2 class="t">Zugangslinks</h2>
+  <p class="sub">Wer einen Link hat, kann den Konfigurator ohne Anmeldung benutzen und herumspielen. Den Code kann niemand ändern. Jeder Link lässt sich einzeln sperren, mit Ablaufdatum versehen und mit eigenen Export-Rechten ausstatten.</p>
+  <div class="card"><b>Neuen Link erstellen</b>
+    <form data-form="newlink"><label class="f" for="ll">Für wen? (z. B. Kunde, Messe, Vertrieb)</label><input id="ll" name="label" type="text" maxlength="100" required value="${esc(n.label)}">
+    <div class="rights" style="border:0;padding-top:10px">${RECHTE.map(([k, l]) => `<label><input type="checkbox" name="r_${k}" ${n.rechte[k] ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
+    <label class="f" for="la">Gültig bis (optional)</label><input id="la" name="ablauf" type="date" min="${heute}" style="padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)">
+    <div class="btns"><button class="btn primary">Link erstellen</button></div></form></div>
+  ${S.links.map(l => `<div class="card mem"><div><h3>${esc(l.label || "Ohne Namen")}</h3><div class="m">${l.zugriffe ? `${l.zugriffe}-mal geöffnet, zuletzt ${fDT(l.zuletzt)}` : "noch nicht geöffnet"}${l.ablauf ? " · gültig bis " + new Date(l.ablauf).toLocaleDateString("de-DE") : ""}</div></div><div>${st(l)}</div>
+    <div class="rights">${RECHTE.map(([k, lb]) => `<label><input type="checkbox" data-lrecht="${k}" data-id="${l.id}" ${l.rechte?.[k] ? "checked" : ""}>${esc(lb)}</label>`).join("")}</div>
+    <div class="btns" style="grid-column:1/-1;margin-top:4px"><input type="text" readonly value="${esc(linkUrl(l))}" style="flex:1;min-width:220px;font-size:13px"><button class="btn small primary" data-act="lcopy" data-id="${l.id}">Kopieren</button>
+    <button class="btn small" data-act="ltoggle" data-id="${l.id}">${l.aktiv ? "Sperren" : "Entsperren"}</button><button class="btn small danger" data-act="ldel" data-id="${l.id}">Löschen</button></div></div>`).join("") || `<div class="card empty">Noch keine Links.</div>`}
+  </div>`;
 }
 
 /* ---------- Nutzerverwaltung (nur App-Master) ---------- */
@@ -276,7 +323,8 @@ async function updMember(id, patch, msg) {
 function renderVersionen() {
   const up = S.upload, names = Object.keys(up);
   return `<div class="page"><h2 class="t">Konfigurator-Versionen</h2>
-  <p class="sub">Der Code des Konfigurators liegt geschützt in eurer Datenbank, nicht öffentlich auf GitHub. Nur ein App-Master kann neue Versionen hochladen, alte wieder aktivieren oder die Dateien herunterladen.</p>
+  <p class="sub">Der Code des Konfigurators liegt geschützt in eurer Datenbank, nicht öffentlich auf GitHub. Beim Hochladen entsteht automatisch eine verschleierte Fassung (index.pub.html), nur die bekommen Link-Besucher. Den lesbaren Code sehen nur App-Master.</p>
+  ${S.active && !(S.active.dateien || []).some(f => f.name === "index.pub.html") ? `<div class="card"><b>Aktive Version ist noch nicht für Links vorbereitet</b><p class="sub" style="margin:4px 0 0">Ein Klick erzeugt die verschleierte Fassung, danach funktionieren die Zugangslinks.</p><div class="btns"><button class="btn primary" data-act="protect">Für Links vorbereiten</button></div></div>` : ""}
   <div class="card"><b>Neue Version hochladen</b>
     <div class="drop" id="drop" style="margin-top:10px">Dateien oder das ZIP hierher ziehen<br><small>${FILES.join(", ")}</small>
       <div class="btns" style="justify-content:center"><label class="btn small">Dateien wählen<input type="file" id="pick" multiple accept=".html,.json,.txt,.zip" hidden></label></div></div>
@@ -314,12 +362,39 @@ async function publish() {
     const { error: e } = await sb.storage.from(BUCKET).upload(relPath(rel, n), file, { upsert: true, contentType: "text/plain" });
     if (e) { await sb.from("ats_releases").delete().eq("id", rel.id); msg(""); return toast(`${n} konnte nicht hochgeladen werden: ${e.message}`); }
     dateien.push({ name: n, size: file.size });
+    if (n === "index.html") {
+      msg("Verschleiere den Code …");
+      let pub; try { pub = new File([await protectHtml(await file.text())], "index.pub.html"); } catch (err) { await sb.from("ats_releases").delete().eq("id", rel.id); msg(""); return toast("Verschleiern hat nicht geklappt: " + (err?.message || "Fehler")); }
+      const { error: e3 } = await sb.storage.from(BUCKET).upload(relPath(rel, "index.pub.html"), pub, { upsert: true, contentType: "text/plain" });
+      if (e3) { await sb.from("ats_releases").delete().eq("id", rel.id); msg(""); return toast("index.pub.html konnte nicht hochgeladen werden: " + e3.message); }
+      dateien.push({ name: "index.pub.html", size: pub.size });
+    }
   }
   await sb.from("ats_releases").update({ dateien }).eq("id", rel.id);
   const { error: e2 } = await sb.rpc("ats_activate", { rid: rel.id });
   if (e2) return toast("Aktivieren hat nicht geklappt: " + e2.message);
   S.upload = {}; toast(`Version ${rel.id} ist jetzt aktiv`);
   await loadAll(); render();
+}
+
+async function createLink(f) {
+  const fd = new FormData(f), rechte = Object.fromEntries(RECHTE.map(([k]) => [k, fd.get("r_" + k) === "on"]));
+  const ab = String(fd.get("ablauf") || "");
+  const { data, error } = await sb.from("ats_links").insert({ label: String(fd.get("label") || "").trim(), rechte, ablauf: ab ? new Date(ab + "T23:59:59").toISOString() : null }).select().single();
+  if (error) return toast("Hat nicht geklappt: " + error.message);
+  await loadLinks(); render();
+  try { await navigator.clipboard.writeText(linkUrl(data)); toast("Link erstellt und kopiert"); } catch (_) { toast("Link erstellt"); }
+}
+
+/* ---------- Code verschleiern (beim Hochladen, im Browser des Masters) ---------- */
+const OBF_OPTS = { compact: true, controlFlowFlattening: false, deadCodeInjection: false, stringArray: true, stringArrayEncoding: ["base64"], stringArrayThreshold: 0.75, identifierNamesGenerator: "hexadecimal", renameGlobals: false, selfDefending: false, simplify: true, splitStrings: false, transformObjectKeys: false, unicodeEscapeSequence: false, numbersToExpressions: false };
+async function protectHtml(html) {
+  if (!window.JavaScriptObfuscator) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/javascript-obfuscator@4.1.1/dist/index.browser.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script:not([src])").forEach(s => { if (s.textContent.trim()) s.textContent = JavaScriptObfuscator.obfuscate(s.textContent, OBF_OPTS).getObfuscatedCode(); });
+  doc.querySelectorAll('meta[name="claude:search"]').forEach(m => m.remove());
+  const walk = document.createTreeWalker(doc, NodeFilter.SHOW_COMMENT), cm = []; while (walk.nextNode()) cm.push(walk.currentNode); cm.forEach(c => c.remove());
+  return "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
 }
 
 /* ---------- Konto ---------- */
@@ -348,7 +423,9 @@ $("#dlg").addEventListener("close", async () => {
 /* ---------- Ereignisse ---------- */
 document.addEventListener("submit", e => {
   const f = e.target; if (!f.dataset.form || f.dataset.form === "konto") return;
-  e.preventDefault(); authSubmit(f);
+  e.preventDefault();
+  if (f.dataset.form === "newlink") return createLink(f);
+  authSubmit(f);
 });
 document.addEventListener("click", async e => {
   const go = e.target.closest("[data-go]");
@@ -366,6 +443,10 @@ document.addEventListener("click", async e => {
     case "copy": try { await navigator.clipboard.writeText(location.origin + location.pathname); toast("Link kopiert"); } catch (_) { toast("Bitte den Link markieren und kopieren"); } break;
     case "publish": b.disabled = true; try { await publish(); } finally { b.disabled = false; } break;
     case "clearup": S.upload = {}; render(); break;
+    case "protect": { b.disabled = true; try { const r = await fetch(SB_URL + "/functions/v1/ats-protect", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: "{}" }); const d = await r.json(); toast(d.ok ? "Fertig, die Links funktionieren jetzt" : "Hat nicht geklappt: " + (d.grund || r.status)); } catch (_) { toast("Keine Verbindung"); } await loadAll(); render(); break; }
+    case "lcopy": { const l = S.links.find(x => x.id === +id); try { await navigator.clipboard.writeText(linkUrl(l)); toast("Link kopiert"); } catch (_) { toast("Bitte den Link markieren und kopieren"); } break; }
+    case "ltoggle": { const l = S.links.find(x => x.id === +id); const { error } = await sb.from("ats_links").update({ aktiv: !l.aktiv }).eq("id", l.id); toast(error ? "Hat nicht geklappt: " + error.message : l.aktiv ? "Link gesperrt" : "Link wieder aktiv"); await loadLinks(); render(); break; }
+    case "ldel": { const l = S.links.find(x => x.id === +id); if (!confirm(`Link „${l.label}“ löschen? Wer ihn hat, kommt dann nicht mehr hinein.`)) break; const { error } = await sb.from("ats_links").delete().eq("id", l.id); toast(error ? "Hat nicht geklappt: " + error.message : "Link gelöscht"); await loadLinks(); render(); break; }
     case "activate": { const { error } = await sb.rpc("ats_activate", { rid: +id }); toast(error ? "Hat nicht geklappt: " + error.message : `Version ${id} ist jetzt aktiv`); await loadAll(); render(); break; }
     case "delrel": {
       const r = S.releases.find(x => x.id === +id); if (!r || !confirm(`Version ${id} endgültig löschen?`)) break;
@@ -382,6 +463,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "pick") { addFiles([...t.files]); return; }
+  if (t.dataset.lrecht) { const l = S.links.find(x => x.id === +t.dataset.id); sb.from("ats_links").update({ rechte: { ...(l.rechte || {}), [t.dataset.lrecht]: t.checked } }).eq("id", l.id).then(async ({ error }) => { toast(error ? "Hat nicht geklappt: " + error.message : "Recht gespeichert"); await loadLinks(); render(); }); return; }
   if (t.dataset.recht) { const m = S.members.find(x => x.user_id === t.dataset.id); updMember(m.user_id, { rechte: { ...(m.rechte || {}), [t.dataset.recht]: t.checked } }, "Recht gespeichert"); }
 });
 document.addEventListener("dragover", e => { const d = e.target.closest?.("#drop"); if (d) { e.preventDefault(); d.classList.add("on"); } });
