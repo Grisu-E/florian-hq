@@ -110,7 +110,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 17; // gleich wie in sw.js
+const VERSION = 18; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -264,6 +264,7 @@ function mount(html, allowed, verboten, fileFn) {
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
+var _J;try{Object.defineProperty(window,"jspdf",{configurable:true,get:function(){return _J},set:function(v){_J=v;queueMicrotask(function(){try{var A=_J.jsPDF.API,at=A.autoTable;if(A.__ats)return;A.__ats=1;Object.defineProperty(A,"autoTable",{configurable:true,enumerable:true,get:function(){return at&&function(o){try{if(o&&o.body&&P.__atsFixPdfRows)o.body=P.__atsFixPdfRows(o.body,document)}catch(e){}return at.apply(this,arguments)}},set:function(f){at=f}})}catch(e){}})}})}catch(e){}
 var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s){window.__atsScene=s;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
 var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.textContent="ATS-120 Konfigurator · Freistehendes Aluminium-Traggerüst für Hängekrane"}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 .top h1.kwh{display:flex;align-items:center;gap:12px}.top h1.kwh .kwlogo{width:1.25em;height:1.25em;flex:none;border-radius:.3em;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.top h1.kwh .kwn{font-weight:900;letter-spacing:-.01em}.top h1.kwh b{color:#ff6b7f;font-weight:900}
@@ -540,6 +541,31 @@ function calcPrice(doc) {
   const ger = rows.filter(r => !r.k), kr = rows.filter(r => r.k);
   return { rows, ger, kr, kran, netto: sum(rows), nGer: sum(ger), nKran: sum(kr), offen: rows.filter(r => r.p == null).length };
 }
+/* KTS-Bahnaufhängung: max. 1.250 kg je Aufhängung (Last + Kettenzug + Kran), Vorgabe Nutzer 17.12.2026 */
+const KTS_MAX = 1250;
+const KTS_OLD = /^KTS: zul/;
+function ktsCheck(doc) {
+  const k = [...doc.querySelectorAll("#figs .kpi")].find(x => /je Aufhängung/.test(x.textContent));
+  const gab = k ? deNum(k.querySelector("b")?.textContent || "") : 0; if (!(gab > 0)) return null;
+  const ok = gab <= KTS_MAX, g = gab.toLocaleString("de-DE", { maximumFractionDigits: 0 });
+  return { ok, t: `KTS-Bahnaufhängung: ca. ${g} kg je Aufhängung ${ok ? "≤" : ">"} max. 1.250 kg (Last, Kettenzug und Kran)`, pdf: `KTS-Bahnaufhängung: ca. ${g} kg je Aufhängung, erlaubt max. 1.250 kg (Last, Kettenzug und Kran)` };
+}
+function patchChecks(doc) {
+  const ul = doc.getElementById("checks"); if (!ul) return;
+  const li = [...ul.children].find(l => l.dataset.kts || KTS_OLD.test(l.textContent.trim())); if (!li) return;
+  const c = ktsCheck(doc); if (!c) return;
+  li.dataset.kts = "1"; li.className = c.ok ? "ok" : "bad"; const sp = li.querySelector("span") || li; if (sp.textContent !== c.t) sp.textContent = c.t;
+  if (!c.ok) { if (ul.firstElementChild !== li) ul.prepend(li); } else if (ul.lastElementChild !== li) ul.append(li); // nur verschieben, wenn nötig (sonst Endlosschleife)
+  const nb = ul.querySelectorAll("li.bad").length, nw = ul.querySelectorAll("li.warn").length, st = doc.getElementById("status");
+  if (st) { st.className = "chip" + (nb ? " bad" : nw ? " warn" : ""); if (st.lastElementChild) st.lastElementChild.textContent = nb ? `${nb} Punkt${nb > 1 ? "e" : ""} nicht zulässig` : nw ? "Zulässig, mit Hinweis" : "Konfiguration zulässig"; }
+}
+window.__atsFixPdfRows = (body, doc) => {
+  if (!Array.isArray(body)) return body;
+  const i = body.findIndex(r => Array.isArray(r) && r.length === 2 && KTS_OLD.test(String(r[1]))); if (i < 0) return body;
+  const c = ktsCheck(doc); if (!c) return body;
+  const b = body.slice(); if (c.ok) b.splice(i, 1); else b[i] = ["NICHT ZULÄSSIG", c.pdf];
+  return b.length ? b : [["OK", "Alle Prüfungen nach Montageanleitung bestanden."]];
+};
 /* Stückliste: Kran-Teile als eigener Block „Kran (separat)“ */
 function tagBom(doc) {
   const tb = doc.querySelector("#bom tbody"); if (!tb) return;
@@ -588,6 +614,7 @@ label:has(#showCrane){display:none!important}.atsKs{display:inline-flex;border:1
     cb.addEventListener("change", sync);
     setTimeout(sync, 0);
   }
+  const ck = doc.getElementById("checks"); if (ck) { new w.MutationObserver(() => patchChecks(doc)).observe(ck, { childList: true }); patchChecks(doc); }
   let t; const later = () => { clearTimeout(t); t = setTimeout(draw, 80); };
   ["bom", "saw"].forEach(id => { const el = doc.getElementById(id); if (el) new w.MutationObserver(later).observe(el, { childList: true, subtree: true, characterData: true }); });
   (PR.list ? Promise.resolve() : loadPrices()).then(draw);
