@@ -110,7 +110,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 14; // gleich wie in sw.js
+const VERSION = 15; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -512,8 +512,11 @@ async function loadPrices() {
 }
 const eur = n => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const deNum = t => { const x = String(t).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return parseFloat(x) || 0; };
+/* Kran-Teile (KTS/KBK-Kran, Hubwerk) getrennt vom Traggerüst; KBK-Deckenlasche gehört zur Aufhängung */
+const isKranTeil = n => /^(KTS|Kettenzug|Hubwerk)/.test(n) || (/^KBK /.test(n) && !/^KBK Deckenlasche/.test(n));
+const mitKran = doc => doc.getElementById("showCrane")?.checked !== false;
 function calcPrice(doc) {
-  const L = PR.list || [], rows = [];
+  const L = PR.list || [], rows = [], kran = mitKran(doc);
   const alu = L.find(p => p.einheit === "alu_m"), cut = L.find(p => p.einheit === "schnitt");
   let m = 0, cuts = 0;
   doc.querySelectorAll("#saw tbody tr").forEach(tr => { const c = tr.cells; if (c.length < 3) return; const len = deNum(c[1].textContent), n = deNum(c[2].textContent); m += len * n / 1000; if (len > 0 && len < 6000) cuts += n; });
@@ -523,20 +526,36 @@ function calcPrice(doc) {
   doc.querySelectorAll("#bom tbody tr").forEach(tr => {
     const c = tr.cells; if (c.length < 3) return;
     const name = c[1].textContent.trim(), n = deNum(c[2].textContent); if (!n) return;
+    const k = isKranTeil(name); if (k && !kran) return;
     if (alu && alu.muster && name.startsWith(alu.muster)) return; // Alu läuft über die Sägeliste
     const p = muster.find(x => name.startsWith(x.muster));
-    if (!p) { rows.push({ t: name, q: n, u: "Stk", p: null }); return; }
-    if (p.einheit === "m") { const all = [...name.matchAll(/(\d+(?:,\d+)?)\s*m(?![m\w])/g)], len = all.length ? deNum(all[all.length - 1][1]) : 0; rows.push({ t: name, q: n * len, u: "m", p: +p.preis, x: `${n} × ${String(len).replace(".", ",")} m` }); }
-    else rows.push({ t: name, q: n, u: "Stk", p: +p.preis });
+    if (!p) { rows.push({ t: name, q: n, u: "Stk", p: null, k }); return; }
+    if (p.einheit === "m") { const all = [...name.matchAll(/(\d+(?:,\d+)?)\s*m(?![m\w])/g)], len = all.length ? deNum(all[all.length - 1][1]) : 0; rows.push({ t: name, q: n * len, u: "m", p: +p.preis, x: `${n} × ${String(len).replace(".", ",")} m`, k }); }
+    else rows.push({ t: name, q: n, u: "Stk", p: +p.preis, k });
   });
-  const netto = rows.reduce((s, r) => s + (r.p == null ? 0 : r.q * r.p), 0);
-  return { rows, netto, offen: rows.filter(r => r.p == null).length };
+  rows.sort((a, b) => (a.k ? 1 : 0) - (b.k ? 1 : 0));
+  const sum = l => l.reduce((s, r) => s + (r.p == null ? 0 : r.q * r.p), 0);
+  const ger = rows.filter(r => !r.k), kr = rows.filter(r => r.k);
+  return { rows, ger, kr, kran, netto: sum(rows), nGer: sum(ger), nKran: sum(kr), offen: rows.filter(r => r.p == null).length };
+}
+/* Stückliste: Kran-Teile als eigener Block „Kran (separat)“ */
+function tagBom(doc) {
+  const tb = doc.querySelector("#bom tbody"); if (!tb) return;
+  let first = null;
+  [...tb.rows].forEach(tr => { if (tr.classList.contains("atsKh") || tr.cells.length < 3) return; const k = isKranTeil(tr.cells[1].textContent.trim()); tr.classList.toggle("atsK", k); if (k && !first) first = tr; });
+  const h = tb.querySelector("tr.atsKh");
+  if (!first) { h?.remove(); return; }
+  if (h && h.nextElementSibling === first) return;
+  h?.remove();
+  const nh = doc.createElement("tr"); nh.className = "atsKh"; nh.innerHTML = `<td colspan="4">Kran (separat)</td>`; first.before(nh);
 }
 function setupPrices() {
   const fr = $("#frame"), w = fr?.contentWindow, doc = fr?.contentDocument; if (!doc || !doc.getElementById("bom")) return;
   const host = doc.querySelector(".ats-left") || doc.querySelector(".lists"); if (!host) return;
   const st = doc.createElement("style");
-  st.textContent = `#atsPrice tfoot td{font-weight:700;border-bottom:0}#atsPrice tfoot tr.sum td{font-size:16px;border-top:2px solid var(--line2)}#atsPrice .np{color:var(--mut);font-style:italic}#atsPrice .tag{font:600 11px Inter,sans-serif;background:var(--k-bg);color:var(--k-ac);border:1px solid var(--k-ln);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+  st.textContent = `#atsPrice tfoot td{font-weight:700;border-bottom:0}#atsPrice tfoot tr.sum td{font-size:16px;border-top:2px solid var(--line2)}#atsPrice .np{color:var(--mut);font-style:italic}#atsPrice tr.atsGrp td{font-weight:800;color:var(--navy);background:var(--soft,#f4f7fa);padding-top:10px}#atsPrice tr.atsSub td{font-weight:700;border-bottom:2px solid var(--line)}
+#bom tr.atsKh td{font-weight:800;color:var(--navy);background:var(--soft,#f4f7fa)}body.ats-ohne-kran #bom tr.atsK,body.ats-ohne-kran #bom tr.atsKh{display:none}
+label:has(#showCrane){display:none!important}.atsKs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:6px}.atsKs button{border:0;border-radius:0;min-height:34px;padding:6px 12px;font-size:13px;background:#fff;color:var(--ink,#14202b);font-weight:600}.atsKs button[aria-pressed=true]{background:var(--navy);color:#fff}#atsPrice .tag{font:600 11px Inter,sans-serif;background:var(--k-bg);color:var(--k-ac);border:1px solid var(--k-ln);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
 #atsPriceSum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}#atsPriceSum span{color:var(--mut);font-size:13px}#atsPriceSum b{font:800 clamp(20px,2vw,26px)/1.1 Archivo,Inter,sans-serif;color:var(--navy)}`;
   doc.head.appendChild(st);
   const card = doc.createElement("section"); card.className = "card sec"; card.id = "atsPrice";
@@ -544,15 +563,29 @@ function setupPrices() {
   const figs = doc.getElementById("figs"); const sum = doc.createElement("div"); sum.id = "atsPriceSum"; if (figs) figs.after(sum);
   const draw = () => {
     if (!PR.list) return;
+    tagBom(doc);
     const r = calcPrice(doc), mw = r.netto * 0.19, n = v => v.toLocaleString("de-DE", { maximumFractionDigits: 2 });
-    sum.innerHTML = `<span>Preis netto, Testwerte${r.offen ? ` · ${r.offen} ohne Preis` : ""}</span><b>${eur(r.netto)}</b>`;
+    const row = x => `<tr><td>${esc(x.t)}</td><td class="n">${x.x ? esc(x.x) : n(x.q) + " " + x.u}</td><td class="n">${x.p == null ? '<span class="np">ohne Preis</span>' : eur(x.p) + (x.u === "m" ? "/m" : "")}</td><td class="n">${x.p == null ? "–" : eur(x.q * x.p)}</td></tr>`;
+    const grp = (t, l, v) => l.length ? `<tr class="atsGrp"><td colspan="4">${t}</td></tr>${l.map(row).join("")}<tr class="atsSub"><td colspan="3">Zwischensumme ${t.replace(" (separat)", "")}</td><td class="n">${eur(v)}</td></tr>` : "";
+    sum.innerHTML = `<span>Preis netto, Testwerte${r.kran ? (r.kr.length ? ` · Gerüst ${eur(r.nGer)} + Kran ${eur(r.nKran)}` : "") : " · ohne Kran"}${r.offen ? ` · ${r.offen} ohne Preis` : ""}</span><b>${eur(r.netto)}</b>`;
     card.innerHTML = `<h2>Preis <span class="tag">Testwerte</span><small>netto, ohne Montage und Fracht</small></h2>
       <div class="scroll"><table class="stack"><thead><tr><th>Position</th><th class="n">Menge</th><th class="n">Einzelpreis</th><th class="n">Gesamt</th></tr></thead><tbody>
-      ${r.rows.map(x => `<tr><td>${esc(x.t)}</td><td class="n">${x.x ? esc(x.x) : n(x.q) + " " + x.u}</td><td class="n">${x.p == null ? '<span class="np">ohne Preis</span>' : eur(x.p) + (x.u === "m" ? "/m" : "")}</td><td class="n">${x.p == null ? "–" : eur(x.q * x.p)}</td></tr>`).join("")}</tbody>
+      ${grp("Traggerüst ATS-120", r.ger, r.nGer)}${r.kran ? grp("Kran (separat)", r.kr, r.nKran) : `<tr class="atsGrp"><td colspan="4">Ohne Kran gerechnet</td></tr>`}</tbody>
       <tfoot><tr class="sum"><td colspan="3">Summe netto</td><td class="n">${eur(r.netto)}</td></tr><tr><td colspan="3" style="font-weight:400">zzgl. 19 % MwSt.</td><td class="n" style="font-weight:400">${eur(mw)}</td></tr><tr><td colspan="3">Gesamt brutto</td><td class="n">${eur(r.netto + mw)}</td></tr></tfoot></table></div>
       ${isMaster() && !LINK ? `<p class="note" style="margin-top:10px"><a href="#" id="atsPriceEdit">Preise ändern</a></p>` : ""}`;
     const ed = doc.getElementById("atsPriceEdit"); if (ed) ed.onclick = e => { e.preventDefault(); location.hash = "preise"; };
   };
+  // Knopf „Mit Kran / Ohne Kran“ in der 3D-Leiste: steuert 3D, Stückliste, Preis, STEP, AR
+  const cb = doc.getElementById("showCrane"), bar = doc.querySelector(".vbar");
+  if (cb && bar && !doc.getElementById("atsKs")) {
+    const ks = doc.createElement("span"); ks.className = "atsKs"; ks.id = "atsKs";
+    ks.innerHTML = `<button type="button" data-k="1">Mit Kran</button><button type="button" data-k="0">Ohne Kran</button>`;
+    const ar = doc.getElementById("atsAR"); ar ? ar.after(ks) : (bar.querySelector(".sp")?.before(ks) || bar.appendChild(ks));
+    const sync = () => { ks.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.k === "1") === cb.checked))); doc.body.classList.toggle("ats-ohne-kran", !cb.checked); later(); };
+    ks.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const v = b.dataset.k === "1"; if (cb.checked !== v) { cb.checked = v; cb.dispatchEvent(new w.Event("change")); } sync(); });
+    cb.addEventListener("change", sync);
+    setTimeout(sync, 0);
+  }
   let t; const later = () => { clearTimeout(t); t = setTimeout(draw, 80); };
   ["bom", "saw"].forEach(id => { const el = doc.getElementById(id); if (el) new w.MutationObserver(later).observe(el, { childList: true, subtree: true, characterData: true }); });
   (PR.list ? Promise.resolve() : loadPrices()).then(draw);
@@ -655,7 +688,12 @@ async function addPricePages(pdf, doc, r, f, fb) {
     y -= 20;
   };
   newPage();
-  for (const it of r.rows) {
+  const gruppen = [["Traggerüst ATS-120", r.ger, r.nGer], ...(r.kran ? [["Kran (separat)", r.kr, r.nKran]] : [])];
+  for (const [gt, gl, gv] of gruppen) {
+    if (!gl.length) continue;
+    if (y < M + 110) newPage();
+    page.drawText(safe(gt), { x: M + 4, y, size: 10, font: fb, color: navy }); y -= 16;
+  for (const it of gl) {
     if (y < M + 90) newPage();
     page.drawText(fit(it.t, f, 9, 270), { x: M + 4, y, size: 9, font: f });
     right(it.x || nf(it.q) + " " + it.u, colX[1] + 50, y, f, 9);
@@ -664,6 +702,9 @@ async function addPricePages(pdf, doc, r, f, fb) {
     page.drawLine({ start: { x: M, y: y - 5 }, end: { x: W - M, y: y - 5 }, thickness: 0.5, color: line });
     y -= 16;
   }
+    page.drawText(safe("Zwischensumme " + gt.replace(" (separat)", "")), { x: M + 4, y, size: 9, font: fb }); right(money(gv), colX[3] - 4, y, fb, 9); y -= 22;
+  }
+  if (!r.kran) { page.drawText(safe("Ohne Kran gerechnet."), { x: M + 4, y, size: 9, font: f, color: mut }); y -= 18; }
   if (y < M + 80) newPage();
   y -= 6; page.drawLine({ start: { x: M, y: y + 10 }, end: { x: W - M, y: y + 10 }, thickness: 1.2, color: navy });
   const mw = r.netto * 0.19;
@@ -752,17 +793,16 @@ async function buildUSDZ(mode = "ecke") {
 let arBusy = false;
 function openAR(btn) {
   if (!AR_OK) { toast("Öffne diesen Link auf dem iPhone oder iPad in Safari. Dann zeigt dieser Knopf die Anlage in Originalgröße im Kamerabild."); return; }
-  const d = $("#dlg"), mode = localStorage.getItem("ats-ar-mode") || "ecke", kran = localStorage.getItem("ats-ar-kran") !== "0";
+  const d = $("#dlg"), mode = localStorage.getItem("ats-ar-mode") || "ecke";
   const opt = (v, t, h) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0"><input type="radio" name="m" value="${v}" ${mode === v ? "checked" : ""} style="margin-top:3px"><span><b>${t}</b><br><span class="sub" style="font-size:13px">${h}</span></span></label>`;
   d.innerHTML = `<form method="dialog" data-form="ar"><h2 style="margin:0 0 6px">In AR ansehen</h2>
     ${opt("ecke", "Originalgröße, Ecke als Ankerpunkt", "Stütze S1 steht dort, wo du hinzeigst. Die Anlage geht von dort nach links hinten weg, du stehst also davor statt mittendrin.")}
     ${opt("mitte", "Originalgröße, Mitte als Ankerpunkt", "Die Mitte der Anlage sitzt am Zeigepunkt.")}
     ${opt("tisch", "Tischmodell 1:20", "Klein auf Tisch oder Boden, ruhig und gut zum Zeigen.")}
-    <label style="display:flex;gap:10px;align-items:center;padding:10px;margin:4px 0"><input type="checkbox" name="kran" ${kran ? "checked" : ""}><b>Mit Kran</b><span class="sub" style="font-size:13px">(ohne: nur das Traggerüst)</span></label>
     <p class="sub" style="font-size:13px;margin:6px 0 0">Im Kamerabild gibt es unten den Knopf „Stückliste &amp; Angebot“. Tippst du darauf, springt die App zu Stückliste und Angebot. Bleibt die Kamera offen, schließ sie oben links mit X.</p>
     <p class="sub" style="font-size:13px;margin:10px 0 0">Damit nichts springt: helles Licht, Boden mit Struktur (nicht spiegelnd). Zuerst das Handy 3 bis 5 Sekunden langsam über den Boden schwenken, bis das Modell aufsetzt. Danach ruhig gehen.</p>
     <div class="btns"><button class="btn primary" value="go">AR starten</button><button class="btn" value="">Abbrechen</button></div></form>`;
-  d.onclose = () => { if (d.returnValue !== "go") return; const m = d.querySelector("input[name=m]:checked")?.value || "ecke", k = !!d.querySelector("input[name=kran]")?.checked; localStorage.setItem("ats-ar-mode", m); localStorage.setItem("ats-ar-kran", k ? "1" : "0"); startAR(btn, m, k); };
+  d.onclose = () => { if (d.returnValue !== "go") return; const m = d.querySelector("input[name=m]:checked")?.value || "ecke"; localStorage.setItem("ats-ar-mode", m); startAR(btn, m, mitKran($("#frame").contentDocument)); };
   d.returnValue = ""; d.showModal();
 }
 /* Knopf im AR-Bild: zurück zur App, Stückliste und Angebot zeigen (getrennt vom Kamerabild) */
