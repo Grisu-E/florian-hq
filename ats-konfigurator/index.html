@@ -110,7 +110,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 13; // gleich wie in sw.js
+const VERSION = 14; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -752,25 +752,43 @@ async function buildUSDZ(mode = "ecke") {
 let arBusy = false;
 function openAR(btn) {
   if (!AR_OK) { toast("Öffne diesen Link auf dem iPhone oder iPad in Safari. Dann zeigt dieser Knopf die Anlage in Originalgröße im Kamerabild."); return; }
-  const d = $("#dlg"), mode = localStorage.getItem("ats-ar-mode") || "ecke";
+  const d = $("#dlg"), mode = localStorage.getItem("ats-ar-mode") || "ecke", kran = localStorage.getItem("ats-ar-kran") !== "0";
   const opt = (v, t, h) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0"><input type="radio" name="m" value="${v}" ${mode === v ? "checked" : ""} style="margin-top:3px"><span><b>${t}</b><br><span class="sub" style="font-size:13px">${h}</span></span></label>`;
   d.innerHTML = `<form method="dialog" data-form="ar"><h2 style="margin:0 0 6px">In AR ansehen</h2>
     ${opt("ecke", "Originalgröße, Ecke als Ankerpunkt", "Stütze S1 steht dort, wo du hinzeigst. Die Anlage geht von dort nach links hinten weg, du stehst also davor statt mittendrin.")}
     ${opt("mitte", "Originalgröße, Mitte als Ankerpunkt", "Die Mitte der Anlage sitzt am Zeigepunkt.")}
     ${opt("tisch", "Tischmodell 1:20", "Klein auf Tisch oder Boden, ruhig und gut zum Zeigen.")}
+    <label style="display:flex;gap:10px;align-items:center;padding:10px;margin:4px 0"><input type="checkbox" name="kran" ${kran ? "checked" : ""}><b>Mit Kran</b><span class="sub" style="font-size:13px">(ohne: nur das Traggerüst)</span></label>
+    <p class="sub" style="font-size:13px;margin:6px 0 0">Im Kamerabild gibt es unten den Knopf „Stückliste &amp; Angebot“. Tippst du darauf, springt die App zu Stückliste und Angebot. Bleibt die Kamera offen, schließ sie oben links mit X.</p>
     <p class="sub" style="font-size:13px;margin:10px 0 0">Damit nichts springt: helles Licht, Boden mit Struktur (nicht spiegelnd). Zuerst das Handy 3 bis 5 Sekunden langsam über den Boden schwenken, bis das Modell aufsetzt. Danach ruhig gehen.</p>
     <div class="btns"><button class="btn primary" value="go">AR starten</button><button class="btn" value="">Abbrechen</button></div></form>`;
-  d.onclose = () => { if (d.returnValue !== "go") return; const m = d.querySelector("input[name=m]:checked")?.value || "ecke"; localStorage.setItem("ats-ar-mode", m); startAR(btn, m); };
+  d.onclose = () => { if (d.returnValue !== "go") return; const m = d.querySelector("input[name=m]:checked")?.value || "ecke", k = !!d.querySelector("input[name=kran]")?.checked; localStorage.setItem("ats-ar-mode", m); localStorage.setItem("ats-ar-kran", k ? "1" : "0"); startAR(btn, m, k); };
   d.returnValue = ""; d.showModal();
 }
-async function startAR(btn, mode) {
+/* Knopf im AR-Bild: zurück zur App, Stückliste und Angebot zeigen (getrennt vom Kamerabild) */
+function showListen() {
+  const doc = $("#frame")?.contentDocument; if (!doc) return;
+  (doc.querySelector(".lists") || doc.getElementById("atsPrice"))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("Stückliste und Angebot");
+}
+let arLink = null;
+async function startAR(btn, mode, kran = true) {
   if (arBusy) return; arBusy = true;
   const old = btn.textContent; btn.textContent = "AR wird vorbereitet …"; btn.disabled = true;
   try {
-    const blob = await buildUSDZ(mode);
-    const a = document.createElement("a"); a.rel = "ar"; a.href = URL.createObjectURL(blob) + (mode === "tisch" ? "" : "#allowsContentScaling=0");
+    const doc = $("#frame").contentDocument, cb = doc.getElementById("showCrane"), was = cb ? cb.checked : true;
+    const setKran = v => { if (cb && cb.checked !== v) { cb.checked = v; cb.dispatchEvent(new Event("change")); } };
+    let blob; setKran(kran); try { blob = await buildUSDZ(mode); } finally { setKran(was); }
+    if (!PR.list) await loadPrices().catch(() => {});
+    let sub = "Stückliste und Angebot ansehen";
+    try { const r = calcPrice(doc); if (r.rows.length) sub = "Angebot " + eur(r.netto).replace(/\u00a0/g, " ") + " netto (Testwerte)"; } catch (_) {}
+    const proj = (doc.getElementById("proj")?.value || "").trim();
+    const q = new URLSearchParams({ callToAction: "Stückliste & Angebot", checkoutTitle: "KranWerk" + (proj ? " · " + proj : " · ATS-120") + (kran ? "" : " (ohne Kran)"), checkoutSubtitle: sub });
+    if (mode !== "tisch") q.set("allowsContentScaling", "0");
+    if (arLink) arLink.remove();
+    const a = arLink = document.createElement("a"); a.rel = "ar"; a.href = URL.createObjectURL(blob) + "#" + q.toString().replace(/\+/g, "%20");
+    a.addEventListener("message", e => { if (e.data === "_apple_ar_quicklook_button_tapped") showListen(); }, false);
     a.appendChild(document.createElement("img")); document.body.appendChild(a); a.click();
-    setTimeout(() => { a.remove(); }, 60000);
   } catch (e) { toast("AR ging nicht: " + (e?.message || "Fehler")); }
   finally { btn.textContent = old; btn.disabled = false; arBusy = false; }
 }
