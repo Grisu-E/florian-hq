@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 34; // gleich wie in sw.js
+const VERSION = 35; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -288,13 +288,13 @@ const KW_THEME = `<link href="https://fonts.googleapis.com/css2?family=Barlow:wg
 --a-bg:#fff;--a-ln:#c9cdce;--a-ac:#e30613;--k-bg:#fff;--k-ln:#c9cdce;--k-ac:#e30613;--p-bg:#fff;--p-ln:#c9cdce;--p-ac:#e30613;--n-bg:#fff;--n-ln:#c9cdce;--n-ac:#485156;--alu2:#c9d0d6}
 body{background:#fff;color:var(--ink);font:400 16px/1.55 "Barlow",system-ui,sans-serif;letter-spacing:.005em}
 h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Barlow Semi Condensed","Barlow",sans-serif!important;font-variation-settings:normal;letter-spacing:.02em}
-/* Kopf: Schiefergrau, Titel in Versalien, rotes Band */
+/* Kopf: Schiefergrau, Titel in Versalien, schlichte Unterzeile (rotes Band entfernt 20.12.2026) */
 .top{background:#485156;color:#fff;position:relative}
 .top .wrap{padding-block:22px 26px}
 .top h1,.top h1.kwh{font-weight:600;text-transform:uppercase;letter-spacing:.03em;font-size:clamp(26px,3vw,38px)}
 .top h1.kwh b{color:#ff3b45}
 .top h1.kwh .kwlogo{border-radius:4px}
-.top p{display:inline-block;margin:14px 0 0;padding:6px 34px 6px 0;background:#e30613;color:#fff;font:500 17px/1.3 "Barlow Semi Condensed",sans-serif;letter-spacing:.03em;box-shadow:-100vw 0 0 100vw #e30613;clip-path:polygon(-100vw 0,100% 0,calc(100% - 18px) 100%,-100vw 100%)}
+.top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Barlow",sans-serif;letter-spacing:.01em}
 .src{color:#c3c8ca}
 .chip{border-radius:0;font-family:"Barlow Semi Condensed",sans-serif;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
 /* Schräger grauer Hintergrund wie bei Industrie-Websites */
