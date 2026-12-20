@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 30; // gleich wie in sw.js
+const VERSION = 31; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -984,7 +984,8 @@ const IMP_F = [
   ["inhaber", "Inhaber (Vor- und Nachname)", true], ["firma", "Firmenname (falls vorhanden)"], ["rechtsform", "Rechtsform, z. B. Einzelunternehmen oder GmbH"],
   ["vertreten", "Vertreten durch (bei GmbH: Geschäftsführer)"], ["strasse", "Straße und Hausnummer", true], ["ort", "PLZ und Ort", true], ["land", "Land"],
   ["telefon", "Telefon", true], ["email", "E-Mail", true], ["register", "Registergericht und Registernummer (falls eingetragen)"],
-  ["ustid", "Umsatzsteuer-ID nach § 27a UStG (falls vorhanden)"], ["wid", "Wirtschafts-Identifikationsnummer (falls vorhanden)"], ["verantwortlich", "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV (Name, Anschrift)"]
+  ["ustid", "Umsatzsteuer-ID nach § 27a UStG (falls vorhanden)"], ["wid", "Wirtschafts-Identifikationsnummer (falls vorhanden)"], ["verantwortlich", "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV (leer = Inhaber)"],
+  ["kleinu", "Kleinunternehmer nach § 19 UStG? (ja / leer)"], ["versicherung", "Berufs-/Betriebshaftpflicht: Versicherer, Anschrift, Geltungsraum (falls vorhanden)"]
 ];
 let IMP = null;
 async function loadImp() { try { const { data } = await sb.from("ats_impressum").select("data, updated_at").eq("id", 1).maybeSingle(); IMP = data?.data || {}; } catch (_) { IMP = IMP || {}; } return IMP; }
@@ -998,13 +999,19 @@ function impHtml(d) {
   <p>Telefon: ${v("telefon", "Telefon")}<br>E-Mail: ${d.email ? `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : v("email", "E-Mail")}</p>
   ${d.register ? `<h3>Registereintrag</h3><p>${esc(d.register)}</p>` : ""}
   ${d.ustid || d.wid ? `<h3>Steuerangaben</h3><p>${d.ustid ? "Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: " + esc(d.ustid) : ""}${d.ustid && d.wid ? "<br>" : ""}${d.wid ? "Wirtschafts-Identifikationsnummer: " + esc(d.wid) : ""}</p>` : ""}
-  ${d.verantwortlich ? `<h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3><p>${esc(d.verantwortlich)}</p>` : ""}
+  ${!d.ustid && /^j/i.test(d.kleinu || "") ? `<h3>Umsatzsteuer</h3><p>Kleinunternehmer gemäß § 19 UStG. Es wird keine Umsatzsteuer ausgewiesen.</p>` : ""}
+  <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3><p>${d.verantwortlich ? esc(d.verantwortlich) : `${v("inhaber", "Inhaber")}, Anschrift wie oben`}</p>
+  ${d.versicherung ? `<h3>Berufs- bzw. Betriebshaftpflichtversicherung</h3><p>${esc(d.versicherung)}</p>` : ""}
   <h3>Verbraucherstreitbeilegung</h3>
   <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
   <h3>Haftung für Inhalte und Ergebnisse</h3>
   <p>Die Ergebnisse des Konfigurators sind eine unverbindliche Vorplanung. Einzelheiten stehen im Abschnitt „Haftung und Hinweise“.</p>
+  <h3>Haftung für Links</h3>
+  <p>Diese Anwendung kann Links zu Webseiten Dritter enthalten. Für deren Inhalte ist der jeweilige Anbieter verantwortlich. Zum Zeitpunkt der Verlinkung waren keine Rechtsverstöße erkennbar. Bei Bekanntwerden von Rechtsverletzungen entfernen wir solche Links umgehend.</p>
   <h3>Urheberrecht</h3>
-  <p>Gestaltung, Texte und Programmcode dieser Anwendung sind urheberrechtlich geschützt. Produktdaten, Grenzwerte und 3D-Daten des Traggerüsts ATS-120 beruhen auf Unterlagen des Herstellers Stalutec.</p>
+  <p>Gestaltung, Texte und Programmcode dieser Anwendung sind urheberrechtlich geschützt. Produktdaten, Grenzwerte und 3D-Daten des Traggerüsts ATS-120 beruhen auf Unterlagen des Herstellers Stalutec. Genannte Produkt- und Markennamen (z. B. ATS-120, Demag KBK) gehören ihren jeweiligen Inhabern.</p>
+  <h3>Verwendete Software und Schriften</h3>
+  <p>three.js, jsPDF, jspdf-autotable, pdf-lib und qrcode-generator (jeweils MIT-Lizenz) sowie die Schriftfamilie Barlow (SIL Open Font License).</p>
   </div>`;
 }
 const IMP_CSS = `.impBox h3{font-size:15px;margin:16px 0 4px;color:var(--navy,#485156);text-transform:none;letter-spacing:0}.impBox h3:first-child{margin-top:0}.impBox p{margin:0;font-size:14px;line-height:1.55}.impBox a{color:#e30613}.impMiss{color:#e30613;font-weight:600;background:rgba(227,6,19,.08);padding:0 4px}`;
