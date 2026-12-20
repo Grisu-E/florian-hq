@@ -132,7 +132,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 21; // gleich wie in sw.js
+const VERSION = 22; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -339,6 +339,8 @@ footer{position:relative;isolation:isolate;color:#d5d9da;padding-block:28px 36px
 footer::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:0;bottom:0;background:#485156}
 </style>`;
 function mount(html, allowed, verboten, fileFn) {
+  // STEP-Export: 1000-mm-Profile wurden nicht gestreckt (Toleranz zu klein), bis eine neue Version hochgeladen ist
+  html = html.replace(/(-(?:0x3e8|1000)\))<(?:1e-6|0\.000001|1e-06)/g, "$1<0.01");
   const hide = verboten.flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
   const prelude = `<script>(function(){var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
