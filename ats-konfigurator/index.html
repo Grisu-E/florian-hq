@@ -99,6 +99,7 @@ body{font:400 16px/1.55 "Barlow",system-ui,sans-serif}
 h1,h2,h3{font-family:"Barlow Semi Condensed","Barlow",sans-serif;font-variation-settings:normal;letter-spacing:.02em;font-weight:600}
 h2.t,.auth h2{text-transform:uppercase;color:#e30613}
 :focus-visible{outline-color:rgba(227,6,19,.55)}
+body.inapp>header{display:none}
 header{background:#485156;border-bottom:4px solid #e30613;padding-block:calc(env(safe-area-inset-top) + 10px) 10px}
 header svg.logo{border-radius:4px}
 header h1.kw{font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:22px}header h1.kw span{color:#ff3b45}
@@ -132,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 23; // gleich wie in sw.js
+const VERSION = 24; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -236,6 +237,7 @@ function render() {
     <button data-go="versionen" ${r === "versionen" ? 'aria-current="page"' : ""}>Versionen</button>` : ""}
     <button data-act="konto" aria-label="Konto">${esc((S.me?.name || S.me?.email || "?").trim().charAt(0).toUpperCase())}</button>`
     : S.auth === "pending" || S.auth === "blocked" ? `<button data-act="logout">Abmelden</button>` : "";
+  syncBar();
   if (S.auth === "loading") { app.innerHTML = `<div class="empty">Lädt …</div>`; return; }
   if (S.auth === "error") { app.innerHTML = `<div class="card auth"><h2>Keine Verbindung</h2><p class="sub">Die Daten konnten nicht geladen werden.</p><div class="btns"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div>`; return; }
   if (S.auth === "out") { app.innerHTML = renderAuth(); S.loadedRel = null; return; }
@@ -359,7 +361,7 @@ input[data-fl]::placeholder{color:transparent;opacity:0}
 .ats-left>.lists,.ats-left>.info{grid-template-columns:minmax(0,1fr);padding-bottom:0}
 .main>.right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;border-radius:12px}
 .main>.right .view{height:min(560px,58vh)}}
-@media(max-width:960px){.ats-left{display:contents}.ats-left>#f{order:1}.main>.right{order:2}.ats-left>.lists{order:3}.ats-left>.info{order:4}}
+@media(max-width:960px){.ats-left{display:contents}.ats-left>#f{order:1}.main>.right{order:2}.ats-left>.lists,.ats-left>#atsPrice{order:3}.ats-left>.info{order:4}}
 </style>${hide ? `<style>${hide}{display:none!important}</style>` : ""}`;
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + prelude) : prelude + html;
   // Design zuletzt einfügen, damit es die Grundfarben des Konfigurators überschreibt
@@ -367,7 +369,7 @@ input[data-fl]::placeholder{color:transparent;opacity:0}
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); setupBar(); }, { once: true });
   renderCfg();
 }
 
@@ -429,6 +431,43 @@ function renderCfg() {
   bar.innerHTML = `${CF.code ? `<button class="code" data-act="cfgcopy" title="Code kopieren">${CF.code}</button>` : ""}<span class="st">${esc(CF.code ? CF.state : "Neue Konfiguration, wird beim Ändern gespeichert")}</span>
     <form data-form="cfgline" class="cfgline"><input name="code" type="text" maxlength="8" placeholder="Code eingeben" aria-label="Konfigurations-Code eingeben" autocomplete="off" spellcheck="false"><button class="hb">Öffnen</button></form>
     ${!LINK && S.auth === "in" ? `<button class="hb" data-act="cfgopen" title="Zuletzt bearbeitete Konfigurationen">Liste</button>` : ""}<button class="hb pri" data-act="cfgnew">+ Neu</button>`;
+  syncBar();
+}
+/* Code-Leiste und Menü sitzen im Konfigurator zwischen grauem Kopf und Inhalt; die Kopfzeile der Hülle wird dann ausgeblendet */
+function setupBar() {
+  const doc = $("#frame")?.contentDocument, top = doc?.querySelector("header.top"); if (!top || doc.getElementById("atsBar")) return;
+  const st = doc.createElement("style");
+  st.textContent = `#atsBar{background:#fff;border-bottom:1px solid var(--line,#dfe2e2);box-shadow:0 1px 0 rgba(0,0,0,.02)}
+#atsBar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-block:10px}
+#atsBar .cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 auto;font-size:14px;color:var(--mut,#6f7476)}
+#atsBar .cfg .st{white-space:nowrap}
+#atsBar .code{background:#f1f2f2;border:1px solid var(--line,#dfe2e2);color:var(--ink,#3a4246);padding:6px 12px;font:700 14px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;min-height:36px;cursor:pointer}
+#atsBar form{display:flex;gap:6px;margin:0}
+#atsBar input{width:10em;min-height:36px;padding:6px 10px;border:1px solid var(--line,#dfe2e2);background:#fff;font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+#atsBar button.hb,#atsBar nav button{min-height:36px;padding:6px 14px;border:1px solid #485156;background:#fff;color:#485156;font:600 14px "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+#atsBar button.hb:hover,#atsBar nav button:hover{background:#485156;color:#fff}
+#atsBar button.hb.pri{background:#e30613;border-color:#e30613;color:#fff}
+#atsBar nav{display:flex;gap:6px;align-items:center}
+#atsBar nav:empty{display:none}
+#atsBar nav button[aria-current="page"]{background:#485156;color:#fff}
+#atsBar nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:#e30613;color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
+#atsBar input::placeholder{text-transform:none;letter-spacing:0;font-family:"Barlow",sans-serif;font-weight:400}
+@media(max-width:620px){#atsBar .cfg .st{display:none}#atsBar input{width:8.5em}}`;
+  doc.head.appendChild(st);
+  const bar = doc.createElement("div"); bar.id = "atsBar";
+  bar.innerHTML = `<div class="wrap"><div class="cfg"></div><nav></nav></div>`;
+  top.after(bar);
+  bar.addEventListener("click", e => window.__atsClick && window.__atsClick(e));
+  bar.addEventListener("submit", e => window.__atsSubmit && window.__atsSubmit(e));
+  syncBar();
+}
+function syncBar() {
+  const doc = $("#frame")?.contentDocument, bar = doc?.getElementById("atsBar");
+  const on = !!bar && route() === "app"; document.body.classList.toggle("inapp", on); if (!bar) return;
+  const c = bar.querySelector(".cfg"), n = bar.querySelector("nav"), pc = $("#cfgbar"), pn = $("#nav");
+  const typed = c.querySelector("input")?.value || "";
+  if (pc && c.innerHTML !== pc.innerHTML) { c.innerHTML = pc.innerHTML; const i = c.querySelector("input"); if (i && typed) i.value = typed; }
+  if (pn && n.innerHTML !== pn.innerHTML) n.innerHTML = pn.innerHTML;
 }
 async function cfgOpenDialog() {
   const d = $("#dlg");
@@ -997,14 +1036,14 @@ $("#dlg").addEventListener("close", async () => {
 });
 
 /* ---------- Ereignisse ---------- */
-document.addEventListener("submit", e => {
+document.addEventListener("submit", window.__atsSubmit = e => {
   const f = e.target; if (!f.dataset.form || f.dataset.form === "konto" || f.dataset.form === "ar") return;
   e.preventDefault();
   if (f.dataset.form === "newlink") return createLink(f);
   if (f.dataset.form === "cfgline") { const c = String(new FormData(f).get("code") || "").trim().toUpperCase(); if (/^[A-Z0-9]{8}$/.test(c)) cfgGo(c); else toast("Der Code hat 8 Zeichen, z. B. K7M2P9QA"); return; }
   authSubmit(f);
 });
-document.addEventListener("click", async e => {
+document.addEventListener("click", window.__atsClick = async e => {
   const go = e.target.closest("[data-go]");
   if (go) { location.hash = go.dataset.go; return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
