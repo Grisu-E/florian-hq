@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 33; // gleich wie in sw.js
+const VERSION = 34; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -356,6 +356,8 @@ var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",fun
 input[data-fl]::placeholder{color:transparent;opacity:0}
 /* Am PC: 3D-Ansicht rechts bleibt stehen, links wird alles Schritt für Schritt gescrollt */
 .ats-left>.lists,.ats-left>.info{padding-inline:0;margin:0;max-width:none;width:auto}
+/* Volle Bildschirmbreite (Nutzer 20.12.2026): keine 1360-px-Begrenzung */
+html body .wrap{max-width:none}
 @media(min-width:961px){html body .main{grid-template-columns:minmax(420px,1fr) minmax(0,1.25fr);align-items:start}
 .ats-left{display:grid;gap:20px;align-content:start;min-width:0}
 .ats-left>.lists,.ats-left>.info{grid-template-columns:minmax(0,1fr);padding-bottom:0}
