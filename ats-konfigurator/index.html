@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KranWerk – ATS-120 Konfigurator</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1d4f7a">
+<meta name="theme-color" content="#485156">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -132,7 +132,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 19; // gleich wie in sw.js
+const VERSION = 20; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
