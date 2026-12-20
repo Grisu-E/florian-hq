@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
@@ -95,15 +95,15 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 @media(max-width:620px){header nav button{padding:7px 10px}header nav .lbl{display:none}}
 /* KranWerk-Design für die Hülle */
 :root{color-scheme:light;--bg:#f1f2f2;--card:#fff;--ink:#3a4246;--mut:#6f7476;--line:#dfe2e2;--soft:#f6f7f7;--navy:#485156;--navy-d:#3a4246;--red:#e30613;--pri:#485156;--pri-soft:#e9ebeb;--ok:#2e8540;--ok-soft:#e3f1e6;--warn:#8a5d00;--warn-soft:#fbf0d6;--crit:#c00511;--crit-soft:#fde4e5}
-body{font:400 16px/1.55 "Barlow",system-ui,sans-serif}
-h1,h2,h3{font-family:"Barlow Semi Condensed","Barlow",sans-serif;font-variation-settings:normal;letter-spacing:.02em;font-weight:600}
+body{font:400 16px/1.55 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif}
+h1,h2,h3{font-family:"Futura","Jost","Futura PT",sans-serif;font-variation-settings:normal;letter-spacing:.02em;font-weight:600}
 h2.t,.auth h2{text-transform:uppercase;color:#e30613}
 :focus-visible{outline-color:rgba(227,6,19,.55)}
 body.inapp>header{display:none}
 header{background:#485156;border-bottom:4px solid #e30613;padding-block:calc(env(safe-area-inset-top) + 10px) 10px}
 header svg.logo{border-radius:4px}
-header h1.kw{font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:22px}header h1.kw span{color:#ff3b45}
-header nav button,#cfgbar .hb{background:none;border-radius:0;font-weight:500;font-family:"Barlow Semi Condensed",sans-serif;font-size:16px;letter-spacing:.04em;text-transform:uppercase;border-bottom:2px solid transparent}
+header h1.kw{font-family:"Futura","Jost","Futura PT",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:22px}header h1.kw span{color:#ff3b45}
+header nav button,#cfgbar .hb{background:none;border-radius:0;font-weight:500;font-family:"Futura","Jost","Futura PT",sans-serif;font-size:16px;letter-spacing:.04em;text-transform:uppercase;border-bottom:2px solid transparent}
 header nav button:hover,#cfgbar .hb:hover{border-bottom-color:#fff}
 header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-color:#e30613}
 #cfgbar .hb.pri{background:#e30613;color:#fff;border-bottom-color:#e30613}
@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 37; // gleich wie in sw.js
+const VERSION = 38; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -282,12 +282,12 @@ async function showKonfig() {
 const loadErr = () => `<div class="page"><div class="card empty">Der Konfigurator konnte nicht geladen werden.<div class="btns" style="justify-content:center"><button class="btn primary" data-act="recheck">Nochmal versuchen</button></div></div></div>`;
 // Brücke in den Konfigurator: Dateien aus dem Speicher, Downloads, ausgeblendete Knöpfe je nach Rechten
 const KWSVG = "<svg class=\"kwlogo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"kwg2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2a6496\"/><stop offset=\"1\" stop-color=\"#123754\"/></linearGradient></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"url(#kwg2)\"/><line x1=\"21.4\" y1=\"40.96\" x2=\"21.4\" y2=\"14.56\" stroke=\"#8fb4d6\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"51.4\" y1=\"43.84\" x2=\"51.4\" y2=\"17.44\" stroke=\"#8fb4d6\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"20.2\" y1=\"14.44\" x2=\"52.6\" y2=\"17.56\" stroke=\"#8fb4d6\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"14.8\" y1=\"23.6\" x2=\"25.6\" y2=\"16.4\" stroke=\"#dfe8f1\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><line x1=\"36.4\" y1=\"25.68\" x2=\"47.2\" y2=\"18.48\" stroke=\"#dfe8f1\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><line x1=\"19.81\" y1=\"20.91\" x2=\"43.81\" y2=\"23.21\" stroke=\"#f5a623\" stroke-width=\"3\" stroke-linecap=\"round\"/><line x1=\"32.56\" y1=\"22.37\" x2=\"32.56\" y2=\"32.93\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><path d=\"M32.56 32.93v3a3.6 3.6 0 1 1-3.6 3.6\" fill=\"none\" stroke=\"#e4002b\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"10.6\" y1=\"48.16\" x2=\"10.6\" y2=\"21.76\" stroke=\"#fff\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><line x1=\"40.6\" y1=\"51.04\" x2=\"40.6\" y2=\"24.64\" stroke=\"#fff\" stroke-width=\"3.6\" stroke-linecap=\"round\"/><line x1=\"9.4\" y1=\"21.64\" x2=\"41.8\" y2=\"24.76\" stroke=\"#fff\" stroke-width=\"3.8\" stroke-linecap=\"round\"/><line x1=\"19.099999999999998\" y1=\"40.96\" x2=\"23.7\" y2=\"40.96\" stroke=\"#8fb4d6\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><line x1=\"49.1\" y1=\"43.84\" x2=\"53.699999999999996\" y2=\"43.84\" stroke=\"#8fb4d6\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><line x1=\"8.3\" y1=\"48.16\" x2=\"12.899999999999999\" y2=\"48.16\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><line x1=\"38.300000000000004\" y1=\"51.04\" x2=\"42.9\" y2=\"51.04\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>";
-const KW_THEME = `<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet"><style>
+const KW_THEME = `<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
 /* KranWerk-Design (Stil wie Industrie-Krantechnik: Schiefergrau, Signalrot, schmale Versalien) */
 :root,:root[data-theme]{color-scheme:light;--bg:#f1f2f2;--card:#fff;--ink:#3a4246;--mut:#6f7476;--line:#e1e3e3;--line2:#c9cdce;--soft:#f6f7f7;--navy:#485156;--navy2:#e9ebeb;--red:#e30613;--ok:#2e8540;--warn:#c98a00;
 --a-bg:#fff;--a-ln:#c9cdce;--a-ac:#e30613;--k-bg:#fff;--k-ln:#c9cdce;--k-ac:#e30613;--p-bg:#fff;--p-ln:#c9cdce;--p-ac:#e30613;--n-bg:#fff;--n-ln:#c9cdce;--n-ac:#485156;--alu2:#c9d0d6}
-body{background:#fff;color:var(--ink);font:400 16px/1.55 "Barlow",system-ui,sans-serif;letter-spacing:.005em}
-h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Barlow Semi Condensed","Barlow",sans-serif!important;font-variation-settings:normal;letter-spacing:.02em}
+body{background:#fff;color:var(--ink);font:400 16px/1.55 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.005em}
+h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Futura","Jost","Futura PT",sans-serif!important;font-variation-settings:normal;letter-spacing:.02em}
 /* Kopf: Schiefergrau, Titel in Versalien, schlichte Unterzeile (rotes Band entfernt 20.12.2026) */
 .top{background:#485156;color:#fff;position:relative}
 .top .wrap{padding-block:22px 26px}
@@ -295,10 +295,10 @@ h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Barlow Semi Condensed"
 /* 20.12.2026: Logo vor dem Schriftzug weg, ganzes Wort in VETTER-Rot */
 .top h1.kwh,.top h1.kwh b{color:#e30613}
 .top h1.kwh .kwlogo{display:none}
-.top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Barlow",sans-serif;letter-spacing:.01em}
+.top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.01em}
 .top p .kwsub{color:#fff;font-weight:600}
 .src{color:#c3c8ca}
-.chip{border-radius:0;font-family:"Barlow Semi Condensed",sans-serif;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
+.chip{border-radius:0;font-family:"Futura","Jost","Futura PT",sans-serif;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
 /* Schräger grauer Hintergrund wie bei Industrie-Websites */
 .main{position:relative;isolation:isolate}
 .main::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:0;bottom:0;background:linear-gradient(176deg,#f1f2f2 0 340px,#fff 341px)}
@@ -308,14 +308,14 @@ h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Barlow Semi Condensed"
 .grp{background:#fff;border:0;border-top:3px solid var(--g-ac);box-shadow:0 1px 0 var(--line)}
 .grp::before{display:none}
 .grp h3,details.grp>summary{font-size:19px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--g-ac)}
-.grp h3 small{text-transform:none;letter-spacing:0;font-family:"Barlow",sans-serif}
+.grp h3 small{text-transform:none;letter-spacing:0;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif}
 .fld>label,.fld>.lb,.crow>span,.chk{font-weight:500}
 .inp{background:#fff;border-color:#c9cdce}
-.inp input,.inp select,.inp output{font:500 16px "Barlow",sans-serif}
+.inp input,.inp select,.inp output{font:500 16px "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif}
 .inp:focus-within{border-color:#485156;box-shadow:0 0 0 2px rgba(72,81,86,.2)}
 .chk input{accent-color:#e30613}
 /* Knöpfe: Schiefergrau mit Pfeil-Feld */
-button{font:500 15px "Barlow",sans-serif;background:#485156;border-color:#485156;letter-spacing:.01em}
+button{font:500 15px "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;background:#485156;border-color:#485156;letter-spacing:.01em}
 .btns button:not(.ghost),.tools button:not(.ghost){position:relative;padding-right:54px}
 .btns button:not(.ghost)::after,.tools button:not(.ghost)::after{content:"❯";position:absolute;right:0;top:0;bottom:0;width:38px;display:grid;place-items:center;background:#5d666b;font-size:13px}
 button.ghost{background:#fff;color:#485156;border-color:#485156}
@@ -326,18 +326,18 @@ button:hover{filter:none;background:#3a4246}button.ghost:hover{background:#f1f2f
 /* 3D-Ansicht und Kennzahlen */
 .vbar h2{text-transform:uppercase;font-weight:600;font-size:19px;color:#e30613}
 .view{background:linear-gradient(180deg,#dfe3e4 0%,#f4f5f5 62%)}
-.dim{background:#485156;font-family:"Barlow",sans-serif;font-weight:600}
+.dim{background:#485156;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:600}
 .dim.col{background:#fff;color:#e30613;border:1.5px solid #e30613}
 .kpis{background:#f1f2f2}
 .kpi b,:root[data-theme=dark] .kpi b{color:#485156!important;font-weight:600}
 .kpi span{color:#6f7476}
 /* Listen */
 .sec h2{text-transform:uppercase;font-weight:600;font-size:23px;color:#e30613;letter-spacing:.03em}
-.sec h2 small{text-transform:none;font-family:"Barlow",sans-serif;letter-spacing:0}
+.sec h2 small{text-transform:none;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:0}
 th{background:#485156;color:#fff;font-weight:500;border-bottom:0}
 tbody tr:nth-child(even) td{background:#f7f8f8}
 tbody tr:hover td{background:#eef0f0}
-details.more>summary{text-transform:uppercase;font-family:"Barlow Semi Condensed",sans-serif;font-weight:600;letter-spacing:.03em;color:#485156}
+details.more>summary{text-transform:uppercase;font-family:"Futura","Jost","Futura PT",sans-serif;font-weight:600;letter-spacing:.03em;color:#485156}
 /* Fuß: dunkles Band */
 footer{position:relative;isolation:isolate;color:#d5d9da;padding-block:28px 36px;margin-top:20px}
 footer::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:0;bottom:0;background:#485156}
@@ -445,18 +445,18 @@ function setupBar() {
 #atsBar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-block:10px}
 #atsBar .cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 auto;font-size:14px;color:var(--mut,#6f7476)}
 #atsBar .cfg .st{white-space:nowrap}
-#atsBar .cfg .lbl{font:600 14px "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#485156}
+#atsBar .cfg .lbl{font:600 14px "Futura","Jost","Futura PT",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#485156}
 #atsBar .code{background:#f1f2f2;border:1px solid var(--line,#dfe2e2);color:var(--ink,#3a4246);padding:6px 12px;font:700 14px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;min-height:36px;cursor:pointer}
 #atsBar form{display:flex;gap:6px;margin:0}
-#atsBar input{width:13em;min-height:36px;padding:6px 10px;border:1px solid var(--line,#dfe2e2);background:#fff;font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
-#atsBar button.hb,#atsBar nav button{min-height:36px;padding:6px 14px;border:1px solid #485156;background:#fff;color:#485156;font:600 14px "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+#atsBar input{width:15em;min-height:36px;padding:6px 10px;border:1px solid var(--line,#dfe2e2);background:#fff;font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+#atsBar button.hb,#atsBar nav button{min-height:36px;padding:6px 14px;border:1px solid #485156;background:#fff;color:#485156;font:600 14px "Futura","Jost","Futura PT",sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
 #atsBar button.hb:hover,#atsBar nav button:hover{background:#485156;color:#fff}
 #atsBar button.hb.pri{background:#e30613;border-color:#e30613;color:#fff}
 #atsBar nav{display:flex;gap:6px;align-items:center}
 #atsBar nav:empty{display:none}
 #atsBar nav button[aria-current="page"]{background:#485156;color:#fff}
 #atsBar nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:#e30613;color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
-#atsBar input::placeholder{text-transform:none;letter-spacing:0;font-family:"Barlow",sans-serif;font-weight:400}
+#atsBar input::placeholder{text-transform:none;letter-spacing:0;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:400}
 @media(max-width:620px){#atsBar .cfg .st{display:none}#atsBar input{width:8.5em}}`;
   doc.head.appendChild(st);
   const bar = doc.createElement("div"); bar.id = "atsBar";
@@ -500,12 +500,12 @@ function setupProductLook(doc, top, bar) {
   st.textContent = `.atsFacts{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px}
 .atsFacts li{display:flex;align-items:center;gap:10px;color:#fff}
 .atsFacts svg{width:34px;height:34px;flex:none;padding:6px;border:1.5px solid rgba(255,255,255,.55);fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.atsFacts small{display:block;font:500 12px/1.2 "Barlow",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
-.atsFacts b{display:block;font:600 19px/1.2 "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.02em}
+.atsFacts small{display:block;font:500 12px/1.2 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.atsFacts b{display:block;font:600 19px/1.2 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.02em}
 #atsJump{position:sticky;top:0;z-index:20;background:#485156;border-bottom:1px solid #5d666b}
 #atsJump .wrap{display:flex;justify-content:flex-end;gap:0;overflow-x:auto;scrollbar-width:none}
 #atsJump .wrap::-webkit-scrollbar{display:none}
-#atsJump a{flex:none;padding:13px 14px 11px;color:#fff;text-decoration:none;font:600 15px/1 "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.05em;text-transform:uppercase;border-bottom:3px solid transparent;white-space:nowrap}
+#atsJump a{flex:none;padding:13px 14px 11px;color:#fff;text-decoration:none;font:600 15px/1 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.05em;text-transform:uppercase;border-bottom:3px solid transparent;white-space:nowrap}
 #atsJump a+a{position:relative}#atsJump a+a::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:#6f777b}
 #atsJump a:hover{color:#ff3b45}
 #atsJump a.on{color:#fff;border-bottom-color:#e30613}
@@ -1014,7 +1014,7 @@ function impHtml(d) {
   <h3>Urheberrecht</h3>
   <p>Gestaltung, Texte und Programmcode dieser Anwendung sind urheberrechtlich geschützt. Produktdaten, Grenzwerte und 3D-Daten des Traggerüsts ATS-120 beruhen auf Unterlagen des Herstellers Stalutec. Genannte Produkt- und Markennamen (z. B. ATS-120, Demag KBK) gehören ihren jeweiligen Inhabern.</p>
   <h3>Verwendete Software und Schriften</h3>
-  <p>three.js, jsPDF, jspdf-autotable, pdf-lib und qrcode-generator (jeweils MIT-Lizenz) sowie die Schriftfamilie Barlow (SIL Open Font License).</p>
+  <p>three.js, jsPDF, jspdf-autotable, pdf-lib und qrcode-generator (jeweils MIT-Lizenz) sowie die Schriftfamilie Jost (SIL Open Font License).</p>
   </div>`;
 }
 const IMP_CSS = `.impBox h3{font-size:15px;margin:16px 0 4px;color:var(--navy,#485156);text-transform:none;letter-spacing:0}.impBox h3:first-child{margin-top:0}.impBox p{margin:0;font-size:14px;line-height:1.55}.impBox a{color:#e30613}.impMiss{color:#e30613;font-weight:600;background:rgba(227,6,19,.08);padding:0 4px}`;
