@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 36; // gleich wie in sw.js
+const VERSION = 37; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -292,8 +292,9 @@ h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Barlow Semi Condensed"
 .top{background:#485156;color:#fff;position:relative}
 .top .wrap{padding-block:22px 26px}
 .top h1,.top h1.kwh{font-weight:600;text-transform:uppercase;letter-spacing:.03em;font-size:clamp(26px,3vw,38px)}
-.top h1.kwh b{color:#ff3b45}
-.top h1.kwh .kwlogo{border-radius:4px}
+/* 20.12.2026: Logo vor dem Schriftzug weg, ganzes Wort in VETTER-Rot */
+.top h1.kwh,.top h1.kwh b{color:#e30613}
+.top h1.kwh .kwlogo{display:none}
 .top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Barlow",sans-serif;letter-spacing:.01em}
 .top p .kwsub{color:#fff;font-weight:600}
 .src{color:#c3c8ca}
