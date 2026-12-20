@@ -132,7 +132,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 22; // gleich wie in sw.js
+const VERSION = 23; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -367,7 +367,7 @@ input[data-fl]::placeholder{color:transparent;opacity:0}
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); }, { once: true });
   renderCfg();
 }
 
@@ -650,6 +650,31 @@ window.__atsFixPdfRows = (body, doc) => {
   const b = body.slice(); if (c.ok) b.splice(i, 1); else b[i] = ["NICHT ZULÄSSIG", c.pdf];
   return b.length ? b : [["OK", "Alle Prüfungen nach Montageanleitung bestanden."]];
 };
+/* Stückliste, Sägeliste und Preis: Klick auf die Überschrift klappt auf und zu (Download-Knöpfe bleiben sichtbar) */
+function setupCollapse() {
+  const doc = $("#frame")?.contentDocument; if (!doc) return;
+  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice")].filter(Boolean);
+  if (!secs.length) return;
+  const st = doc.createElement("style");
+  st.textContent = `.atsColl>h2{cursor:pointer;user-select:none;-webkit-user-select:none}
+.atsColl>h2::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px 12px;transition:transform .2s}
+.atsColl.open>h2::after{transform:rotate(-135deg);margin-bottom:-4px}
+.atsColl:not(.open)>:not(h2):not(.tools){display:none!important}
+.atsColl:not(.open)>h2{margin-bottom:0}
+.atsColl:not(.open)>.tools{margin-top:12px}
+.lists{align-items:start}`;
+  doc.head.appendChild(st);
+  const key = s => "ats-open-" + (s.id || (s.querySelector("#bom") ? "bom" : s.querySelector("#saw") ? "saw" : "x"));
+  secs.forEach(s => {
+    s.classList.add("atsColl");
+    if (localStorage.getItem(key(s)) === "1") s.classList.add("open");
+    s.addEventListener("click", e => {
+      const h = e.target.closest("h2"); if (!h || h.parentNode !== s) return;
+      const o = s.classList.toggle("open"); localStorage.setItem(key(s), o ? "1" : "0");
+    });
+    const h = s.querySelector(":scope>h2"); if (h) { h.setAttribute("role", "button"); h.tabIndex = 0; }
+  });
+}
 /* Stückliste: Kran-Teile als eigener Block „Kran (separat)“ */
 function tagBom(doc) {
   const tb = doc.querySelector("#bom tbody"); if (!tb) return;
