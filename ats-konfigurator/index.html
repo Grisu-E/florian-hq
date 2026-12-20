@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 26; // gleich wie in sw.js
+const VERSION = 27; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -740,18 +740,19 @@ window.__atsFixPdfRows = (body, doc) => {
 /* Stückliste, Sägeliste und Preis: Klick auf die Überschrift klappt auf und zu (Download-Knöpfe bleiben sichtbar) */
 function setupCollapse() {
   const doc = $("#frame")?.contentDocument; if (!doc) return;
-  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice")].filter(Boolean);
+  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice"), ...doc.querySelectorAll(".info > section.sec")].filter(Boolean);
   if (!secs.length) return;
   const st = doc.createElement("style");
   st.textContent = `.atsColl>h2{cursor:pointer;user-select:none;-webkit-user-select:none}
 .atsColl>h2::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px 12px;transition:transform .2s}
 .atsColl.open>h2::after{transform:rotate(-135deg);margin-bottom:-4px}
+.atsColl>h2{display:flex;align-items:center}.atsColl>h2:not(:has(small))::after{margin-left:auto}
 .atsColl:not(.open)>:not(h2):not(.tools){display:none!important}
 .atsColl:not(.open)>h2{margin-bottom:0}
 .atsColl:not(.open)>.tools{margin-top:12px}
 .lists{align-items:start}`;
   doc.head.appendChild(st);
-  const key = s => "ats-open-" + (s.id || (s.querySelector("#bom") ? "bom" : s.querySelector("#saw") ? "saw" : "x"));
+  const key = s => "ats-open-" + (s.id || (s.querySelector("#bom") ? "bom" : s.querySelector("#saw") ? "saw" : s.querySelector("#sect") ? "profil" : "montage"));
   secs.forEach(s => {
     s.classList.add("atsColl");
     if (localStorage.getItem(key(s)) === "1") s.classList.add("open");
