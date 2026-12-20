@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 32; // gleich wie in sw.js
+const VERSION = 33; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -474,7 +474,7 @@ function setupProductLook(doc, top, bar) {
   };
   const facts = [["kg", "Hublast", "last", v => v + " kg"], ["L", "Fahrweg", "len", v => (v / 1000).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " m"], ["B", "Breite", "br", v => (v / 1000).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " m"], ["H", "Höhe", "h", v => (v / 1000).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " m"]];
   const fx = doc.createElement("ul"); fx.className = "atsFacts";
-  const tt = top.querySelector(".tt"); (tt || top.querySelector(".wrap") || top).appendChild(fx);
+  // Kennwert-Leiste im Kopf auf Wunsch entfernt (20.12.2026), Werte stehen in der Kennzahlenzeile unter der 3D-Ansicht
   const drawFacts = () => { fx.innerHTML = facts.map(([id, l, i, f]) => { const v = +(doc.getElementById(id)?.value || 0); return v ? `<li><svg viewBox="0 0 24 24" aria-hidden="true">${ico[i]}</svg><span><small>${l}</small><b>${f(v)}</b></span></li>` : ""; }).join(""); };
   drawFacts(); ["input", "change"].forEach(ev => doc.addEventListener(ev, e => { if (facts.some(f => f[0] === e.target?.id)) drawFacts(); }));
   // Sprungleiste
