@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 29; // gleich wie in sw.js
+const VERSION = 30; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -150,7 +150,7 @@ const can = r => isMaster() || !!S.me?.rechte?.[r];
 const fDT = d => new Date(d).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 let toastT; function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3200); }
-const route = () => { const h = location.hash.slice(1); return ["links", "nutzer", "versionen", "preise"].includes(h) && isMaster() ? h : "app"; };
+const route = () => { const h = location.hash.slice(1); return ["links", "nutzer", "versionen", "preise", "impressum"].includes(h) && isMaster() ? h : "app"; };
 
 /* ---------- Anmeldung ---------- */
 sb.auth.onAuthStateChange((ev, session) => {
@@ -248,7 +248,7 @@ function render() {
     showKonfig();
   } else {
     S.loadedRel = null;
-    cfgFlush(); app.innerHTML = r === "preise" ? renderPreise() : r === "links" ? renderLinks() : r === "nutzer" ? renderNutzer() : renderVersionen();
+    cfgFlush(); app.innerHTML = r === "impressum" ? renderImpEdit() : r === "preise" ? renderPreise() : r === "links" ? renderLinks() : r === "nutzer" ? renderNutzer() : renderVersionen();
     if (r !== lastRoute) scrollTo(0, 0);
   }
   renderCfg();
@@ -369,7 +369,7 @@ input[data-fl]::placeholder{color:transparent;opacity:0}
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupHaftung(); setupCollapse(); setupBar(); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupHaftung(); setupImpressum(); setupCollapse(); setupBar(); }, { once: true });
   renderCfg();
 }
 
@@ -480,7 +480,7 @@ function setupProductLook(doc, top, bar) {
   // Sprungleiste
   const grp = t => [...doc.querySelectorAll("#f section.grp")].find(x => x.querySelector("h3")?.textContent.trim().startsWith(t));
   const sec = id => doc.getElementById(id)?.closest("section");
-  const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")], ["Haftung", () => doc.getElementById("atsHaftung")]];
+  const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")], ["Haftung", () => doc.getElementById("atsHaftung")], ["Impressum", () => doc.getElementById("atsImpressum")]];
   const nav = doc.createElement("nav"); nav.id = "atsJump"; nav.setAttribute("aria-label", "Abschnitte");
   nav.innerHTML = `<div class="wrap">${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
   top.before(nav); // grau, rechtsbündig über dem Kopf, klebt beim Scrollen oben
@@ -612,7 +612,7 @@ function renderVersionen() {
   ${S.releases.map(r => `<div class="card"><div class="rel"><div><b>Version ${r.id}</b> ${r.aktiv ? `<span class="badge b-ok">aktiv</span>` : ""}<div class="sub" style="margin:2px 0 0">${fDT(r.created_at)}${r.notiz ? " · " + esc(r.notiz) : ""}</div></div>
     <div class="btns" style="margin:0">${r.aktiv ? "" : `<button class="btn small primary" data-act="activate" data-id="${r.id}">Aktivieren</button><button class="btn small danger" data-act="delrel" data-id="${r.id}">Löschen</button>`}</div></div>
     <div class="files" style="margin-top:8px">${(r.dateien || []).map(f => `<button class="link" data-act="dlfile" data-id="${r.id}" data-n="${esc(f.name)}">${esc(f.name)}</button> <span class="sub">(${kb(f.size)})</span>`).join(" · ")}</div></div>`).join("") || `<div class="card empty">Noch keine Version hochgeladen.</div>`}
-  <p style="text-align:right;margin:4px 0 0"><button class="link" data-go="preise" style="font-size:12px;color:var(--mut)">Preistabelle</button></p>
+  <p style="text-align:right;margin:4px 0 0"><button class="link" data-go="preise" style="font-size:12px;color:var(--mut)">Preistabelle</button> · <button class="link" data-go="impressum" style="font-size:12px;color:var(--mut)">Impressum</button></p>
   </div>`;
 }
 async function addFiles(list) {
@@ -780,7 +780,7 @@ function setupHaftung() {
 /* Stückliste, Sägeliste und Preis: Klick auf die Überschrift klappt auf und zu (Download-Knöpfe bleiben sichtbar) */
 function setupCollapse() {
   const doc = $("#frame")?.contentDocument; if (!doc) return;
-  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice"), ...doc.querySelectorAll(".info > section.sec, #atsHaftung")].filter(Boolean);
+  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice"), ...doc.querySelectorAll(".info > section.sec, #atsHaftung, #atsImpressum")].filter(Boolean);
   if (!secs.length) return;
   const st = doc.createElement("style");
   st.textContent = `.atsColl>h2{cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -979,6 +979,66 @@ async function addPricePages(pdf, doc, r, f, fb) {
     page.drawText(safe(l), { x: M + 4, y, size, font }); right(money(v), colX[3] - 4, y, font, size); y -= size + 8; });
   page.drawText(safe("Unverbindliche Testpreise zur Abstimmung. Alu nach Zuschnittlänge laut Sägeliste, Sägeschnitt je gekürzter Stange." + (r.offen ? ` ${r.offen} Positionen ohne Preis.` : "")), { x: M, y: M, size: 7.5, font: f, color: mut });
 }
+/* ---------- Impressum (§ 5 DDG): Angaben in Supabase ats_impressum, App-Master füllt sie unter #impressum aus ---------- */
+const IMP_F = [
+  ["inhaber", "Inhaber (Vor- und Nachname)", true], ["firma", "Firmenname (falls vorhanden)"], ["rechtsform", "Rechtsform, z. B. Einzelunternehmen oder GmbH"],
+  ["vertreten", "Vertreten durch (bei GmbH: Geschäftsführer)"], ["strasse", "Straße und Hausnummer", true], ["ort", "PLZ und Ort", true], ["land", "Land"],
+  ["telefon", "Telefon", true], ["email", "E-Mail", true], ["register", "Registergericht und Registernummer (falls eingetragen)"],
+  ["ustid", "Umsatzsteuer-ID nach § 27a UStG (falls vorhanden)"], ["wid", "Wirtschafts-Identifikationsnummer (falls vorhanden)"], ["verantwortlich", "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV (Name, Anschrift)"]
+];
+let IMP = null;
+async function loadImp() { try { const { data } = await sb.from("ats_impressum").select("data, updated_at").eq("id", 1).maybeSingle(); IMP = data?.data || {}; } catch (_) { IMP = IMP || {}; } return IMP; }
+function impHtml(d) {
+  const v = (k, ph) => d[k] ? esc(d[k]) : (ph ? `<span class="impMiss">[${esc(ph)} eintragen]</span>` : "");
+  const line = (lbl, k) => d[k] ? `<br>${lbl}${esc(d[k])}` : "";
+  return `<div class="impBox">
+  <h3>Angaben gemäß § 5 DDG</h3>
+  <p>${d.firma ? esc(d.firma) + (d.rechtsform ? " (" + esc(d.rechtsform) + ")" : "") + "<br>Inhaber: " : ""}${v("inhaber", "Inhaber")}${line("Vertreten durch: ", "vertreten")}<br>${v("strasse", "Straße und Hausnummer")}<br>${v("ort", "PLZ und Ort")}${d.land ? "<br>" + esc(d.land) : "<br>Deutschland"}</p>
+  <h3>Kontakt</h3>
+  <p>Telefon: ${v("telefon", "Telefon")}<br>E-Mail: ${d.email ? `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : v("email", "E-Mail")}</p>
+  ${d.register ? `<h3>Registereintrag</h3><p>${esc(d.register)}</p>` : ""}
+  ${d.ustid || d.wid ? `<h3>Steuerangaben</h3><p>${d.ustid ? "Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: " + esc(d.ustid) : ""}${d.ustid && d.wid ? "<br>" : ""}${d.wid ? "Wirtschafts-Identifikationsnummer: " + esc(d.wid) : ""}</p>` : ""}
+  ${d.verantwortlich ? `<h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3><p>${esc(d.verantwortlich)}</p>` : ""}
+  <h3>Verbraucherstreitbeilegung</h3>
+  <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+  <h3>Haftung für Inhalte und Ergebnisse</h3>
+  <p>Die Ergebnisse des Konfigurators sind eine unverbindliche Vorplanung. Einzelheiten stehen im Abschnitt „Haftung und Hinweise“.</p>
+  <h3>Urheberrecht</h3>
+  <p>Gestaltung, Texte und Programmcode dieser Anwendung sind urheberrechtlich geschützt. Produktdaten, Grenzwerte und 3D-Daten des Traggerüsts ATS-120 beruhen auf Unterlagen des Herstellers Stalutec.</p>
+  </div>`;
+}
+const IMP_CSS = `.impBox h3{font-size:15px;margin:16px 0 4px;color:var(--navy,#485156);text-transform:none;letter-spacing:0}.impBox h3:first-child{margin-top:0}.impBox p{margin:0;font-size:14px;line-height:1.55}.impBox a{color:#e30613}.impMiss{color:#e30613;font-weight:600;background:rgba(227,6,19,.08);padding:0 4px}`;
+function setupImpressum() {
+  const doc = $("#frame")?.contentDocument; if (!doc || doc.getElementById("atsImpressum")) return;
+  const host = doc.querySelector(".info") || doc.querySelector(".ats-left"); if (!host) return;
+  const st = doc.createElement("style"); st.textContent = IMP_CSS + `#atsImpLink{color:inherit;text-decoration:underline;margin-left:12px}.atsBarImp{margin-left:auto;font-size:13px;color:var(--mut,#6f7476);text-decoration:none}.atsBarImp:hover{color:#e30613}`; doc.head.appendChild(st);
+  const sec = doc.createElement("section"); sec.className = "card sec"; sec.id = "atsImpressum";
+  sec.innerHTML = `<h2>Impressum</h2><div class="impBody"><p class="impBox">Lädt …</p></div>`;
+  host.appendChild(sec);
+  const draw = () => { sec.querySelector(".impBody").innerHTML = impHtml(IMP || {}) + (isMaster() && !LINK ? `<p style="margin-top:12px;font-size:13px"><a href="#" id="atsImpEdit" style="color:#e30613">Impressum bearbeiten</a></p>` : ""); const ed = doc.getElementById("atsImpEdit"); if (ed) ed.onclick = e => { e.preventDefault(); location.hash = "impressum"; }; };
+  (IMP ? Promise.resolve() : loadImp()).then(draw);
+  const open = e => { e.preventDefault(); if (!sec.classList.contains("open")) sec.querySelector(":scope>h2")?.click(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const ft = doc.querySelector("body>footer, footer.wrap");
+  if (ft) { const a = doc.createElement("a"); a.href = "#"; a.id = "atsImpLink"; a.textContent = "Impressum"; a.onclick = open; const h = doc.createElement("a"); h.href = "#"; h.textContent = "Haftung"; h.style.cssText = "color:inherit;text-decoration:underline;margin-left:12px"; h.onclick = e => { e.preventDefault(); const hs = doc.getElementById("atsHaftung"); if (!hs) return; if (!hs.classList.contains("open")) hs.querySelector(":scope>h2")?.click(); hs.scrollIntoView({ behavior: "smooth" }); }; ft.append(" ", a, h); }
+  window.__atsImpOpen = open;
+}
+function renderImpEdit() {
+  if (!IMP) { loadImp().then(() => { if (route() === "impressum") render(); }); return `<div class="empty">Lädt …</div>`; }
+  const d = IMP, miss = IMP_F.filter(f => f[2] && !d[f[0]]).length;
+  return `<div class="page"><h2 class="t">Impressum</h2>
+  <p class="sub">Pflichtangaben nach § 5 Digitale-Dienste-Gesetz. Mit * markierte Felder sind Pflicht${miss ? `, es fehlen noch ${miss}` : ", alle ausgefüllt"}. Änderungen gelten sofort für alle, die den Konfigurator öffnen. Leere freiwillige Felder erscheinen nicht im Impressum.</p>
+  <form data-form="impressum" class="card" style="padding:16px;display:grid;gap:12px;max-width:720px">
+  ${IMP_F.map(([k, l, req]) => `<label style="display:grid;gap:4px;font-size:14px"><span>${esc(l)}${req ? " *" : ""}</span><input type="text" name="${k}" value="${esc(d[k] || "")}" ${k === "land" ? 'placeholder="Deutschland"' : ""} style="padding:9px 11px;border:1px solid var(--line)"></label>`).join("")}
+  <div class="btns"><button class="btn primary">Speichern</button><button type="button" class="btn" data-go="">Zum Konfigurator</button></div></form>
+  <h3 style="margin:24px 0 8px">Vorschau</h3><style>${IMP_CSS}</style><div class="card" style="padding:16px;max-width:720px">${impHtml(d)}</div>
+  <p class="sub" style="font-size:12px;margin-top:12px">Entwurf ohne Rechtsberatung. Bitte vor der Veröffentlichung prüfen lassen, ebenso die noch fehlende Datenschutzerklärung.</p></div>`;
+}
+async function saveImp(f) {
+  const fd = new FormData(f), d = {}; IMP_F.forEach(([k]) => { const v = String(fd.get(k) || "").trim(); if (v) d[k] = v; });
+  const { error } = await sb.from("ats_impressum").update({ data: d, updated_at: new Date().toISOString() }).eq("id", 1);
+  if (error) { toast("Hat nicht geklappt: " + error.message); return; }
+  IMP = d; toast("Impressum gespeichert"); render();
+}
 function renderPreise() {
   if (!PR.list) { loadPrices().then(() => { if (route() === "preise") render(); }); return `<div class="empty">Lädt …</div>`; }
   return `<div class="page"><h2 class="t">Preistabelle <span class="badge b-warn">nur zum Testen</span></h2>
@@ -1108,7 +1168,7 @@ function openKonto() {
     <label class="f" for="kf">Firma</label><input id="kf" name="firma" type="text" value="${esc(S.me.firma || "")}">
     <label class="f" for="kp">Neues Passwort (optional)</label><input id="kp" name="pw" type="password" minlength="8" autocomplete="new-password">
     <div class="btns"><button class="btn primary" value="save">Speichern</button><button class="btn" value="cancel" formnovalidate>Schließen</button><button type="button" class="btn danger" data-act="logout">Abmelden</button></div>
-    <p class="sub" style="margin:14px 0 0;font-size:12px">App-Version ${VERSION}${S.active ? " · Konfigurator-Version " + S.active.id : ""}${isMaster() ? ` · <a href="#preise" onclick="document.getElementById('dlg').close()" style="color:inherit">Preise</a>` : ""}</p></form>`;
+    <p class="sub" style="margin:14px 0 0;font-size:12px">App-Version ${VERSION}${S.active ? " · Konfigurator-Version " + S.active.id : ""}${isMaster() ? ` · <a href="#preise" onclick="document.getElementById('dlg').close()" style="color:inherit">Preise</a> · <a href="#impressum" onclick="document.getElementById('dlg').close()" style="color:inherit">Impressum</a>` : ""}</p></form>`;
   d.showModal();
 }
 $("#dlg").addEventListener("close", async () => {
@@ -1130,6 +1190,7 @@ document.addEventListener("submit", window.__atsSubmit = e => {
   const f = e.target; if (!f.dataset.form || f.dataset.form === "konto" || f.dataset.form === "ar" || f.dataset.form === "haftung") return;
   e.preventDefault();
   if (f.dataset.form === "newlink") return createLink(f);
+  if (f.dataset.form === "impressum") return saveImp(f);
   if (f.dataset.form === "cfgline") { const c = String(new FormData(f).get("code") || "").trim().toUpperCase(); if (/^[A-Z0-9]{8}$/.test(c)) cfgGo(c); else toast("Die Projektnummer hat 8 Zeichen, z. B. K7M2P9QA"); return; }
   authSubmit(f);
 });
