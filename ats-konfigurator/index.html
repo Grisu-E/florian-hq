@@ -36,7 +36,7 @@ header nav{display:flex;gap:6px;align-items:center}
 #cfgbar{display:flex;gap:6px;align-items:center;font-size:13px;color:#c9dbeb}
 #cfgbar:empty{display:none}
 #cfgbar .code{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:6px 12px;font:700 13px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;min-height:34px}
-#cfgbar .st{white-space:nowrap}
+#cfgbar .st,#cfgbar .lbl{white-space:nowrap}
 #cfgbar .hb{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;min-height:34px}
 #cfgbar .hb.pri{background:#fff;color:var(--navy)}
 .cfgline{display:flex;gap:4px;align-items:center}
@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 27; // gleich wie in sw.js
+const VERSION = 28; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -417,7 +417,7 @@ async function cfgSave() {
       for (let i = 0; !ok && i < 5; i++) { code = newCode(); const { error } = await sb.from("ats_configs").insert({ code, data, titel }); ok = !error; }
       if (!ok) throw 0;
     }
-    if (CF.code !== code) toast("Gespeichert unter Code " + code);
+    if (CF.code !== code) toast("Gespeichert unter Projektnummer " + code);
     CF.code = code; CF.state = "gespeichert"; localStorage.setItem("ats-last-code", code); setUrlCode(code);
   } catch (_) { CF.state = "nicht gespeichert"; }
   renderCfg();
@@ -428,8 +428,8 @@ addEventListener("pagehide", () => { if (CF.t) cfgSave(); });
 function renderCfg() {
   const bar = $("#cfgbar"); if (!bar) return;
   if (!$("#frame")) { bar.innerHTML = ""; return; }
-  bar.innerHTML = `${CF.code ? `<button class="code" data-act="cfgcopy" title="Code kopieren">${CF.code}</button>` : ""}<span class="st">${esc(CF.code ? CF.state : "Neue Konfiguration, wird beim Ändern gespeichert")}</span>
-    <form data-form="cfgline" class="cfgline"><input name="code" type="text" maxlength="8" placeholder="Code eingeben" aria-label="Konfigurations-Code eingeben" autocomplete="off" spellcheck="false"><button class="hb">Öffnen</button></form>
+  bar.innerHTML = `${CF.code ? `<span class="lbl">Projektnummer</span><button class="code" data-act="cfgcopy" title="Projektnummer kopieren">${CF.code}</button>` : ""}<span class="st">${esc(CF.code ? CF.state : "Neue Konfiguration, wird beim Ändern gespeichert")}</span>
+    <form data-form="cfgline" class="cfgline"><input name="code" type="text" maxlength="8" placeholder="Projektnummer eingeben" aria-label="Projektnummer eingeben" autocomplete="off" spellcheck="false"><button class="hb">Öffnen</button></form>
     ${!LINK && S.auth === "in" ? `<button class="hb" data-act="cfgopen" title="Zuletzt bearbeitete Konfigurationen">Liste</button>` : ""}<button class="hb pri" data-act="cfgnew">+ Neu</button>`;
   syncBar();
 }
@@ -441,9 +441,10 @@ function setupBar() {
 #atsBar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-block:10px}
 #atsBar .cfg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 auto;font-size:14px;color:var(--mut,#6f7476)}
 #atsBar .cfg .st{white-space:nowrap}
+#atsBar .cfg .lbl{font:600 14px "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#485156}
 #atsBar .code{background:#f1f2f2;border:1px solid var(--line,#dfe2e2);color:var(--ink,#3a4246);padding:6px 12px;font:700 14px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;min-height:36px;cursor:pointer}
 #atsBar form{display:flex;gap:6px;margin:0}
-#atsBar input{width:10em;min-height:36px;padding:6px 10px;border:1px solid var(--line,#dfe2e2);background:#fff;font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+#atsBar input{width:13em;min-height:36px;padding:6px 10px;border:1px solid var(--line,#dfe2e2);background:#fff;font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
 #atsBar button.hb,#atsBar nav button{min-height:36px;padding:6px 14px;border:1px solid #485156;background:#fff;color:#485156;font:600 14px "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
 #atsBar button.hb:hover,#atsBar nav button:hover{background:#485156;color:#fff}
 #atsBar button.hb.pri{background:#e30613;border-color:#e30613;color:#fff}
@@ -1089,7 +1090,7 @@ document.addEventListener("submit", window.__atsSubmit = e => {
   const f = e.target; if (!f.dataset.form || f.dataset.form === "konto" || f.dataset.form === "ar") return;
   e.preventDefault();
   if (f.dataset.form === "newlink") return createLink(f);
-  if (f.dataset.form === "cfgline") { const c = String(new FormData(f).get("code") || "").trim().toUpperCase(); if (/^[A-Z0-9]{8}$/.test(c)) cfgGo(c); else toast("Der Code hat 8 Zeichen, z. B. K7M2P9QA"); return; }
+  if (f.dataset.form === "cfgline") { const c = String(new FormData(f).get("code") || "").trim().toUpperCase(); if (/^[A-Z0-9]{8}$/.test(c)) cfgGo(c); else toast("Die Projektnummer hat 8 Zeichen, z. B. K7M2P9QA"); return; }
   authSubmit(f);
 });
 document.addEventListener("click", window.__atsClick = async e => {
@@ -1107,7 +1108,7 @@ document.addEventListener("click", window.__atsClick = async e => {
     case "cfgpick": $("#dlg").close(); cfgGo(b.dataset.c); break;
     case "cfgnew": if (!confirm(CF.code ? `Neue Konfiguration anlegen? Die aktuelle bleibt unter Code ${CF.code} gespeichert.` : "Neue Konfiguration anlegen? Die aktuellen Eingaben werden zurückgesetzt.")) break;
       await cfgFlush(); CFG_KEYS.concat("ats-kts1", "ats-last-code").forEach(k => localStorage.removeItem(k)); cfgGo(null); break;
-    case "cfgcopy": try { await navigator.clipboard.writeText(CF.code); toast("Code " + CF.code + " kopiert"); } catch (_) { toast("Code: " + CF.code); } break;
+    case "cfgcopy": try { await navigator.clipboard.writeText(CF.code); toast("Projektnummer " + CF.code + " kopiert"); } catch (_) { toast("Projektnummer: " + CF.code); } break;
     case "logout": $("#dlg").open && $("#dlg").close(); await sb.auth.signOut(); S.auth = "out"; S.me = null; S.members = []; location.hash = ""; render(); break;
     case "status": updMember(id, { status: b.dataset.s }, b.dataset.s === "approved" ? `${m?.name || "Nutzer"} ist freigeschaltet` : `${m?.name || "Nutzer"} ist gesperrt`); break;
     case "role": if (confirm(m.role === "master" ? `${m.name || m.email} wird normaler Nutzer.` : `${m.name || m.email} wird App-Master und kann dann Code, Versionen und Rechte ändern.`)) updMember(id, { role: m.role === "master" ? "member" : "master" }, "Rolle geändert"); break;
