@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 28; // gleich wie in sw.js
+const VERSION = 29; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -369,7 +369,7 @@ input[data-fl]::placeholder{color:transparent;opacity:0}
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`;
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); setupBar(); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupHaftung(); setupCollapse(); setupBar(); }, { once: true });
   renderCfg();
 }
 
@@ -480,7 +480,7 @@ function setupProductLook(doc, top, bar) {
   // Sprungleiste
   const grp = t => [...doc.querySelectorAll("#f section.grp")].find(x => x.querySelector("h3")?.textContent.trim().startsWith(t));
   const sec = id => doc.getElementById(id)?.closest("section");
-  const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")]];
+  const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")], ["Haftung", () => doc.getElementById("atsHaftung")]];
   const nav = doc.createElement("nav"); nav.id = "atsJump"; nav.setAttribute("aria-label", "Abschnitte");
   nav.innerHTML = `<div class="wrap">${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
   top.before(nav); // grau, rechtsbündig über dem Kopf, klebt beim Scrollen oben
@@ -738,10 +738,49 @@ window.__atsFixPdfRows = (body, doc) => {
   const b = body.slice(); if (c.ok) b.splice(i, 1); else b[i] = ["NICHT ZULÄSSIG", c.pdf];
   return b.length ? b : [["OK", "Alle Prüfungen nach Montageanleitung bestanden."]];
 };
+/* Haftung und Hinweise: eigener Abschnitt + Reiter, Bestätigung beim ersten Öffnen, Zeile im PDF (Entwurf, anwaltlich prüfen lassen) */
+const HAFTUNG_V = "1";
+const HAFTUNG_KURZ = "Unverbindliche Vorplanung. Ersetzt keine Statik und keine Prüfung durch Hersteller oder Tragwerksplaner.";
+const HAFTUNG_HTML = `<ol class="atsHaft">
+<li><b>Unverbindliche Vorplanung.</b> Alle Ergebnisse dieses Konfigurators (Prüfungen, Stückliste, Sägeliste, Montageplan, Fußlasten, Dübelplan, 3D- und STEP-Modell, Preise) sind eine unverbindliche Vorplanung. Sie ersetzen keine statische Berechnung, keine Tragwerksplanung und nicht die Montageanleitung des Herstellers.</li>
+<li><b>Prüfung vor Bestellung und Montage.</b> Jede Anlage muss vor Bestellung und Montage vom Hersteller oder einem fachkundigen Tragwerksplaner geprüft und freigegeben werden. Das gilt besonders für Fußlasten, Verankerung und die Tragfähigkeit von Boden und Bodenplatte vor Ort.</li>
+<li><b>Grundlagen ohne Gewähr.</b> Grenzwerte und Daten stammen aus Herstellerunterlagen (u. a. Montageanleitung 25.05.2023, FEM-Bericht KRANT2021022002_B8). Für Richtigkeit, Vollständigkeit und Aktualität wird keine Gewähr übernommen. Fußlasten sind Richtwerte.</li>
+<li><b>Preise.</b> Angezeigte Preise sind Testwerte, unverbindlich und kein Angebot.</li>
+<li><b>Montage und Inbetriebnahme.</b> Montage nur durch Fachpersonal nach Herstelleranleitung. Vor der ersten Inbetriebnahme und wiederkehrend sind die vorgeschriebenen Prüfungen durchzuführen (z. B. nach Betriebssicherheitsverordnung und DGUV Vorschrift 52).</li>
+<li><b>Haftung.</b> Die Haftung des Erstellers und Betreibers dieses Konfigurators für Schäden aus der Nutzung der Ergebnisse ist ausgeschlossen, soweit gesetzlich zulässig. Unberührt bleibt die Haftung für Vorsatz und grobe Fahrlässigkeit, für Schäden aus der Verletzung von Leben, Körper oder Gesundheit sowie nach dem Produkthaftungsgesetz.</li>
+</ol>`;
+function setupHaftung() {
+  const doc = $("#frame")?.contentDocument; if (!doc || doc.getElementById("atsHaftung")) return;
+  const host = doc.querySelector(".info") || doc.querySelector(".ats-left"); if (!host) return;
+  const st = doc.createElement("style");
+  st.textContent = `.atsHaft{margin:0;padding-left:1.3em;display:grid;gap:10px;font-size:14px;line-height:1.5}.atsHaft b{color:var(--navy,#485156)}
+#atsHaftung .stand{font-size:12px;color:var(--mut,#6f7476);margin:12px 0 0}
+.atsHaftLine{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mut,#6f7476);padding:10px 16px;border-top:1px solid var(--line,#dfe2e2)}
+.atsHaftLine a{color:#e30613;white-space:nowrap}`;
+  doc.head.appendChild(st);
+  const sec = doc.createElement("section"); sec.className = "card sec"; sec.id = "atsHaftung";
+  sec.innerHTML = `<h2>Haftung und Hinweise</h2>${HAFTUNG_HTML}<p class="stand">Stand 20.12.2026</p>`;
+  host.appendChild(sec);
+  // kurze Zeile unter den Prüfungen, mit Sprung zum Abschnitt
+  const ck = doc.querySelector(".chk-card");
+  if (ck) { const l = doc.createElement("div"); l.className = "atsHaftLine"; l.innerHTML = `<span>⚠</span><span>${HAFTUNG_KURZ} <a href="#" id="atsHaftLink">Hinweise lesen</a></span>`; ck.appendChild(l);
+    l.querySelector("a").addEventListener("click", e => { e.preventDefault(); if (!sec.classList.contains("open")) sec.querySelector(":scope>h2")?.click(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); }); }
+  // einmal bestätigen lassen
+  if (localStorage.getItem("ats-haftung-ok") !== HAFTUNG_V) {
+    const d = $("#dlg");
+    d.innerHTML = `<form method="dialog" data-form="haftung"><h2 style="margin:0 0 8px">Bitte kurz lesen</h2>
+      <div style="max-height:52vh;overflow:auto;font-size:14px;outline:none">${HAFTUNG_HTML}</div>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px"><input type="checkbox" name="ok" required style="margin-top:3px"> Ich habe die Hinweise gelesen und nutze die Ergebnisse nur als unverbindliche Vorplanung.</label>
+      <div class="btns"><button class="btn primary" value="ok">Weiter zum Konfigurator</button></div></form>`;
+    d.addEventListener("close", () => { if (d.returnValue === "ok") localStorage.setItem("ats-haftung-ok", HAFTUNG_V); }, { once: true });
+    d.addEventListener("cancel", e => e.preventDefault(), { once: true });
+    d.returnValue = ""; d.showModal();
+  }
+}
 /* Stückliste, Sägeliste und Preis: Klick auf die Überschrift klappt auf und zu (Download-Knöpfe bleiben sichtbar) */
 function setupCollapse() {
   const doc = $("#frame")?.contentDocument; if (!doc) return;
-  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice"), ...doc.querySelectorAll(".info > section.sec")].filter(Boolean);
+  const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice"), ...doc.querySelectorAll(".info > section.sec, #atsHaftung")].filter(Boolean);
   if (!secs.length) return;
   const st = doc.createElement("style");
   st.textContent = `.atsColl>h2{cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -891,6 +930,7 @@ async function brandPdf(pdf, f, fb, fuss, link) {
       p.drawRectangle({ x: 30, y: 13, width: W * 0.6, height: 14, color: rgb(1, 1, 1) });
       p.drawText(`KranWerk · ATS-120 Konfigurator · ${d} · Seite ${i + 1}/${n}`, { x: 42.5, y: 17.5, size: 8, font: f, color: grey });
     }
+    p.drawText(HAFTUNG_KURZ + " Hinweise zur Haftung in der App.", { x: 42.5, y: 8, size: 6.5, font: f, color: grey });
   });
 }
 async function addPricePages(pdf, doc, r, f, fb) {
@@ -1087,7 +1127,7 @@ $("#dlg").addEventListener("close", async () => {
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener("submit", window.__atsSubmit = e => {
-  const f = e.target; if (!f.dataset.form || f.dataset.form === "konto" || f.dataset.form === "ar") return;
+  const f = e.target; if (!f.dataset.form || f.dataset.form === "konto" || f.dataset.form === "ar" || f.dataset.form === "haftung") return;
   e.preventDefault();
   if (f.dataset.form === "newlink") return createLink(f);
   if (f.dataset.form === "cfgline") { const c = String(new FormData(f).get("code") || "").trim().toUpperCase(); if (/^[A-Z0-9]{8}$/.test(c)) cfgGo(c); else toast("Die Projektnummer hat 8 Zeichen, z. B. K7M2P9QA"); return; }
