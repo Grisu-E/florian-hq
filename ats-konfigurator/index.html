@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 25; // gleich wie in sw.js
+const VERSION = 26; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -482,7 +482,7 @@ function setupProductLook(doc, top, bar) {
   const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")]];
   const nav = doc.createElement("nav"); nav.id = "atsJump"; nav.setAttribute("aria-label", "Abschnitte");
   nav.innerHTML = `<div class="wrap">${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
-  bar.after(nav);
+  top.before(nav); // grau, rechtsbündig über dem Kopf, klebt beim Scrollen oben
   nav.addEventListener("click", e => {
     const a = e.target.closest("a[data-j]"); if (!a) return; e.preventDefault();
     const el = T[+a.dataset.j][1](); if (!el) return;
@@ -497,13 +497,14 @@ function setupProductLook(doc, top, bar) {
 .atsFacts svg{width:34px;height:34px;flex:none;padding:6px;border:1.5px solid rgba(255,255,255,.55);fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .atsFacts small{display:block;font:500 12px/1.2 "Barlow",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
 .atsFacts b{display:block;font:600 19px/1.2 "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.02em}
-#atsJump{position:sticky;top:0;z-index:20;background:#f1f2f2;border-bottom:1px solid #dfe2e2}
-#atsJump .wrap{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+#atsJump{position:sticky;top:0;z-index:20;background:#485156;border-bottom:1px solid #5d666b}
+#atsJump .wrap{display:flex;justify-content:flex-end;gap:0;overflow-x:auto;scrollbar-width:none}
 #atsJump .wrap::-webkit-scrollbar{display:none}
-#atsJump a{flex:none;padding:13px 16px 11px;color:#485156;text-decoration:none;font:600 15px/1 "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.05em;text-transform:uppercase;border-bottom:3px solid transparent;white-space:nowrap}
-#atsJump a+a{position:relative}#atsJump a+a::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:#cfd3d4}
-#atsJump a:hover{color:#e30613}
-#atsJump a.on{color:#e30613;border-bottom-color:#e30613}
+#atsJump a{flex:none;padding:13px 14px 11px;color:#fff;text-decoration:none;font:600 15px/1 "Barlow Semi Condensed","Barlow",sans-serif;letter-spacing:.05em;text-transform:uppercase;border-bottom:3px solid transparent;white-space:nowrap}
+#atsJump a+a{position:relative}#atsJump a+a::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:#6f777b}
+#atsJump a:hover{color:#ff3b45}
+#atsJump a.on{color:#fff;border-bottom-color:#e30613}
+@media(max-width:960px){#atsJump .wrap{justify-content:flex-start}}
 @media(min-width:961px){html body .main>.right{top:58px!important;max-height:calc(100vh - 70px)!important}}
 body>footer,footer.wrap{background:#485156;color:#c9cfd1;max-width:none!important;margin-top:24px;padding:22px max(2.5vw,16px) calc(22px + env(safe-area-inset-bottom));font-size:13px;border-top:4px solid #e30613}`;
   doc.head.appendChild(st);
