@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 35; // gleich wie in sw.js
+const VERSION = 36; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -295,6 +295,7 @@ h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Barlow Semi Condensed"
 .top h1.kwh b{color:#ff3b45}
 .top h1.kwh .kwlogo{border-radius:4px}
 .top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Barlow",sans-serif;letter-spacing:.01em}
+.top p .kwsub{color:#fff;font-weight:600}
 .src{color:#c3c8ca}
 .chip{border-radius:0;font-family:"Barlow Semi Condensed",sans-serif;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
 /* Schräger grauer Hintergrund wie bei Industrie-Websites */
@@ -350,7 +351,7 @@ var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}cat
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
 var _J;try{Object.defineProperty(window,"jspdf",{configurable:true,get:function(){return _J},set:function(v){_J=v;queueMicrotask(function(){try{var A=_J.jsPDF.API,at=A.autoTable;if(A.__ats)return;A.__ats=1;Object.defineProperty(A,"autoTable",{configurable:true,enumerable:true,get:function(){return at&&function(o){try{if(o&&o.body&&P.__atsFixPdfRows)o.body=P.__atsFixPdfRows(o.body,document)}catch(e){}return at.apply(this,arguments)}},set:function(f){at=f}})}catch(e){}})}})}catch(e){}
 var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s){window.__atsScene=s;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
-var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.textContent="ATS-120 Konfigurator · Freistehendes Aluminium-Traggerüst für Hängekrane"}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
+var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.innerHTML='<span class="kwsub">ATS-120 Konfigurator</span> · Freistehendes Aluminium-Traggerüst für Hängekrane'}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 .top h1.kwh{display:flex;align-items:center;gap:12px}.top h1.kwh .kwlogo{width:1.25em;height:1.25em;flex:none;border-radius:.3em;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.top h1.kwh .kwn{font-weight:900;letter-spacing:-.01em}.top h1.kwh b{color:#ff6b7f;font-weight:900}
 /* Schiefer Boden: leeres Feld ohne graue 0 */
 input[data-fl]::placeholder{color:transparent;opacity:0}
