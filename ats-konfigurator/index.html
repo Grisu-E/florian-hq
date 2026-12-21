@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 59; // gleich wie in sw.js
+const VERSION = 60; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -415,7 +415,7 @@ html body .wrap{max-width:none}
     try { return new Response(JSON.stringify(fixKtsParts(await res.json())), { status: 200, headers: { "Content-Type": "application/json" } }); } catch (e) { console.warn("kts-parts", e); return fileFn(n); } };
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`; setTimeout(() => $("#frame")?.classList.add("ready"), 15000);
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupZoom(); setupOv2(); setupHook(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupZoom(); setupOv2(); setupMeterriss(); setupHook(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
   renderCfg();
 }
 
@@ -425,7 +425,7 @@ const linkPost = (o) => fetch(FN_URL, { method: "POST", headers: { "Content-Type
 const linkFile = (f) => linkPost({ f });
 
 /* ---------- Konfigurationen: automatisch unter einem Code speichern ---------- */
-const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2"];
+const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2", "ats-mr"];
 const CF = { code: null, state: "", t: null, base: null, inited: false, busy: null };
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => ABC[x % ABC.length]).join("");
@@ -858,6 +858,49 @@ function setupZoom() {
     if (!p) { const pl = new T.Plane(new T.Vector3(0, 1, 0), 0), q = new T.Vector3(); if (rc.ray.intersectPlane(pl, q)) p = q; }
     if (!p) return; const k = Math.min(.25, .12 * Math.min(4, Math.abs(e.deltaY) / 100));
     const d = p.clone().sub(ctl.target).multiplyScalar(k); ctl.target.add(d); cam.position.add(d); ctl.update(); }, { capture: true, passive: true });
+}
+/* Meterriss beim schiefen Boden (21.12.2026): Höhe Meterriss eintragen, je Stütze das Maß vom Meterriss bis Boden messen.
+   Bodenhöhe = Meterriss − Messmaß (z. B. 950 − 900 = +50 mm, die Stütze wird 50 mm kürzer). */
+function setupMeterriss() {
+  const fr = $("#frame"), doc = fr?.contentDocument, w = fr?.contentWindow; if (!doc || !w || doc.__atsMr) return; doc.__atsMr = 1;
+  const list = doc.getElementById("flList"), on = doc.getElementById("flOn"); if (!list || !on) return;
+  const st = doc.createElement("style");
+  st.textContent = `.atsMrF{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 12px;align-items:center;margin:10px 0 4px}.atsMrF>span{font-weight:500}.atsMrF small{display:block;color:#6b7378;font-size:12.5px;font-weight:400}
+.flgrid.atsMrOn .crow{grid-template-columns:minmax(0,1fr) 96px 96px}.flgrid.atsMrOn .crow input[data-fl]{background:#f1f2f2;color:#6b7378}.atsMrHd{grid-column:1/-1;display:none;font-size:12.5px;color:#6b7378}.flgrid.atsMrOn .atsMrHd{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.atsMrHd>div{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:0 12px}
+.flgrid input.atsMm.calc{color:#9aa1a6;font-style:italic}`;
+  doc.head.appendChild(st);
+  let S = { mr: "", m: {} }; try { S = Object.assign(S, JSON.parse(localStorage.getItem("ats-mr") || "{}")); } catch (e) {}
+  const save = () => localStorage.setItem("ats-mr", JSON.stringify(S));
+  const fld = doc.createElement("div"); fld.className = "atsMrF";
+  fld.innerHTML = `<span>Höhe Meterriss<small>leer lassen = Bodenhöhen direkt eingeben</small></span><div class="inp"><input id="atsMr" type="number" inputmode="numeric" step="1" min="0" max="3000" placeholder="z. B. 950"><span>mm</span></div>`;
+  on.closest("label").after(fld);
+  const note = doc.createElement("p"); note.className = "note atsMrNote"; note.textContent = "Mit Meterriss: an jeder Stütze das Maß vom Meterriss bis zum Boden eintragen. Gleiches Maß wie der Meterriss = Stütze wie oben angegeben. Kleineres Maß = Boden höher, Stütze um die Differenz kürzer (950 − 900 = 50 mm kürzer).";
+  fld.after(note); const orig = note.nextElementSibling?.matches("p.note") ? note.nextElementSibling : null;
+  const MR = doc.getElementById("atsMr"); MR.value = S.mr;
+  const active = () => MR.value !== "" && on.checked;
+  const setDz = (inp, dz) => { inp.value = Math.max(-300, Math.min(300, Math.round(dz))); inp.dispatchEvent(new w.Event("input", { bubbles: true })); };
+  const deco = () => {
+    const act = active(); list.classList.toggle("atsMrOn", act); fld.style.display = on.checked ? "" : "none"; note.hidden = !act; if (orig) orig.hidden = act;
+    if (act && !list.querySelector(".atsMrHd")) { const h = doc.createElement("div"); h.className = "atsMrHd"; h.innerHTML = "<div><span></span><span>ab Meterriss</span><span>Boden ±</span></div>".repeat(list.getBoundingClientRect().width > 520 ? 2 : 1); list.prepend(h); }
+    list.querySelectorAll(".crow").forEach(r => { const fl = r.querySelector("input[data-fl]"); if (!fl) return; let mi = r.querySelector("input.atsMm");
+      if (!act) { if (mi) mi.closest(".inp").remove(); fl.readOnly = false; return; }
+      fl.readOnly = true; const k = fl.dataset.fl;
+      if (!mi) { const d = doc.createElement("div"); d.className = "inp"; d.innerHTML = `<input class="atsMm" type="number" inputmode="numeric" step="1" data-k="${k}" aria-label="Maß ab Meterriss an Stütze S${k} in mm"><span>mm</span>`; fl.closest(".inp").before(d); mi = d.querySelector("input");
+        mi.addEventListener("input", e => { e.stopPropagation(); const v = mi.value; if (v === "") { delete S.m[k]; save(); return; } S.m[k] = +v; save(); setDz(fl, +MR.value - +v); mi.classList.remove("calc"); });
+        mi.addEventListener("change", e => e.stopPropagation()); }
+      const own = S.m[k] !== undefined && S.m[k] !== "";
+      if (doc.activeElement !== mi) { mi.value = own ? S.m[k] : (fl.value !== "" ? +MR.value - +fl.value : ""); mi.classList.toggle("calc", !own); } });
+  };
+  MR.addEventListener("input", e => { e.stopPropagation(); S.mr = MR.value; save();
+    if (MR.value !== "") list.querySelectorAll("input[data-fl]").forEach(fl => { const m = S.m[fl.dataset.fl]; if (m !== undefined && m !== "") setDz(fl, +MR.value - +m); });
+    deco(); });
+  MR.addEventListener("change", e => e.stopPropagation());
+  new w.MutationObserver(() => setTimeout(deco, 0)).observe(list, { childList: true });
+  list.addEventListener("input", e => { if (e.target.matches("input[data-fl]")) setTimeout(deco, 0); });
+  on.addEventListener("change", () => setTimeout(deco, 0));
+  doc.getElementById("flCalc")?.addEventListener("click", () => setTimeout(deco, 50));
+  doc.getElementById("flClr")?.addEventListener("click", () => setTimeout(deco, 50));
+  deco();
 }
 /* Überstand Kranbahn unterschiedlich (21.12.2026): Haken setzen, dann eigenes Feld für das Ende (letztes Portal) */
 function setupOv2() {
