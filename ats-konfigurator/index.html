@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 53; // gleich wie in sw.js
+const VERSION = 54; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -343,6 +343,25 @@ details.more>summary{text-transform:uppercase;font-family:"Futura","Jost","Futur
 footer{position:relative;isolation:isolate;color:#d5d9da;padding-block:28px 36px;margin-top:20px}
 footer::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:0;bottom:0;background:#485156}
 </style>`;
+/* 3D-Ansicht: in der KTS-Bahnaufhängung Laufrollen (Material cap), KBK-Hängelasche und doppelte KBK-Kugelstange weglassen,
+   passend zur STEP (Nutzer 21.12.2026). Teile sind je Material zusammengefasst, daher Trennung über zusammenhängende Flächenstücke. */
+function fixKtsParts(d) {
+  const sus = d?.parts?.ktsSus; if (!sus) return d;
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), enc = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  delete sus.cap; // vier Laufrollen in der Kranbahn
+  const g = sus.kbk; if (g?.p && g?.i) {
+    const pb = b64(g.p), ib = b64(g.i), P = new Int16Array(pb.buffer, pb.byteOffset, pb.length >> 1), I = new Uint16Array(ib.buffer, ib.byteOffset, ib.length >> 1), n = P.length / 3;
+    const par = Int32Array.from({ length: n }, (_, i) => i), f = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, un = (a, b) => { a = f(a); b = f(b); if (a !== b) par[a] = b; };
+    for (let t = 0; t < I.length; t += 3) { un(I[t], I[t + 1]); un(I[t], I[t + 2]); }
+    const seen = new Map(); for (let i = 0; i < n; i++) { const k = P[3 * i] + "," + P[3 * i + 1] + "," + P[3 * i + 2]; if (seen.has(k)) un(i, seen.get(k)); else seen.set(k, i); }
+    const ymin = new Map(), ymax = new Map(); for (let i = 0; i < n; i++) { const c = f(i), y = P[3 * i + 1]; ymin.set(c, Math.min(ymin.get(c) ?? 1e9, y)); ymax.set(c, Math.max(ymax.get(c) ?? -1e9, y)); }
+    // weg: Hängelasche (ganz unten im Profil) und Kugelschraube + KBK-Kugelstange (reicht von -145 bis -30 mm); bleiben: Deckenlasche, Kugelstange A180
+    const drop = c => ymin.get(c) < -1700 || (ymin.get(c) < -1400 && ymax.get(c) > -350);
+    const keepT = []; for (let t = 0; t < I.length; t += 3) if (!drop(f(I[t]))) keepT.push(I[t], I[t + 1], I[t + 2]);
+    if (keepT.length < I.length) g.i = enc(new Uint8Array(new Uint16Array(keepT).buffer));
+  }
+  return d;
+}
 function mount(html, allowed, verboten, fileFn) {
   // STEP-Export: 1000-mm-Profile wurden nicht gestreckt (Toleranz zu klein), bis eine neue Version hochgeladen ist
   html = html.replace(/(-(?:0x3e8|1000)\))<(?:1e-6|0\.000001|1e-06)/g, "$1<0.01");
@@ -371,7 +390,8 @@ html body .wrap{max-width:none}
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + prelude) : prelude + html;
   // Design zuletzt einfügen, damit es die Grundfarben des Konfigurators überschreibt
   html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, m => KW_THEME + m) : html + KW_THEME;
-  window.__atsFile = fileFn;
+  window.__atsFile = async n => { const res = await fileFn(n); if (n !== "kts-parts.json" || !res.ok) return res;
+    try { return new Response(JSON.stringify(fixKtsParts(await res.json())), { status: 200, headers: { "Content-Type": "application/json" } }); } catch (e) { console.warn("kts-parts", e); return fileFn(n); } };
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`; setTimeout(() => $("#frame")?.classList.add("ready"), 15000);
   $("#frame").srcdoc = html;
   $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
