@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 42; // gleich wie in sw.js
+const VERSION = 43; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -352,7 +352,7 @@ window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
 var _J;try{Object.defineProperty(window,"jspdf",{configurable:true,get:function(){return _J},set:function(v){_J=v;queueMicrotask(function(){try{var A=_J.jsPDF.API,at=A.autoTable;if(A.__ats)return;A.__ats=1;Object.defineProperty(A,"autoTable",{configurable:true,enumerable:true,get:function(){return at&&function(o){try{if(o&&o.body&&P.__atsFixPdfRows)o.body=P.__atsFixPdfRows(o.body,document)}catch(e){}return at.apply(this,arguments)}},set:function(f){at=f}})}catch(e){}})}})}catch(e){}
-var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s){window.__atsScene=s;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
+var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s,c){window.__atsScene=s;window.__atsRen=r;window.__atsCam=c;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
 var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.innerHTML='<span class="kwsub">ATS-120 Konfigurator</span> · Freistehendes Aluminium-Traggerüst für Hängekrane'}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 .top h1.kwh{display:flex;align-items:center;gap:12px}.top h1.kwh .kwlogo{width:1.25em;height:1.25em;flex:none;border-radius:.3em;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.top h1.kwh .kwn{font-weight:900;letter-spacing:-.01em}.top h1.kwh b{color:#ff6b7f;font-weight:900}
 /* Schiefer Boden: leeres Feld ohne graue 0 */
@@ -374,7 +374,7 @@ html body .wrap{max-width:none}
   window.__atsFile = fileFn;
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`; setTimeout(() => $("#frame")?.classList.add("ready"), 15000);
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
   renderCfg();
 }
 
@@ -790,6 +790,38 @@ function setupHaftung() {
   }
 }
 /* Stückliste, Sägeliste und Preis: Klick auf die Überschrift klappt auf und zu (Download-Knöpfe bleiben sichtbar) */
+/* Klick in Länge/Breite/Höhe: rote Maßpfeile in der 3D-Ansicht + rotes Maß-Etikett (21.12.2026) */
+function setupDimHi() {
+  const doc = $("#frame")?.contentDocument, w = $("#frame")?.contentWindow; if (!doc || !w || doc.__atsDimHi) return; doc.__atsDimHi = 1;
+  const MAP = { L: "Länge", B: "Breite", H: "Höhe" };
+  let cur = null, obj = null;
+  const st = doc.createElement("style"); st.textContent = `.dims .dim.atsHi{background:#e30613!important;color:#fff!important;z-index:5;box-shadow:0 0 0 3px rgba(227,6,19,.25)}`; doc.head.appendChild(st);
+  const mark = () => { doc.querySelectorAll("#dims .dim").forEach(d => d.classList.toggle("atsHi", !!cur && d.textContent.startsWith(MAP[cur]))); };
+  const dimsEl = doc.getElementById("dims"); if (dimsEl) new w.MutationObserver(() => { if (cur) mark(); }).observe(dimsEl, { childList: true });
+  const findLine = (sc, T, k) => { // Hauptmaßlinie: 2 Punkte, länger als Endstrich, Richtung x (Breite), z (Länge), y (Höhe)
+    let best = null, bl = 0; sc.traverse(o => { if (!o.isLine || o.name === "atsHi") return; const a = o.geometry?.attributes?.position; if (!a || a.count !== 2) return;
+      const p1 = new T.Vector3().fromBufferAttribute(a, 0), p2 = new T.Vector3().fromBufferAttribute(a, 1); o.localToWorld(p1); o.localToWorld(p2);
+      const d = p2.clone().sub(p1), len = d.length(); if (len < 0.5) return; const ax = Math.abs(d.x) / len, ay = Math.abs(d.y) / len, az = Math.abs(d.z) / len;
+      const ok = k === "B" ? ax > .99 && Math.abs(p1.y) < .1 : k === "L" ? az > .99 && Math.abs(p1.y) < .1 : ay > .99; if (ok && len > bl) { bl = len; best = [p1, p2]; } });
+    return best; };
+  const clear = () => { if (obj) { obj.parent?.remove(obj); obj.traverse(o => { o.geometry?.dispose(); }); obj = null; } };
+  const draw = () => {
+    const T = w.THREE, sc = w.__atsScene, ren = w.__atsRen, cam = w.__atsCam; clear(); mark(); if (!T || !sc || !cur) { if (ren && sc && cam) ren.render(sc, cam); return; }
+    const ln = findLine(sc, T, cur); if (ln) {
+      const [a, b] = ln, dir = b.clone().sub(a), len = dir.length(); dir.normalize();
+      const mat = new T.MeshBasicMaterial({ color: 0xe30613, depthTest: false }); const g = new T.Group(); g.name = "atsHi"; g.renderOrder = 999;
+      const hl = Math.min(0.45, len * 0.15), rs = 0.035, rc = 0.13;
+      const shaft = new T.Mesh(new T.CylinderGeometry(rs, rs, Math.max(len - 2 * hl, 0.01), 12), mat); shaft.position.copy(a.clone().add(b).multiplyScalar(.5)); shaft.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir); g.add(shaft);
+      [[b, dir], [a, dir.clone().negate()]].forEach(([p, d]) => { const c = new T.Mesh(new T.ConeGeometry(rc, hl, 16), mat); c.position.copy(p.clone().sub(d.clone().multiplyScalar(hl / 2))); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); g.add(c); });
+      g.traverse(o => { o.renderOrder = 999; }); sc.add(g); obj = g; }
+    if (ren && cam) ren.render(sc, cam);
+  };
+  let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(draw, 60); };
+  Object.keys(MAP).forEach(id => { const el = doc.getElementById(id); if (!el) return;
+    el.addEventListener("focus", () => { cur = id; later(); });
+    el.addEventListener("blur", () => { if (cur === id) { cur = null; later(); } });
+    el.addEventListener("input", () => { if (cur === id) { setTimeout(draw, 250); setTimeout(draw, 700); } }); });
+}
 function setupCollapse() {
   const doc = $("#frame")?.contentDocument; if (!doc) return;
   const secs = [...doc.querySelectorAll(".lists > section.sec"), doc.getElementById("atsPrice"), ...doc.querySelectorAll(".info > section.sec, #atsHaftung, #atsImpressum")].filter(Boolean);
