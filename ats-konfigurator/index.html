@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 51; // gleich wie in sw.js
+const VERSION = 52; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -998,7 +998,7 @@ function cleanStep(txt) {
   const nr = id => R.get(id) || [];
   // Laufrollen in der KTS-Bahnaufhängung gehören nicht in die Kranbahn (Nutzer 21.12.2026): diese Einbauten weglassen
   const pnm = p => { const f = E.get(nr(p)[0]); const pr = f && E.get(+(f.match(/#(\d+)/) || [])[1]); return pr ? (pr.match(/^\s*PRODUCT\('([^']*)'/) || [])[1] || "" : ""; };
-  const nDrop = NA.length; for (let i = NA.length - 1; i >= 0; i--) { const [a, b] = nr(NA[i]); if (/^T:ktsSus/.test(pnm(a)) && /^Laufrolle/.test(pnm(b))) NA.splice(i, 1); }
+  const nDrop = NA.length; for (let i = NA.length - 1; i >= 0; i--) { const [a, b] = nr(NA[i]); if (/^T:ktsSus/.test(pnm(a)) && /^(Laufrolle|_haengelasche)/.test(pnm(b))) NA.splice(i, 1); /* Hängelasche stammt von der KBK-Aufhängung und ragt ins KTS-Profil */ }
   const cut = NA.length < nDrop;
   const par = new Set(NA.map(n => nr(n)[0])), chi = new Set(NA.map(n => nr(n)[1]));
   const cand = PD.filter(p => par.has(p) && !chi.has(p)); if (!cand.length) return txt;
