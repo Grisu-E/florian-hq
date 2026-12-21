@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 44; // gleich wie in sw.js
+const VERSION = 45; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -487,7 +487,7 @@ function setupProductLook(doc, top, bar) {
   const sec = id => doc.getElementById(id)?.closest("section");
   const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")]];
   const nav = doc.createElement("nav"); nav.id = "atsJump"; nav.setAttribute("aria-label", "Abschnitte");
-  nav.innerHTML = `<div class="wrap"><a href="#" class="atsBrand" aria-label="KranWerk, nach oben">Kran<b>Werk</b></a>${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
+  nav.innerHTML = `<div class="wrap"><a href="#" class="atsBrand" aria-label="KranWerk Krantechnik, nach oben"><span>Kran<b>Werk</b></span><small>Krantechnik</small></a>${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
   top.before(nav); // grau, rechtsbündig über dem Kopf, klebt beim Scrollen oben
   nav.addEventListener("click", e => {
     if (e.target.closest(".atsBrand")) { e.preventDefault(); w.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -514,7 +514,10 @@ function setupProductLook(doc, top, bar) {
 /* KRANWERK oben links in der Menüzeile wie das VETTER-Logo (21.12.2026) */
 #atsJump .wrap{align-items:flex-end}
 #atsJump a.atsBrand{margin-right:auto;padding:18px 0 14px;margin-bottom:0;border:0;font:600 clamp(28px,2.6vw,38px)/1 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.03em;color:#e30613}
+#atsJump a.atsBrand{display:inline-flex;flex-direction:column;align-items:flex-end;padding:14px 0 10px}
 #atsJump a.atsBrand b{font-weight:inherit;color:inherit}
+#atsJump a.atsBrand small,.top h1.kwh::after{font:600 .42em/1.15 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.04em;text-transform:none;color:#fff;margin-top:.12em}
+.top h1.kwh{display:inline-flex;flex-direction:column;align-items:flex-end}.top h1.kwh::after{content:"Krantechnik";font-size:.5em;margin-top:-.15em}.top h1.kwh .kwn{line-height:1.05}
 @media(min-width:961px){.top h1,.top h1.kwh{display:none}.top .wrap{padding-top:10px}}
 @media(max-width:960px){#atsJump .wrap{justify-content:flex-start;gap:24px}#atsJump a.atsBrand{display:none}}
 @media(min-width:961px){html body .main>.right{top:58px!important;max-height:calc(100vh - 70px)!important}}
