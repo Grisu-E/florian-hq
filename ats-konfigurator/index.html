@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 62; // gleich wie in sw.js
+const VERSION = 63; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -368,6 +368,22 @@ function fixKtsParts(d) {
     const drop = c => ymin.get(c) < -1700 || (ymin.get(c) < -1400 && ymax.get(c) > -350);
     const keepT = []; for (let t = 0; t < I.length; t += 3) if (!drop(f(I[t]))) keepT.push(I[t], I[t + 1], I[t + 2]);
     if (keepT.length < I.length) g.i = enc(new Uint8Array(new Uint16Array(keepT).buffer));
+  }
+  /* Kettenzug wie ELECTROLIFT (Nutzer 21.12.2026): Elektrohaube, Logoschild, Kettenspeicher und Halter schwarz (Material cap), Getriebe und Motor bleiben im Material hoist (rot) */
+  const H = d?.parts?.ktsHoist;
+  if (H?.hoist?.p && H?.hoist?.i && H?.cap?.p && H?.cap?.i) {
+    const dec = v => { const pb = b64(v.p), ib = b64(v.i); return [new Int16Array(pb.buffer.slice(pb.byteOffset, pb.byteOffset + pb.length)), new Uint16Array(ib.buffer.slice(ib.byteOffset, ib.byteOffset + ib.length))]; };
+    const [P, I] = dec(H.hoist), [CP, CI] = dec(H.cap), n = P.length / 3;
+    const par = Int32Array.from({ length: n }, (_, i) => i), f = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, un = (a, b) => { a = f(a); b = f(b); if (a !== b) par[a] = b; };
+    for (let t = 0; t < I.length; t += 3) { un(I[t], I[t + 1]); un(I[t], I[t + 2]); }
+    const seen = new Map(); for (let i = 0; i < n; i++) { const k = P[3 * i] + "," + P[3 * i + 1] + "," + P[3 * i + 2]; if (seen.has(k)) un(i, seen.get(k)); else seen.set(k, i); }
+    const xmin = new Map(), zmax = new Map(); for (let i = 0; i < n; i++) { const c = f(i); xmin.set(c, Math.min(xmin.get(c) ?? 1e9, P[3 * i])); zmax.set(c, Math.max(zmax.get(c) ?? -1e9, P[3 * i + 2])); }
+    const black = c => xmin.get(c) > 300 || zmax.get(c) < -900;
+    const keepP = [], keepI = [], mapK = new Map(), addP = [...CP], addI = [...CI], mapB = new Map();
+    const put = (i, arr, idx, map) => { if (!map.has(i)) { map.set(i, arr.length / 3); arr.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); } idx.push(map.get(i)); };
+    for (let t = 0; t < I.length; t += 3) { const b = black(f(I[t])); for (let j = 0; j < 3; j++) b ? put(I[t + j], addP, addI, mapB) : put(I[t + j], keepP, keepI, mapK); }
+    if (mapB.size && addP.length / 3 < 65536) { const e16 = a => enc(new Uint8Array(new Int16Array(a).buffer)), u16 = a => enc(new Uint8Array(new Uint16Array(a).buffer));
+      H.hoist = { p: e16(keepP), i: u16(keepI) }; H.cap = { p: e16(addP), i: u16(addI) }; }
   }
   /* Dreieckszahl je Teil merken, damit die 3D-Teile in der Szene wiedererkannt werden (Einspeisung an der Brücke) */
   const cnt = new Map(); for (const [pn, mats] of Object.entries(d.parts || {})) for (const v of Object.values(mats || {})) { if (!v?.i) continue; const c = Math.floor(atob(v.i).length / 2); cnt.set(c, cnt.has(c) && cnt.get(c) !== pn ? null : pn); }
@@ -960,7 +976,10 @@ function setupHook() {
   const pendant = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; let hit = null;
     sc.traverse(o => { if (hit || !o.isMesh || o.isInstancedMesh) return; const g = o.geometry, a = g?.attributes?.position; if (!a) return;
       if (!g.userData.atsPend) { if (g.userData.atsNo || a.count < 100) return; let mn = 1e9; for (let i = 1; i < a.array.length; i += 3) if (a.array[i] < mn) mn = a.array[i];
-        if (Math.abs(mn - PB) > 0.002) { g.userData.atsNo = 1; return; } g.userData.atsPend = { o: Float32Array.from(a.array), dy: 0 }; }
+        if (Math.abs(mn - PB) > 0.002) { g.userData.atsNo = 1; return; } g.userData.atsPend = { o: Float32Array.from(a.array), dy: 0 };
+        /* Steuerschalter gelb (wie ELECTROLIFT-Bild), Rest bleibt dunkel */
+        const cd = o.material.color.clone(), cy = new T.Color(0xc79600), col = new Float32Array(a.count * 3); for (let t = 0; t + 2 < a.count; t += 3) { const yl = Math.max(a.array[3 * t + 1], a.array[3 * t + 4], a.array[3 * t + 7]), c = yl <= PT + 1e-4 ? cy : cd; for (let j = t; j < t + 3; j++) { col[3 * j] = c.r; col[3 * j + 1] = c.g; col[3 * j + 2] = c.b; } }
+        g.setAttribute("color", new T.BufferAttribute(col, 3)); o.material = o.material.clone(); o.material.color.setHex(0xffffff); o.material.vertexColors = true; o.material.needsUpdate = true; }
       hit = o; });
     if (!hit) { pPos = null; return; } const g = hit.geometry, u = g.userData.atsPend, v = new T.Vector3(0, PB, 0); hit.updateMatrixWorld(true);
     const c = hit.localToWorld(new T.Vector3(-0.109, 0, -0.095)); pPos = [c.x, c.z];
@@ -1022,7 +1041,7 @@ function setupHook() {
       src.forEach(f => { const c = new T.Mesh(f.geometry, f.material); c.userData.atsFeed = 1; c.userData.keep = 1; c.position.copy(e.position); c.rotation.set(0, -Math.PI / 2, 0); c.castShadow = true; c.receiveShadow = true; e.parent.add(c); }); });
     if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
   /* Kettenzug rot statt blau (Nutzer 21.12.2026): Material des Hubwerks (0x0b47a8) auf VETTER-Rot */
-  const red = () => { const sc = w.__atsScene; if (!sc) return; let ch = false; sc.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.color && m.color.getHex() === 0x0b47a8) { m.color.setHex(0x8f0006); ch = true; } });
+  const red = () => { const sc = w.__atsScene; if (!sc) return; let ch = false; sc.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.color && m.color.getHex() === 0x0b47a8) { m.color.setHex(0xa31103); ch = true; } });
     if (ch && w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
   /* Traglastschild mittig an beiden Seiten des Kranträgers (Nutzer 21.12.2026) */
   let signKey = "";
