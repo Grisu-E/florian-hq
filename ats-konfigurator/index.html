@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 55; // gleich wie in sw.js
+const VERSION = 56; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -360,6 +360,9 @@ function fixKtsParts(d) {
     const keepT = []; for (let t = 0; t < I.length; t += 3) if (!drop(f(I[t]))) keepT.push(I[t], I[t + 1], I[t + 2]);
     if (keepT.length < I.length) g.i = enc(new Uint8Array(new Uint16Array(keepT).buffer));
   }
+  /* Dreieckszahl je Teil merken, damit die 3D-Teile in der Szene wiedererkannt werden (Einspeisung an der Brücke) */
+  const cnt = new Map(); for (const [pn, mats] of Object.entries(d.parts || {})) for (const v of Object.values(mats || {})) { if (!v?.i) continue; const c = Math.floor(atob(v.i).length / 2); cnt.set(c, cnt.has(c) && cnt.get(c) !== pn ? null : pn); }
+  window.__ktsCnt = cnt;
   return d;
 }
 function mount(html, allowed, verboten, fileFn) {
@@ -853,7 +856,7 @@ function setupHook() {
   H.addEventListener("input", sync); H.addEventListener("change", () => setTimeout(sync, 0));
   apply();
   const prev = w.__atsAfter; let busy = false;
-  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); } catch (e) { console.warn("hook", e); } busy = false; };
+  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); feed(); } catch (e) { console.warn("hook", e); } busy = false; };
   /* Fernbedienung: im Teil ktsHoist (Material dark) Steuerschalter y < -1,8022 m, Kabel von -0,5 bis -1,8022 m (lokal, Meter) */
   const PB = -2.0795, PT = -1.8022, CT = -0.5;
   const pendant = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; let hit = null;
@@ -874,16 +877,41 @@ function setupHook() {
   let pPos = null;
   const person = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return;
     let P = sc.getObjectByName("atsPerson");
-    if (!P) { P = new T.Group(); P.name = "atsPerson"; const m = new T.MeshStandardMaterial({ color: 0x2b3236, roughness: .7 });
-      const add = (geo, x, y, z, rz = 0, sx = 1, sz = 1) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.scale.set(sx, 1, sz); o.castShadow = true; P.add(o); };
-      [-1, 1].forEach(s => { add(new T.CylinderGeometry(.068, .055, .86, 14), s * .095, .43, 0); add(new T.SphereGeometry(.068, 12, 8), s * .095, .86, 0);
-        add(new T.CylinderGeometry(.048, .04, .66, 12), s * .245, 1.18, 0, s * .1); add(new T.SphereGeometry(.048, 10, 8), s * .21, 1.5, 0); });
-      add(new T.CylinderGeometry(.2, .17, .66, 18), 0, 1.2, 0, 0, 1, .55); add(new T.SphereGeometry(.2, 18, 10), 0, 1.5, 0, 0, 1, .55);
-      add(new T.CylinderGeometry(.05, .055, .1, 10), 0, 1.6, 0); add(new T.SphereGeometry(.105, 18, 14), 0, 1.695, 0);
+    if (!P) { P = new T.Group(); P.name = "atsPerson";
+      const mat = c => new T.MeshStandardMaterial({ color: c, roughness: .72, metalness: 0 });
+      const mSkin = mat(0xa8755a), mJack = mat(0xa50d1f), mPants = mat(0x1d252d), mShoe = mat(0x15191c), mHelm = mat(0xf2f2f2), mStripe = mat(0xe8eaec);
+      const V = (x, y, z) => new T.Vector3(x, y, z), up = V(0, 1, 0);
+      const mesh = (geo, m, pos, sc) => { const o = new T.Mesh(geo, m); if (pos) o.position.copy(pos); if (sc) o.scale.set(...sc); o.castShadow = true; P.add(o); return o; };
+      const ball = (m, pos, r, sc) => mesh(new T.SphereGeometry(r, 20, 14), m, pos, sc);
+      const limb = (m, a, b, ra, rb) => { const d = b.clone().sub(a), o = mesh(new T.CylinderGeometry(rb, ra, d.length(), 20, 1, true), m, a.clone().add(b).multiplyScalar(.5));
+        o.quaternion.setFromUnitVectors(up, d.normalize()); ball(m, a, ra); ball(m, b, rb); };
+      const lathe = (pts, m, y, sz) => { const o = mesh(new T.LatheGeometry(pts.map(([r, h]) => new T.Vector2(r, h)), 28), m, V(0, y, 0), [1, 1, sz]); return o; };
+      [-1, 1].forEach(sd => { const x = sd * .085;
+        ball(mShoe, V(x, .045, .045), .06, [1, .75, 1.9]);
+        limb(mPants, V(x, .1, 0), V(x * 1.02, .5, .01), .05, .062);
+        limb(mPants, V(x * 1.02, .5, .01), V(x, .9, 0), .062, .075); });
+      lathe([[0, 0], [.17, 0], [.172, .06], [.16, .16], [.152, .25], [.162, .36], [.175, .45], [.178, .5], [.15, .55], [.1, .58], [.055, .6], [0, .6]], mJack, .86, .6);
+            [1.0, 1.05].forEach(y => lathe([[.158, 0], [.161, 0], [.161, .014], [.158, .014]], mStripe, y, .61));
+      limb(mSkin, V(0, 1.44, 0), V(0, 1.56, .005), .048, .045);
+      ball(mSkin, V(0, 1.655, .008), .1, [.92, 1.12, 1.02]);
+      lathe([[0, .1], [.05, .095], [.09, .075], [.112, .04], [.12, 0], [.0, 0]], mHelm, 1.69, 1.08);
+      lathe([[.12, 0], [.14, 0], [.14, .008], [.12, .008]], mHelm, 1.688, 1.12);
+      limb(mJack, V(-.18, 1.39, 0), V(-.215, 1.13, -.01), .055, .045);
+      limb(mJack, V(-.215, 1.13, -.01), V(-.22, .9, .035), .045, .038); ball(mSkin, V(-.22, .86, .04), .04, [.8, 1.2, 1]);
+      limb(mJack, V(.18, 1.39, 0), V(.235, 1.15, .08), .055, .045);
+      limb(mJack, V(.235, 1.15, .08), V(.21, 1.13, .29), .045, .038); ball(mSkin, V(.205, 1.125, .325), .042, [1, .9, 1.2]);
       sc.add(P); }
     const B = +(doc.getElementById("B")?.value || 0) / 1000, L = +(doc.getElementById("L")?.value || 0) / 1000;
-    const [x, z] = pPos || [B / 2, L / 2]; P.position.set(x + .5, 0, z + .3); P.rotation.y = Math.atan2(-.5, -.3); };
-  pendant(); person();
+    const [x, z] = pPos || [B / 2, L / 2]; const th = Math.atan2(-.5, -.3), v = new T.Vector3(.205, 0, .325).applyAxisAngle(new T.Vector3(0, 1, 0), th); P.position.set(x - v.x, 0, z - v.z); P.rotation.y = th; };
+  /* Einspeisung auch am Kranträger, auf Seite A wie an der Kranbahn (Nutzer 21.12.2026): Endkappe am Trägeranfang (Drehung +90°) durch die Einspeisung ersetzen */
+  const feed = () => { const sc = w.__atsScene, T = w.THREE, C = window.__ktsCnt; if (!sc || !T || !C) return;
+    const ends = [], feeds = []; sc.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.atsFeed) return; const nm = C.get(o.geometry?.attributes?.position?.count);
+      if (nm === "ktsEnd" && o.visible && Math.abs(o.rotation.y - Math.PI / 2) < 1e-3) ends.push(o); else if (nm === "ktsFeed" && Math.abs(o.rotation.y) < 1e-3) feeds.push(o); });
+    if (!ends.length || !feeds.length) return; const f0 = feeds[0].position, src = feeds.filter(f => f.position.distanceTo(f0) < 1e-4), done = new Set();
+    ends.forEach(e => { e.visible = false; const k = e.position.toArray().map(v => v.toFixed(4)).join(); if (done.has(k)) return; done.add(k);
+      src.forEach(f => { const c = new T.Mesh(f.geometry, f.material); c.userData.atsFeed = 1; c.userData.keep = 1; c.position.copy(e.position); c.rotation.set(0, -Math.PI / 2, 0); c.castShadow = true; c.receiveShadow = true; e.parent.add(c); }); });
+    if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  pendant(); person(); feed();
   if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam);
 }
 /* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
@@ -1080,6 +1108,29 @@ function cleanStep(txt) {
   const pnm = p => { const f = E.get(nr(p)[0]); const pr = f && E.get(+(f.match(/#(\d+)/) || [])[1]); return pr ? (pr.match(/^\s*PRODUCT\('([^']*)'/) || [])[1] || "" : ""; };
   const nDrop = NA.length; for (let i = NA.length - 1; i >= 0; i--) { const [a, b] = nr(NA[i]); if (/^T:ktsSus/.test(pnm(a)) && /^(Laufrolle|_haengelasche|_kugelstange_KBK)/.test(pnm(b))) NA.splice(i, 1); /* Hängelasche stammt von der KBK-Aufhängung und ragt ins KTS-Profil */ }
   const cut = NA.length < nDrop;
+  /* Fernbedienung immer 1 m über Boden (Nutzer 21.12.2026): Steuerschalter im Kettenzug verschieben, Gewebeschlauch unterhalb -500 mm mitziehen */
+  let mod = false;
+  try {
+    const fnum = v => { const x = (+v).toFixed(4).replace(/\.?0+$/, ""); return x.includes(".") ? x : x + "."; };
+    const ptOf = id => { const mm = (E.get(id) || "").match(/^\s*CARTESIAN_POINT\(\s*'[^']*'\s*,\s*\(([^()]*)\)\s*\)\s*$/); return mm ? mm[1].split(",").map(Number) : null; };
+    const setPt = (id, q) => E.set(id, E.get(id).replace(/\(([^()]*)\)\s*\)\s*$/, "(" + q.map(fnum).join(",") + "))"));
+    const dirOf = id => { const mm = (E.get(id) || "").match(/DIRECTION\(\s*'[^']*'\s*,\s*\(([^()]*)\)/); return mm ? mm[1].split(",").map(Number) : null; };
+    const pdBy = rx => PD.find(q => rx.test(pnm(q)));
+    const naOf = c => NA.find(n => nr(n)[1] === c);
+    const place = n => { const s1 = (PDS.get(n) || [])[0], cd = s1 && (CDSR.get(s1) || [])[0]; if (!cd) return null;
+      const idt = nr(nr(cd)[0]).find(j => /^\s*ITEM_DEFINED_TRANSFORMATION/.test(E.get(j) || "")); if (!idt) return null; return nr(nr(idt)[1]); };
+    const hp = pdBy(/^T:ktsHoist/), pp = pdBy(/^_Steuerschalter_DSC/), sp = pdBy(/^_Gewebeschlauch/);
+    const hA = hp && place(naOf(hp)), pA = pp && place(naOf(pp)), sA = sp && place(naOf(sp));
+    if (hA && pA && sA) {
+      const hy = ptOf(hA[0])[1], P0 = ptOf(pA[0]), Z = dirOf(sA[1]), X = dirOf(sA[2]);
+      const Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]];
+      const dy = Math.min(850, 1000 - (hy + P0[1] - 100.7));
+      if (Math.abs(dy) > 1 && Y[1] > 0.9) { const k = dy / Y[1];
+        setPt(pA[0], P0.map((v, i) => v + k * Y[i]));
+        const sdr = ((SDR.get((PDS.get(sp) || [])[0]) || [])[0]), seen = new Set(), st = sdr ? [nr(sdr)[1]] : [];
+        while (st.length) { const i = st.pop(); if (seen.has(i) || !E.has(i)) continue; seen.add(i); const q = ptOf(i); if (q && q.length === 3) { if (q[1] < -500) setPt(i, [q[0], q[1] + k, q[2]]); continue; } nr(i).forEach(j => st.push(j)); }
+        mod = true; } }
+  } catch (e) { console.warn("Fernbedienung", e); }
   const par = new Set(NA.map(n => nr(n)[0])), chi = new Set(NA.map(n => nr(n)[1]));
   const cand = PD.filter(p => par.has(p) && !chi.has(p)); if (!cand.length) return txt;
   const nKids = p => NA.filter(n => nr(n)[0] === p).length; // Wurzel = oberste Baugruppe mit den meisten direkt verbauten Teilen
@@ -1088,7 +1139,7 @@ function cleanStep(txt) {
   const byName = fn ? cand.filter(p => prodName(p) === fn) : [];
   const roots = [byName.length === 1 ? byName[0] : cand.reduce((a, b) => nKids(b) > nKids(a) ? b : a)];
   const livePD = new Set(roots), q = [...roots]; while (q.length) { const p = q.pop(); NA.forEach(n => { const [a, b] = nr(n); if (a === p && !livePD.has(b)) { livePD.add(b); q.push(b); } }); }
-  if (livePD.size === PD.length && !cut) return txt; // nichts Loses drin
+  if (livePD.size === PD.length && !cut && !mod) return txt; // nichts Loses drin
   const L = new Set(), add = id => { const st = [id]; while (st.length) { const i = st.pop(); if (L.has(i) || !E.has(i)) continue; L.add(i); nr(i).forEach(j => st.push(j)); } };
   livePD.forEach(p => (PDS.get(p) || []).forEach(s1 => { add(s1); (SDR.get(s1) || []).forEach(add); }));
   NA.forEach(n => { if (!livePD.has(nr(n)[0])) return; (PDS.get(n) || []).forEach(s1 => (CDSR.get(s1) || []).forEach(add)); });
