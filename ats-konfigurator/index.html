@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 45; // gleich wie in sw.js
+const VERSION = 46; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -352,7 +352,7 @@ window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
 var _J;try{Object.defineProperty(window,"jspdf",{configurable:true,get:function(){return _J},set:function(v){_J=v;queueMicrotask(function(){try{var A=_J.jsPDF.API,at=A.autoTable;if(A.__ats)return;A.__ats=1;Object.defineProperty(A,"autoTable",{configurable:true,enumerable:true,get:function(){return at&&function(o){try{if(o&&o.body&&P.__atsFixPdfRows)o.body=P.__atsFixPdfRows(o.body,document)}catch(e){}return at.apply(this,arguments)}},set:function(f){at=f}})}catch(e){}})}})}catch(e){}
-var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s,c){window.__atsScene=s;window.__atsRen=r;window.__atsCam=c;return rr.apply(this,arguments)};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
+var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s,c){window.__atsScene=s;window.__atsRen=r;window.__atsCam=c;var x=rr.apply(this,arguments);try{window.__atsAfter&&window.__atsAfter()}catch(e){}return x};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
 var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.innerHTML='<span class="kwsub">ATS-120 Konfigurator</span> · Freistehendes Aluminium-Traggerüst für Hängekrane'}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 .top h1.kwh{display:flex;align-items:center;gap:12px}.top h1.kwh .kwlogo{width:1.25em;height:1.25em;flex:none;border-radius:.3em;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.top h1.kwh .kwn{font-weight:900;letter-spacing:-.01em}.top h1.kwh b{color:#ff6b7f;font-weight:900}
 /* Schiefer Boden: leeres Feld ohne graue 0 */
@@ -793,37 +793,83 @@ function setupHaftung() {
   }
 }
 /* Stückliste, Sägeliste und Preis: Klick auf die Überschrift klappt auf und zu (Download-Knöpfe bleiben sichtbar) */
-/* Klick in Länge/Breite/Höhe: rote Maßpfeile in der 3D-Ansicht + rotes Maß-Etikett (21.12.2026) */
+/* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
+   des Konfigurators, alle anderen Maße werden aus Stützen und Eingaben berechnet (Szene in Metern, x quer, z Fahrrichtung, y oben). */
 function setupDimHi() {
-  const doc = $("#frame")?.contentDocument, w = $("#frame")?.contentWindow; if (!doc || !w || doc.__atsDimHi) return; doc.__atsDimHi = 1;
-  const MAP = { L: "Länge", B: "Breite", H: "Höhe" };
-  let cur = null, obj = null;
-  const st = doc.createElement("style"); st.textContent = `.dims .dim.atsHi{background:#e30613!important;color:#fff!important;z-index:5;box-shadow:0 0 0 3px rgba(227,6,19,.25)}`; doc.head.appendChild(st);
-  const mark = () => { doc.querySelectorAll("#dims .dim").forEach(d => d.classList.toggle("atsHi", !!cur && d.textContent.startsWith(MAP[cur]))); };
+  const fr = $("#frame"), doc = fr?.contentDocument, w = fr?.contentWindow; if (!doc || !w || doc.__atsDimHi) return; doc.__atsDimHi = 1;
+  const MAIN = { L: "Länge", B: "Breite", H: "Höhe" };
+  let cur = null, obj = null, labs = [];
+  const st = doc.createElement("style");
+  st.textContent = `.dims .dim.atsHi{background:#e30613!important;color:#fff!important;z-index:5;box-shadow:0 0 0 3px rgba(227,6,19,.25)}
+#atsHiLab{position:absolute;inset:0;pointer-events:none;z-index:6}#atsHiLab span{position:absolute;transform:translate(-50%,-50%);background:#e30613;color:#fff;font:600 12.5px "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;padding:3px 8px;white-space:nowrap;box-shadow:0 0 0 3px rgba(227,6,19,.25)}`;
+  doc.head.appendChild(st);
+  const view = doc.querySelector(".main>.right .view") || doc.getElementById("dims")?.parentNode;
+  const lab = doc.createElement("div"); lab.id = "atsHiLab"; view?.appendChild(lab);
+  const mark = () => { doc.querySelectorAll("#dims .dim").forEach(d => d.classList.toggle("atsHi", !!cur && !!MAIN[cur] && d.textContent.startsWith(MAIN[cur]))); };
   const dimsEl = doc.getElementById("dims"); if (dimsEl) new w.MutationObserver(() => { if (cur) mark(); }).observe(dimsEl, { childList: true });
-  const findLine = (sc, T, k) => { // Hauptmaßlinie: 2 Punkte, länger als Endstrich, Richtung x (Breite), z (Länge), y (Höhe)
+  const num = id => +(doc.getElementById(id)?.value || 0);
+  const fmt = v => Math.round(v).toLocaleString("de-DE");
+  const findLine = (sc, T, k) => {
     let best = null, bl = 0; sc.traverse(o => { if (!o.isLine || o.name === "atsHi") return; const a = o.geometry?.attributes?.position; if (!a || a.count !== 2) return;
       const p1 = new T.Vector3().fromBufferAttribute(a, 0), p2 = new T.Vector3().fromBufferAttribute(a, 1); o.localToWorld(p1); o.localToWorld(p2);
       const d = p2.clone().sub(p1), len = d.length(); if (len < 0.5) return; const ax = Math.abs(d.x) / len, ay = Math.abs(d.y) / len, az = Math.abs(d.z) / len;
       const ok = k === "B" ? ax > .99 && Math.abs(p1.y) < .1 : k === "L" ? az > .99 && Math.abs(p1.y) < .1 : ay > .99; if (ok && len > bl) { bl = len; best = [p1, p2]; } });
     return best; };
-  const clear = () => { if (obj) { obj.parent?.remove(obj); obj.traverse(o => { o.geometry?.dispose(); }); obj = null; } };
-  const draw = () => {
-    const T = w.THREE, sc = w.__atsScene, ren = w.__atsRen, cam = w.__atsCam; clear(); mark(); if (!T || !sc || !cur) { if (ren && sc && cam) ren.render(sc, cam); return; }
-    const ln = findLine(sc, T, cur); if (ln) {
-      const [a, b] = ln, dir = b.clone().sub(a), len = dir.length(); dir.normalize();
-      const mat = new T.MeshBasicMaterial({ color: 0xe30613, depthTest: false }); const g = new T.Group(); g.name = "atsHi"; g.renderOrder = 999;
-      const hl = Math.min(0.45, len * 0.15), rs = 0.035, rc = 0.13;
-      const shaft = new T.Mesh(new T.CylinderGeometry(rs, rs, Math.max(len - 2 * hl, 0.01), 12), mat); shaft.position.copy(a.clone().add(b).multiplyScalar(.5)); shaft.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir); g.add(shaft);
-      [[b, dir], [a, dir.clone().negate()]].forEach(([p, d]) => { const c = new T.Mesh(new T.ConeGeometry(rc, hl, 16), mat); c.position.copy(p.clone().sub(d.clone().multiplyScalar(hl / 2))); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); g.add(c); });
-      g.traverse(o => { o.renderOrder = 999; }); sc.add(g); obj = g; }
-    if (ren && cam) ren.render(sc, cam);
+  // Stützen aus der Szene: senkrechte Profile ~120 mm, die am Boden beginnen
+  const columns = (sc, T) => { const out = [], bx = new T.Box3(); sc.traverse(o => { if (!o.isMesh || o.name === "atsHi") return; bx.setFromObject(o);
+      const sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, sy = bx.max.y - bx.min.y;
+      if (sy > 1 && sx > .09 && sx < .14 && sz > .09 && sz < .14 && bx.min.y < .45) out.push({ x: (bx.min.x + bx.max.x) / 2, z: (bx.min.z + bx.max.z) / 2, y0: bx.min.y, y1: bx.max.y }); });
+    const zs = [...new Set(out.map(c => Math.round(c.z * 100)))].sort((a, b) => a - b).map(v => v / 100);
+    const xs = [...new Set(out.map(c => Math.round(c.x * 100)))].sort((a, b) => a - b).map(v => v / 100);
+    return { cols: out, zs, xs }; };
+  const segs = (sc, T) => {
+    const V = (x, y, z) => new T.Vector3(x, y, z);
+    if (MAIN[cur]) { const ln = findLine(sc, T, cur); return ln ? [{ a: ln[0], b: ln[1] }] : []; }
+    const { cols, zs, xs } = columns(sc, T); if (zs.length < 2 || xs.length < 2) return [];
+    const H = num("H") / 1000, c1 = xs[0], c2 = xs[xs.length - 1], B = num("B") / 1000, P = .06;
+    const s1 = c1 + P + num("x0") / 1000, s2 = c2 - P - num("x0") / 1000, z0 = zs[0] - P, zN = zs[zs.length - 1] + P;
+    const cz = w.__atsCam?.position?.z ?? 0, zn = zs.reduce((a, b) => Math.abs(b - cz) < Math.abs(a - cz) ? b : a); // Portal, das der Kamera am nächsten ist
+    if (cur === "ue") return [{ a: V(0, H + .2, zn), b: V(c1 - P, H + .2, zn), t: `Überhang ${fmt(num("ue"))} mm` }, { a: V(c2 + P, H + .2, zn), b: V(B, H + .2, zn) }];
+    if (cur === "x0") return [{ a: V(c1 + P, H - .05, zn), b: V(s1, H - .05, zn), t: `Abstand X ${fmt(num("x0"))} mm` }, { a: V(s2, H - .05, zn), b: V(c2 - P, H - .05, zn) }];
+    if (cur === "ov") { const o = num("ov") / 1000; if (o < .01) return [];
+      const t = `Überstand ${fmt(num("ov"))} mm`, near = Math.abs(zN - cz) < Math.abs(z0 - cz);
+      return [{ a: V(s1, H - .15, z0 - o), b: V(s1, H - .15, z0), t: near ? "" : t }, { a: V(s1, H - .15, zN), b: V(s1, H - .15, zN + o), t: near ? t : "" }]; }
+    if (cur === "amax") return zs.slice(1).map((z, i) => ({ a: V(c2 + .45, .02, zs[i]), b: V(c2 + .45, .02, z), t: i ? "" : `Portalabstand ${fmt((z - zs[i]) * 1000)} mm` }));
+    if (cur.startsWith("i")) { const i = +cur.slice(1); if (i + 1 >= zs.length) return [];
+      return [{ a: V(c2 + .45, .02, zs[i]), b: V(c2 + .45, .02, zs[i + 1]), t: `Feld ${i + 1}: ${fmt(num(cur) || (zs[i + 1] - zs[i]) * 1000)} mm` }]; }
+    if (cur.startsWith("f")) { const k = +cur.slice(1) - 1, pi = Math.floor(k / 2), si = k % 2; if (pi >= zs.length) return [];
+      const x = si ? c2 : c1, z = zs[pi], dz = (+(doc.querySelector(`input[data-fl="${k + 1}"]`)?.value || 0)) / 1000, xo = x + (si ? .25 : -.25);
+      const t = `S${k + 1}: Boden ${dz > 0 ? "+" : ""}${fmt(dz * 1000)} mm`;
+      return Math.abs(dz) < .005 ? [{ a: V(xo, 0, z), b: V(xo, 0, z), t, dot: 1 }] : [{ a: V(xo, 0, z), b: V(xo, dz, z), t }]; }
+    return [];
   };
-  let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(draw, 60); };
-  Object.keys(MAP).forEach(id => { const el = doc.getElementById(id); if (!el) return;
-    el.addEventListener("focus", () => { cur = id; later(); });
-    el.addEventListener("blur", () => { if (cur === id) { cur = null; later(); } });
-    el.addEventListener("input", () => { if (cur === id) { setTimeout(draw, 250); setTimeout(draw, 700); } }); });
+  const place = () => { const cam = w.__atsCam, cv = view?.querySelector("canvas"), T = w.THREE; if (!lab) return;
+    if (!cur || !cam || !cv || !T) { lab.innerHTML = ""; return; } const W = cv.clientWidth, Hh = cv.clientHeight, ox = cv.offsetLeft, oy = cv.offsetTop;
+    lab.innerHTML = labs.map(([p, t]) => { const q = p.clone().project(cam); if (q.z > 1) return ""; return `<span style="left:${(ox + (q.x + 1) / 2 * W).toFixed(0)}px;top:${(oy + (1 - q.y) / 2 * Hh).toFixed(0)}px">${esc(t)}</span>`; }).join(""); };
+  w.__atsAfter = place;
+  const clear = () => { if (obj) { obj.parent?.remove(obj); obj.traverse(o => o.geometry?.dispose()); obj = null; } labs = []; };
+  const draw = () => {
+    const T = w.THREE, sc = w.__atsScene, ren = w.__atsRen, cam = w.__atsCam; clear(); mark();
+    if (T && sc && cur) {
+      const mat = new T.MeshBasicMaterial({ color: 0xe30613, depthTest: false }); const g = new T.Group(); g.name = "atsHi";
+      segs(sc, T).forEach(({ a, b, t, dot }) => {
+        if (dot) { const s = new T.Mesh(new T.SphereGeometry(.07, 16, 12), mat); s.position.copy(a); g.add(s); }
+        else { const dir = b.clone().sub(a), len = dir.length(); if (len < .005) return; dir.normalize();
+          const hl = Math.min(.35, len * .35), rs = .045, rc = .14;
+          if (len > 2 * hl + .01) { const sh = new T.Mesh(new T.CylinderGeometry(rs, rs, len - 2 * hl, 10), mat); sh.position.copy(a.clone().add(b).multiplyScalar(.5)); sh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir); g.add(sh); }
+          [[b, dir], [a, dir.clone().negate()]].forEach(([p, d]) => { const c = new T.Mesh(new T.ConeGeometry(rc, hl, 16), mat); c.position.copy(p.clone().sub(d.clone().multiplyScalar(hl / 2))); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); g.add(c); }); }
+        if (t) labs.push([a.clone().add(b).multiplyScalar(.5).add(new T.Vector3(0, dot ? .25 : .12, 0)), t]);
+      });
+      g.traverse(o => { o.renderOrder = 999; }); sc.add(g); obj = g;
+    }
+    if (ren && sc && cam) ren.render(sc, cam); else place();
+  };
+  let tm = 0; const later = d => { clearTimeout(tm); tm = setTimeout(draw, d || 60); };
+  const keyOf = el => !el || el.tagName !== "INPUT" ? null : MAIN[el.id] || ["ue", "x0", "ov", "amax"].includes(el.id) ? el.id : el.dataset.i !== undefined ? "i" + el.dataset.i : el.dataset.fl !== undefined ? "f" + el.dataset.fl : null;
+  doc.addEventListener("focusin", e => { const k = keyOf(e.target); if (k) { cur = k; later(); } });
+  doc.addEventListener("focusout", e => { const k = keyOf(e.target); if (k && k === cur) { cur = null; later(); } });
+  const upd = e => { if (cur && keyOf(e.target) === cur) { later(250); setTimeout(draw, 700); } };
+  doc.addEventListener("input", upd); doc.addEventListener("change", upd);
 }
 function setupCollapse() {
   const doc = $("#frame")?.contentDocument; if (!doc) return;
