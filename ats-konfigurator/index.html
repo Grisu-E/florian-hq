@@ -95,7 +95,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 @media(max-width:620px){header nav button{padding:7px 10px}header nav .lbl{display:none}}
 /* KranWerk-Design für die Hülle */
 :root{color-scheme:light;--bg:#f1f2f2;--card:#fff;--ink:#3a4246;--mut:#6f7476;--line:#dfe2e2;--soft:#f6f7f7;--navy:#485156;--navy-d:#3a4246;--red:#e30613;--pri:#485156;--pri-soft:#e9ebeb;--ok:#2e8540;--ok-soft:#e3f1e6;--warn:#8a5d00;--warn-soft:#fbf0d6;--crit:#c00511;--crit-soft:#fde4e5}
-body{font:400 16px/1.55 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif}
+body{font:400 16px/1.55 "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif}
 h1,h2,h3{font-family:"Futura","Jost","Futura PT",sans-serif;font-variation-settings:normal;letter-spacing:.02em;font-weight:600}
 h2.t,.auth h2{text-transform:uppercase;color:#e30613}
 :focus-visible{outline-color:rgba(227,6,19,.55)}
@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 40; // gleich wie in sw.js
+const VERSION = 41; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -286,7 +286,7 @@ const KW_THEME = `<link href="https://fonts.googleapis.com/css2?family=Jost:wght
 /* KranWerk-Design (Stil wie Industrie-Krantechnik: Schiefergrau, Signalrot, schmale Versalien) */
 :root,:root[data-theme]{color-scheme:light;--bg:#f1f2f2;--card:#fff;--ink:#3a4246;--mut:#6f7476;--line:#e1e3e3;--line2:#c9cdce;--soft:#f6f7f7;--navy:#485156;--navy2:#e9ebeb;--red:#e30613;--ok:#2e8540;--warn:#c98a00;
 --a-bg:#fff;--a-ln:#c9cdce;--a-ac:#e30613;--k-bg:#fff;--k-ln:#c9cdce;--k-ac:#e30613;--p-bg:#fff;--p-ln:#c9cdce;--p-ac:#e30613;--n-bg:#fff;--n-ln:#c9cdce;--n-ac:#485156;--alu2:#c9d0d6}
-body{background:#fff;color:var(--ink);font:400 16px/1.55 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.005em}
+body{background:#fff;color:var(--ink);font:400 16px/1.55 "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;letter-spacing:.005em}
 h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Futura","Jost","Futura PT",sans-serif!important;font-variation-settings:normal;letter-spacing:.02em}
 /* Kopf: Schiefergrau, Titel in Versalien, schlichte Unterzeile (rotes Band entfernt 20.12.2026) */
 .top{background:#485156;color:#fff;position:relative}
@@ -295,7 +295,7 @@ h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Futura","Jost","Futura
 /* 20.12.2026: Logo vor dem Schriftzug weg, ganzes Wort in VETTER-Rot */
 .top h1.kwh,.top h1.kwh b{color:#e30613}
 .top h1.kwh .kwlogo{display:none}
-.top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.01em}
+.top p{display:block;margin:10px 0 0;padding:0;background:none;color:#e6e9ea;font:400 18px/1.35 "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;letter-spacing:.01em}
 .top p .kwsub{color:#fff;font-weight:600}
 .src{color:#c3c8ca}
 .chip{border-radius:0;font-family:"Futura","Jost","Futura PT",sans-serif;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
@@ -308,14 +308,14 @@ h1,h2,h3,.kpi b,.vbar h2,details.grp>summary{font-family:"Futura","Jost","Futura
 .grp{background:#fff;border:0;border-top:3px solid var(--g-ac);box-shadow:0 1px 0 var(--line)}
 .grp::before{display:none}
 .grp h3,details.grp>summary{font-size:19px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--g-ac)}
-.grp h3 small{text-transform:none;letter-spacing:0;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif}
+.grp h3 small{text-transform:none;letter-spacing:0;font-family:"Rotis Sans Serif","Rotis","Ropa Sans",sans-serif}
 .fld>label,.fld>.lb,.crow>span,.chk{font-weight:500}
 .inp{background:#fff;border-color:#c9cdce}
-.inp input,.inp select,.inp output{font:500 16px "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif}
+.inp input,.inp select,.inp output{font:500 16px "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif}
 .inp:focus-within{border-color:#485156;box-shadow:0 0 0 2px rgba(72,81,86,.2)}
 .chk input{accent-color:#e30613}
 /* Knöpfe: Schiefergrau mit Pfeil-Feld */
-button{font:500 15px "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;background:#485156;border-color:#485156;letter-spacing:.01em}
+button{font:500 15px "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;background:#485156;border-color:#485156;letter-spacing:.01em}
 .btns button:not(.ghost),.tools button:not(.ghost){position:relative;padding-right:54px}
 .btns button:not(.ghost)::after,.tools button:not(.ghost)::after{content:"❯";position:absolute;right:0;top:0;bottom:0;width:38px;display:grid;place-items:center;background:#5d666b;font-size:13px}
 button.ghost{background:#fff;color:#485156;border-color:#485156}
@@ -326,14 +326,14 @@ button:hover{filter:none;background:#3a4246}button.ghost:hover{background:#f1f2f
 /* 3D-Ansicht und Kennzahlen */
 .vbar h2{text-transform:uppercase;font-weight:600;font-size:19px;color:#e30613}
 .view{background:linear-gradient(180deg,#dfe3e4 0%,#f4f5f5 62%)}
-.dim{background:#485156;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:600}
+.dim{background:#485156;font-family:"Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;font-weight:600}
 .dim.col{background:#fff;color:#e30613;border:1.5px solid #e30613}
 .kpis{background:#f1f2f2}
 .kpi b,:root[data-theme=dark] .kpi b{color:#485156!important;font-weight:600}
 .kpi span{color:#6f7476}
 /* Listen */
 .sec h2{text-transform:uppercase;font-weight:600;font-size:23px;color:#e30613;letter-spacing:.03em}
-.sec h2 small{text-transform:none;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:0}
+.sec h2 small{text-transform:none;font-family:"Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;letter-spacing:0}
 th{background:#485156;color:#fff;font-weight:500;border-bottom:0}
 tbody tr:nth-child(even) td{background:#f7f8f8}
 tbody tr:hover td{background:#eef0f0}
@@ -456,7 +456,7 @@ function setupBar() {
 #atsBar nav:empty{display:none}
 #atsBar nav button[aria-current="page"]{background:#485156;color:#fff}
 #atsBar nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:#e30613;color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
-#atsBar input::placeholder{text-transform:none;letter-spacing:0;font-family:"Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:400}
+#atsBar input::placeholder{text-transform:none;letter-spacing:0;font-family:"Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;font-weight:400}
 @media(max-width:620px){#atsBar .cfg .st{display:none}#atsBar input{width:8.5em}}`;
   doc.head.appendChild(st);
   const bar = doc.createElement("div"); bar.id = "atsBar";
@@ -486,21 +486,22 @@ function setupProductLook(doc, top, bar) {
   const sec = id => doc.getElementById(id)?.closest("section");
   const T = [["Anlage", () => grp("Anlage")], ["Kran", () => grp("Kran")], ["Portal", () => grp("Portal")], ["3D-Ansicht", () => doc.querySelector(".main>.right")], ["Prüfungen", () => doc.querySelector(".chk-card")], ["Stückliste", () => sec("bom")], ["Sägeliste", () => sec("saw")], ["Preis", () => doc.getElementById("atsPrice")]];
   const nav = doc.createElement("nav"); nav.id = "atsJump"; nav.setAttribute("aria-label", "Abschnitte");
-  nav.innerHTML = `<div class="wrap">${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
+  nav.innerHTML = `<div class="wrap"><a href="#" class="atsBrand" aria-label="KranWerk, nach oben">Kran<b>Werk</b></a>${T.map(([t], i) => `<a href="#" data-j="${i}">${t}</a>`).join("")}</div>`;
   top.before(nav); // grau, rechtsbündig über dem Kopf, klebt beim Scrollen oben
   nav.addEventListener("click", e => {
+    if (e.target.closest(".atsBrand")) { e.preventDefault(); w.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const a = e.target.closest("a[data-j]"); if (!a) return; e.preventDefault();
     const el = T[+a.dataset.j][1](); if (!el) return;
     if (el.classList.contains("atsColl") && !el.classList.contains("open")) el.querySelector(":scope>h2")?.click();
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   const io = new w.IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting) { const i = en.target.dataset.atsJ; nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.j === i)); } }); }, { rootMargin: "-80px 0px -70% 0px" });
-  setTimeout(() => T.forEach(([, f], i) => { const el = f(); if (el && !el.dataset.atsJ) { el.dataset.atsJ = String(i); el.style.scrollMarginTop = "64px"; io.observe(el); } }), 600);
+  setTimeout(() => T.forEach(([, f], i) => { const el = f(); if (el && !el.dataset.atsJ) { el.dataset.atsJ = String(i); el.style.scrollMarginTop = "96px"; io.observe(el); } }), 600);
   const st = doc.createElement("style");
   st.textContent = `.atsFacts{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px}
 .atsFacts li{display:flex;align-items:center;gap:10px;color:#fff}
 .atsFacts svg{width:34px;height:34px;flex:none;padding:6px;border:1.5px solid rgba(255,255,255,.55);fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.atsFacts small{display:block;font:500 12px/1.2 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.atsFacts small{display:block;font:500 12px/1.2 "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
 .atsFacts b{display:block;font:600 19px/1.2 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.02em}
 #atsJump{position:sticky;top:0;z-index:20;background:#485156}
 #atsJump .wrap{display:flex;justify-content:flex-end;gap:36px;overflow-x:auto;scrollbar-width:none}
@@ -509,7 +510,12 @@ function setupProductLook(doc, top, bar) {
 #atsJump a{flex:none;padding:16px 0 6px;margin-bottom:8px;color:#fff;text-decoration:none;font:400 20.7px/1.1 "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;letter-spacing:.9px;text-transform:uppercase;border-bottom:4px solid transparent;white-space:nowrap}
 #atsJump a:hover{border-bottom-color:rgba(227,6,19,.55)}
 #atsJump a.on{color:#fff;border-bottom-color:#e30613}
-@media(max-width:960px){#atsJump .wrap{justify-content:flex-start;gap:24px}}
+/* KRANWERK oben links in der Menüzeile wie das VETTER-Logo (21.12.2026) */
+#atsJump .wrap{align-items:flex-end}
+#atsJump a.atsBrand{margin-right:auto;padding:18px 0 14px;margin-bottom:0;border:0;font:600 clamp(28px,2.6vw,38px)/1 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.03em;color:#e30613}
+#atsJump a.atsBrand b{font-weight:inherit;color:inherit}
+@media(min-width:961px){.top h1,.top h1.kwh{display:none}.top .wrap{padding-top:10px}}
+@media(max-width:960px){#atsJump .wrap{justify-content:flex-start;gap:24px}#atsJump a.atsBrand{display:none}}
 @media(min-width:961px){html body .main>.right{top:58px!important;max-height:calc(100vh - 70px)!important}}
 body>footer,footer.wrap{background:#485156;color:#c9cfd1;max-width:none!important;margin-top:24px;padding:22px max(2.5vw,16px) calc(22px + env(safe-area-inset-bottom));font-size:13px;border-top:4px solid #e30613}`;
   doc.head.appendChild(st);
