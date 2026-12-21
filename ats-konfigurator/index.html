@@ -50,7 +50,7 @@ header nav button{background:rgba(255,255,255,.12);border:0;color:#fff;border-ra
 header nav button[aria-current="page"]{background:#fff;color:var(--navy)}
 header nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
 main{flex:1;display:flex;flex-direction:column;min-height:0}
-#frame{flex:1;border:0;width:100%;min-height:0;background:var(--bg)}
+#frame{flex:1;border:0;width:100%;min-height:0;background:var(--bg);opacity:0;transition:opacity .15s}#frame.ready{opacity:1}
 .page{width:100%;max-width:980px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left)) 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
 .auth{max-width:420px;margin:7vh auto 40px;width:calc(100% - 32px)}
@@ -101,8 +101,8 @@ h2.t,.auth h2{text-transform:uppercase;color:#e30613}
 :focus-visible{outline-color:rgba(227,6,19,.55)}
 body.inapp>header{display:none}
 header{background:#485156;border-bottom:4px solid #e30613;padding-block:calc(env(safe-area-inset-top) + 10px) 10px}
-header svg.logo{border-radius:4px}
-header h1.kw{font-family:"Futura","Jost","Futura PT",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:22px}header h1.kw span{color:#ff3b45}
+header svg.logo{display:none}
+header h1.kw{font-family:"Futura","Jost","Futura PT",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:22px}header h1.kw,header h1.kw span{color:#e30613}
 header nav button,#cfgbar .hb{background:none;border-radius:0;font-weight:500;font-family:"Futura","Jost","Futura PT",sans-serif;font-size:16px;letter-spacing:.04em;text-transform:uppercase;border-bottom:2px solid transparent}
 header nav button:hover,#cfgbar .hb:hover{border-bottom-color:#fff}
 header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-color:#e30613}
@@ -119,6 +119,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 </style>
 </head>
 <body>
+<script>if(/[?&]k=/.test(location.search))document.body.classList.add("inapp")</script>
 <header>
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="kwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6496"/><stop offset="1" stop-color="#123754"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#kwg)"/><line x1="21.4" y1="40.96" x2="21.4" y2="14.56" stroke="#8fb4d6" stroke-width="3" stroke-linecap="round"/><line x1="51.4" y1="43.84" x2="51.4" y2="17.44" stroke="#8fb4d6" stroke-width="3" stroke-linecap="round"/><line x1="20.2" y1="14.44" x2="52.6" y2="17.56" stroke="#8fb4d6" stroke-width="3" stroke-linecap="round"/><line x1="14.8" y1="23.6" x2="25.6" y2="16.4" stroke="#dfe8f1" stroke-width="2.2" stroke-linecap="round"/><line x1="36.4" y1="25.68" x2="47.2" y2="18.48" stroke="#dfe8f1" stroke-width="2.2" stroke-linecap="round"/><line x1="19.81" y1="20.91" x2="43.81" y2="23.21" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/><line x1="32.56" y1="22.37" x2="32.56" y2="32.93" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M32.56 32.93v3a3.6 3.6 0 1 1-3.6 3.6" fill="none" stroke="#e4002b" stroke-width="2.8" stroke-linecap="round"/><line x1="10.6" y1="48.16" x2="10.6" y2="21.76" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="40.6" y1="51.04" x2="40.6" y2="24.64" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="9.4" y1="21.64" x2="41.8" y2="24.76" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><line x1="19.099999999999998" y1="40.96" x2="23.7" y2="40.96" stroke="#8fb4d6" stroke-width="2.2" stroke-linecap="round"/><line x1="49.1" y1="43.84" x2="53.699999999999996" y2="43.84" stroke="#8fb4d6" stroke-width="2.2" stroke-linecap="round"/><line x1="8.3" y1="48.16" x2="12.899999999999999" y2="48.16" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><line x1="38.300000000000004" y1="51.04" x2="42.9" y2="51.04" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
   <h1 class="kw">Kran<span>Werk</span></h1>
@@ -133,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 41; // gleich wie in sw.js
+const VERSION = 42; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -371,9 +372,9 @@ html body .wrap{max-width:none}
   // Design zuletzt einfügen, damit es die Grundfarben des Konfigurators überschreibt
   html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, m => KW_THEME + m) : html + KW_THEME;
   window.__atsFile = fileFn;
-  $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`;
+  $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`; setTimeout(() => $("#frame")?.classList.add("ready"), 15000);
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
   renderCfg();
 }
 
@@ -522,6 +523,7 @@ body>footer,footer.wrap{background:#485156;color:#c9cfd1;max-width:none!importan
 }
 function syncBar() {
   const doc = $("#frame")?.contentDocument, bar = doc?.getElementById("atsBar");
+  if (!bar && LINK && route() === "app") return; // beim Laden per Link keinen alten Kopf aufblitzen lassen
   const on = !!bar && route() === "app"; document.body.classList.toggle("inapp", on); if (!bar) return;
   const c = bar.querySelector(".cfg"), n = bar.querySelector("nav"), pc = $("#cfgbar"), pn = $("#nav");
   const typed = c.querySelector("input")?.value || "";
