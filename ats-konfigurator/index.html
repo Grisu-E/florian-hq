@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 46; // gleich wie in sw.js
+const VERSION = 47; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -968,6 +968,10 @@ function cleanStep(txt) {
     else if (s0.startsWith("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(")) { if (!CDSR.has(r0[1])) CDSR.set(r0[1], []); CDSR.get(r0[1]).push(id); }
     else if (s0.startsWith("SHAPE_REPRESENTATION_RELATIONSHIP(")) SRR.push(id); }
   const nr = id => R.get(id) || [];
+  // Laufrollen in der KTS-Bahnaufhängung gehören nicht in die Kranbahn (Nutzer 21.12.2026): diese Einbauten weglassen
+  const pnm = p => { const f = E.get(nr(p)[0]); const pr = f && E.get(+(f.match(/#(\d+)/) || [])[1]); return pr ? (pr.match(/^\s*PRODUCT\('([^']*)'/) || [])[1] || "" : ""; };
+  const nDrop = NA.length; for (let i = NA.length - 1; i >= 0; i--) { const [a, b] = nr(NA[i]); if (/^T:ktsSus/.test(pnm(a)) && /^Laufrolle/.test(pnm(b))) NA.splice(i, 1); }
+  const cut = NA.length < nDrop;
   const par = new Set(NA.map(n => nr(n)[0])), chi = new Set(NA.map(n => nr(n)[1]));
   const cand = PD.filter(p => par.has(p) && !chi.has(p)); if (!cand.length) return txt;
   const nKids = p => NA.filter(n => nr(n)[0] === p).length; // Wurzel = oberste Baugruppe mit den meisten direkt verbauten Teilen
@@ -976,7 +980,7 @@ function cleanStep(txt) {
   const byName = fn ? cand.filter(p => prodName(p) === fn) : [];
   const roots = [byName.length === 1 ? byName[0] : cand.reduce((a, b) => nKids(b) > nKids(a) ? b : a)];
   const livePD = new Set(roots), q = [...roots]; while (q.length) { const p = q.pop(); NA.forEach(n => { const [a, b] = nr(n); if (a === p && !livePD.has(b)) { livePD.add(b); q.push(b); } }); }
-  if (livePD.size === PD.length) return txt; // nichts Loses drin
+  if (livePD.size === PD.length && !cut) return txt; // nichts Loses drin
   const L = new Set(), add = id => { const st = [id]; while (st.length) { const i = st.pop(); if (L.has(i) || !E.has(i)) continue; L.add(i); nr(i).forEach(j => st.push(j)); } };
   livePD.forEach(p => (PDS.get(p) || []).forEach(s1 => { add(s1); (SDR.get(s1) || []).forEach(add); }));
   NA.forEach(n => { if (!livePD.has(nr(n)[0])) return; (PDS.get(n) || []).forEach(s1 => (CDSR.get(s1) || []).forEach(add)); });
