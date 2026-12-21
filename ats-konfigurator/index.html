@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 60; // gleich wie in sw.js
+const VERSION = 61; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -954,7 +954,7 @@ function setupHook() {
   H.addEventListener("input", sync); H.addEventListener("change", () => setTimeout(sync, 0));
   apply();
   const prev = w.__atsAfter; let busy = false;
-  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); feed(); } catch (e) { console.warn("hook", e); } busy = false; };
+  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); feed(); red(); sign(); } catch (e) { console.warn("hook", e); } busy = false; };
   /* Fernbedienung: im Teil ktsHoist (Material dark) Steuerschalter y < -1,8022 m, Kabel von -0,5 bis -1,8022 m (lokal, Meter) */
   const PB = -2.0795, PT = -1.8022, CT = -0.5;
   const pendant = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; let hit = null;
@@ -1021,7 +1021,26 @@ function setupHook() {
     ends.forEach(e => { e.visible = false; const k = e.position.toArray().map(v => v.toFixed(4)).join(); if (done.has(k)) return; done.add(k);
       src.forEach(f => { const c = new T.Mesh(f.geometry, f.material); c.userData.atsFeed = 1; c.userData.keep = 1; c.position.copy(e.position); c.rotation.set(0, -Math.PI / 2, 0); c.castShadow = true; c.receiveShadow = true; e.parent.add(c); }); });
     if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
-  pendant(); person(); feed();
+  /* Kettenzug rot statt blau (Nutzer 21.12.2026): Material des Hubwerks (0x0b47a8) auf VETTER-Rot */
+  const red = () => { const sc = w.__atsScene; if (!sc) return; let ch = false; sc.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.color && m.color.getHex() === 0x0b47a8) { m.color.setHex(0x8f0006); ch = true; } });
+    if (ch && w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  /* Traglastschild mittig an beiden Seiten des Kranträgers (Nutzer 21.12.2026) */
+  let signKey = "";
+  const sign = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; const kg = doc.getElementById("kg")?.value || "";
+    const gs = []; sc.traverse(o => { if (!o.isMesh || o.geometry?.type !== "ExtrudeGeometry") return; const b = new T.Box3().setFromObject(o), dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
+      if (dx > 1 && dz < .13 && dy > .16 && dy < .2) gs.push(b); });
+    const key = kg + "|" + gs.map(b => [b.min.x, b.max.x, b.min.y, b.min.z].map(v => v.toFixed(3)).join()).join(";");
+    let G = sc.getObjectByName("atsLoadSign"); if (key === signKey && G) return; signKey = key; if (G) G.parent.remove(G); if (!gs.length || !kg) return;
+    G = new T.Group(); G.name = "atsLoadSign";
+    const cv = doc.createElement("canvas"); cv.width = 512; cv.height = 200; const c = cv.getContext("2d");
+    c.fillStyle = "#ffd200"; c.fillRect(0, 0, 512, 200); c.strokeStyle = "#1a1a1a"; c.lineWidth = 14; c.strokeRect(10, 10, 492, 180);
+    c.fillStyle = "#1a1a1a"; c.font = '700 112px Futura, Jost, "Futura PT", Arial, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(Number(kg).toLocaleString("de-DE") + " kg", 256, 106);
+    const tx = new T.CanvasTexture(cv); tx.anisotropy = 4; const mat = new T.MeshStandardMaterial({ map: tx, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 });
+    gs.forEach(b => { const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, zc = (b.min.z + b.max.z) / 2;
+      [1, -1].forEach(sd => { const m = new T.Mesh(new T.PlaneGeometry(.3, .117), mat); m.position.set(x, y, zc + sd * ((b.max.z - b.min.z) / 2 + .003)); m.rotation.y = sd > 0 ? 0 : Math.PI; G.add(m); }); });
+    sc.add(G);
+    if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  pendant(); person(); feed(); red(); sign();
   if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam);
 }
 /* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
