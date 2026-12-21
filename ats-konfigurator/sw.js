@@ -1,6 +1,6 @@
 // KranWerk (ATS-120 Konfigurator) – Service Worker: nur die Anmelde-Hülle wird gecacht.
 // Der Konfigurator-Code selbst kommt nach der Anmeldung aus dem privaten Speicher.
-const CACHE = "ats-konfigurator-v58";
+const CACHE = "ats-konfigurator-v59";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/logo.svg", "./lib/qrcode.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

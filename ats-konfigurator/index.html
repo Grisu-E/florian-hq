@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 58; // gleich wie in sw.js
+const VERSION = 59; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -377,13 +377,22 @@ function fixKtsParts(d) {
 function mount(html, allowed, verboten, fileFn) {
   // STEP-Export: 1000-mm-Profile wurden nicht gestreckt (Toleranz zu klein), bis eine neue Version hochgeladen ist
   html = html.replace(/(-(?:0x3e8|1000)\))<(?:1e-6|0\.000001|1e-06)/g, "$1<0.01");
+  /* Überstand Kranbahn am Anfang und Ende getrennt (Nutzer 21.12.2026): __ov2(ov) liefert das Ende-Maß, sonst ov */
+  html = html
+    .replace(/(\+\$\('ov'\)\[[^\]]+\]\|\|0x0\)\),\w+=\w+)\+0x2\*(\w+),/, "$1+$2+__ov2($2),")
+    .replace(/(\w+=\w+\+\w+\()(\w+\['ov'\])\),/, "$1__ov2($2)),")
+    .replace(/(\?(\w+)\['sp'\]\[\w+\]\/0x2:)\2\['ov'\](\+P\/0x2\)\))/, "$1__ov2($2['ov'])$3")
+    .replace(/(\w+)\['L'\]\+\1\['ov'\]/g, "$1['L']+__ov2($1['ov'])")
+    .replace(/'\\x20mm\\x20lang,\\x20Überstand\\x20je\\x20Ende\\x20'\+fmt\((\w+\['ov'\])\)/, "'\\x20mm\\x20lang,\\x20Überstand\\x20'+(__ov2($1)!==$1?'Anfang\\x20'+fmt($1)+'\\x20mm,\\x20Ende\\x20'+fmt(__ov2($1)):'je\\x20Ende\\x20'+fmt($1))")
+    .replace(/'\\x20m\\x20\(Überstand\\x202\\x20×\\x20'\+fmt\((\w+)\)\+/, "'\\x20m\\x20(Überstand\\x20'+(__ov2($1)!==$1?fmt($1)+'\\x20/\\x20'+fmt(__ov2($1)):'2\\x20×\\x20'+fmt($1))+")
+    .replace(/((\w+)=\w+\['ov'\],\w+=-\2,\w+=\w+)\+0x2\*\2,/, "$1+$2+__ov2($2),");
   const hide = verboten.flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
-  const prelude = `<script>(function(){var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
+  const prelude = `<script>(function(){window.__ov2=function(o){try{var c=document.getElementById("atsOvOn"),i=document.getElementById("atsOv2");if(c&&c.checked&&i&&i.value!=="")return Math.min(1000,Math.max(0,Math.round(+i.value||0)))}catch(e){}return o};var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
 var _J;try{Object.defineProperty(window,"jspdf",{configurable:true,get:function(){return _J},set:function(v){_J=v;queueMicrotask(function(){try{var A=_J.jsPDF.API,at=A.autoTable;if(A.__ats)return;A.__ats=1;Object.defineProperty(A,"autoTable",{configurable:true,enumerable:true,get:function(){return at&&function(o){try{if(o&&o.body&&P.__atsFixPdfRows)o.body=P.__atsFixPdfRows(o.body,document)}catch(e){}return at.apply(this,arguments)}},set:function(f){at=f}})}catch(e){}})}})}catch(e){}
-var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s,c){window.__atsScene=s;window.__atsRen=r;window.__atsCam=c;var x=rr.apply(this,arguments);try{window.__atsAfter&&window.__atsAfter()}catch(e){}return x};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}})}})}catch(e){}
+var _T;try{Object.defineProperty(window,"THREE",{configurable:true,get:function(){return _T},set:function(v){_T=v;queueMicrotask(function(){try{var O=_T&&_T.WebGLRenderer;if(O&&!O.__ats){var W=function(a){var r=new O(a),rr=r.render;r.render=function(s,c){window.__atsScene=s;window.__atsRen=r;window.__atsCam=c;var x=rr.apply(this,arguments);try{window.__atsAfter&&window.__atsAfter()}catch(e){}return x};return r};W.prototype=O.prototype;W.__ats=1;_T.WebGLRenderer=W}}catch(e){}try{var _OC=_T.OrbitControls;var wrapOC=function(C){if(!C||C.__ats)return C;var X=function(c,d){var o=new C(c,d);window.__atsCtl=o;return o};X.prototype=C.prototype;X.__ats=1;return X};Object.defineProperty(_T,"OrbitControls",{configurable:true,get:function(){return _OC},set:function(v){_OC=wrapOC(v)}});if(_OC)_OC=wrapOC(_OC)}catch(e){}})}})}catch(e){}
 var KW=${JSON.stringify(KWSVG)};document.addEventListener("DOMContentLoaded",function(){document.title="KranWerk – ATS-120 Konfigurator";var h=document.querySelector(".top h1");if(h){h.innerHTML=KW+'<span class="kwn">Kran<b>Werk</b></span>';h.className="kwh";var pp=h.parentNode.querySelector("p");if(pp)pp.innerHTML='<span class="kwsub">ATS-120 Konfigurator</span> · Freistehendes Aluminium-Traggerüst für Hängekrane'}});document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector(".main"),f=document.getElementById("f");if(!m||!f)return;var w=document.createElement("div");w.className="ats-left";m.insertBefore(w,f);w.appendChild(f);[".lists",".info"].forEach(function(s){var e=document.querySelector(s);if(e)w.appendChild(e)})});})();<\/script><style>
 .top h1.kwh{display:flex;align-items:center;gap:12px}.top h1.kwh .kwlogo{width:1.25em;height:1.25em;flex:none;border-radius:.3em;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.top h1.kwh .kwn{font-weight:900;letter-spacing:-.01em}.top h1.kwh b{color:#ff6b7f;font-weight:900}
 /* Schiefer Boden: leeres Feld ohne graue 0 */
@@ -406,7 +415,7 @@ html body .wrap{max-width:none}
     try { return new Response(JSON.stringify(fixKtsParts(await res.json())), { status: 200, headers: { "Content-Type": "application/json" } }); } catch (e) { console.warn("kts-parts", e); return fileFn(n); } };
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`; setTimeout(() => $("#frame")?.classList.add("ready"), 15000);
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupHook(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupZoom(); setupOv2(); setupHook(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
   renderCfg();
 }
 
@@ -416,7 +425,7 @@ const linkPost = (o) => fetch(FN_URL, { method: "POST", headers: { "Content-Type
 const linkFile = (f) => linkPost({ f });
 
 /* ---------- Konfigurationen: automatisch unter einem Code speichern ---------- */
-const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust"];
+const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2"];
 const CF = { code: null, state: "", t: null, base: null, inited: false, busy: null };
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => ABC[x % ABC.length]).join("");
@@ -838,6 +847,43 @@ function setupLocks() {
     fld.querySelector(".inp")?.addEventListener("click", () => { if (!inp.disabled) return; sm.classList.remove("flash"); void sm.offsetWidth; sm.classList.add("flash"); });
   });
 }
+/* Zoomen zum Mauszeiger (21.12.2026): beim Hineinzoomen wandert der Drehpunkt zu dem Bauteil unter dem Mauszeiger, so kommt man überall nah heran */
+function setupZoom() {
+  const fr = $("#frame"), doc = fr?.contentDocument, w = fr?.contentWindow; if (!doc || !w || doc.__atsZoom) return; doc.__atsZoom = 1;
+  doc.addEventListener("wheel", e => { const T = w.THREE, ctl = w.__atsCtl, cam = w.__atsCam, sc = w.__atsScene;
+    if (!T || !ctl || !cam || !sc || e.target !== ctl.domElement || e.deltaY >= 0) return;
+    const r = ctl.domElement.getBoundingClientRect(), m = new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    const rc = new T.Raycaster(); rc.setFromCamera(m, cam);
+    let p = null; const hits = rc.intersectObjects(sc.children, true); for (const h of hits) { if (!h.object.visible || h.object.isLine || h.object.isSprite || h.object.material?.isShadowMaterial) continue; let v = true; h.object.traverseAncestors(a => { if (!a.visible) v = false; }); if (v) { p = h.point; break; } }
+    if (!p) { const pl = new T.Plane(new T.Vector3(0, 1, 0), 0), q = new T.Vector3(); if (rc.ray.intersectPlane(pl, q)) p = q; }
+    if (!p) return; const k = Math.min(.25, .12 * Math.min(4, Math.abs(e.deltaY) / 100));
+    const d = p.clone().sub(ctl.target).multiplyScalar(k); ctl.target.add(d); cam.position.add(d); ctl.update(); }, { capture: true, passive: true });
+}
+/* Überstand Kranbahn unterschiedlich (21.12.2026): Haken setzen, dann eigenes Feld für das Ende (letztes Portal) */
+function setupOv2() {
+  const fr = $("#frame"), doc = fr?.contentDocument, w = fr?.contentWindow; if (!doc || !w || doc.__atsOv2) return; doc.__atsOv2 = 1;
+  const ov = doc.getElementById("ov"), f = ov?.closest(".fld"); if (!f) return;
+  const st = doc.createElement("style");
+  st.textContent = `.atsOvBox{grid-column:1/-1;border-left:3px solid #e30613;background:#f7f8f8;padding:12px 14px;margin-top:-4px}.atsOvBox[hidden]{display:none!important}.atsOvChk{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;margin-top:6px}.atsOvChk input{accent-color:#e30613;width:16px;height:16px;margin:0}`;
+  doc.head.appendChild(st);
+  const ck = doc.createElement("label"); ck.className = "atsOvChk"; ck.innerHTML = `<input type="checkbox" id="atsOvOn"> Überstand an Anfang und Ende unterschiedlich`;
+  f.appendChild(ck);
+  const box = doc.createElement("div"); box.className = "fld w2 atsOvBox"; box.hidden = true;
+  box.innerHTML = `<label for="atsOv2">Überstand Ende</label><div class="inp"><input id="atsOv2" type="number" inputmode="numeric" step="10" min="0" max="1000"><span>mm</span></div><small class="hint">am letzten Portal, ab Außenkante Querträger</small>`;
+  f.after(box);
+  const C = doc.getElementById("atsOvOn"), I = doc.getElementById("atsOv2"), lb = f.querySelector("label[for=ov]"), hint = f.querySelector(".hint");
+  const lb0 = lb?.textContent, h0 = hint?.textContent;
+  let S = {}; try { S = JSON.parse(localStorage.getItem("ats-ov2") || "{}") || {}; } catch (e) {}
+  C.checked = !!S.on; I.value = S.v ?? ov.value;
+  const ui = () => { box.hidden = !C.checked; if (lb) lb.textContent = C.checked ? "Überstand Anfang" : lb0; if (hint) hint.textContent = C.checked ? "am Portal 1, ab Außenkante Querträger" : h0; };
+  const save = () => { localStorage.setItem("ats-ov2", JSON.stringify({ on: C.checked, v: I.value === "" ? "" : +I.value })); };
+  const redraw = () => ov.dispatchEvent(new w.Event("input", { bubbles: true }));
+  ["input", "change"].forEach(t => C.addEventListener(t, e => e.stopPropagation()));
+  C.addEventListener("change", () => { if (C.checked && I.value === "") I.value = ov.value; ui(); save(); redraw(); if (C.checked) I.focus(); });
+  I.addEventListener("input", () => { save(); redraw(); });
+  I.addEventListener("change", () => { const v = Math.min(1000, Math.max(0, Math.round((+I.value || 0) / 10) * 10)); if (String(v) !== I.value) I.value = v; save(); redraw(); });
+  ui(); if (C.checked) redraw();
+}
 /* Hakenhöhe (21.12.2026): entweder Höhe oder Hakenhöhe eingeben. Hakenhöhe = Höhe minus 1000 mm (Vorgabe Nutzer 21.12.2026)
    Dazu Fernbedienung immer 1 m über Boden: Steuerschalter verschieben, Kabel strecken. */
 const HK_OFF = 1000;
@@ -973,6 +1019,9 @@ function setupDimHi() {
     const cz = w.__atsCam?.position?.z ?? 0, zn = zs.reduce((a, b) => Math.abs(b - cz) < Math.abs(a - cz) ? b : a); // Portal, das der Kamera am nächsten ist
     if (cur === "ue") return [{ a: V(0, H + .2, zn), b: V(c1 - P, H + .2, zn), t: `Überhang ${fmt(num("ue"))} mm` }, { a: V(c2 + P, H + .2, zn), b: V(B, H + .2, zn) }];
     if (cur === "x0") return [{ a: V(c1 + P, H - .05, zn), b: V(s1, H - .05, zn), t: `Abstand X ${fmt(num("x0"))} mm` }, { a: V(s2, H - .05, zn), b: V(c2 - P, H - .05, zn) }];
+    const ovOn = doc.getElementById("atsOvOn")?.checked;
+    if (cur === "atsOv2") { const o = num("atsOv2") / 1000; if (o < .01) return []; return [{ a: V(s1, H - .15, zN), b: V(s1, H - .15, zN + o), t: `Überstand Ende ${fmt(num("atsOv2"))} mm` }]; }
+    if (cur === "ov" && ovOn) { const o = num("ov") / 1000; if (o < .01) return []; return [{ a: V(s1, H - .15, z0 - o), b: V(s1, H - .15, z0), t: `Überstand Anfang ${fmt(num("ov"))} mm` }]; }
     if (cur === "ov") { const o = num("ov") / 1000; if (o < .01) return [];
       const t = `Überstand ${fmt(num("ov"))} mm`, near = Math.abs(zN - cz) < Math.abs(z0 - cz);
       return [{ a: V(s1, H - .15, z0 - o), b: V(s1, H - .15, z0), t: near ? "" : t }, { a: V(s1, H - .15, zN), b: V(s1, H - .15, zN + o), t: near ? t : "" }]; }
@@ -1022,7 +1071,7 @@ function setupDimHi() {
     if (ren && sc && cam) ren.render(sc, cam); else place();
   };
   let tm = 0; const later = d => { clearTimeout(tm); tm = setTimeout(draw, d || 60); };
-  const keyOf = el => !el || el.tagName !== "INPUT" ? null : MAIN[el.id] || ["ue", "x0", "ov", "amax"].includes(el.id) ? el.id : el.dataset.i !== undefined ? "i" + el.dataset.i : el.dataset.fl !== undefined ? "f" + el.dataset.fl : null;
+  const keyOf = el => !el || el.tagName !== "INPUT" ? null : MAIN[el.id] || ["ue", "x0", "ov", "amax", "atsOv2"].includes(el.id) ? el.id : el.dataset.i !== undefined ? "i" + el.dataset.i : el.dataset.fl !== undefined ? "f" + el.dataset.fl : null;
   doc.addEventListener("focusin", e => { const k = keyOf(e.target); if (k) { cur = k; later(); } });
   doc.addEventListener("focusout", e => { const k = keyOf(e.target); if (k && k === cur) { cur = null; later(); } });
   const upd = e => { if (cur && keyOf(e.target) === cur) { later(250); setTimeout(draw, 700); } };
