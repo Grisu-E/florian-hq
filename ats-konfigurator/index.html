@@ -133,7 +133,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 38; // gleich wie in sw.js
+const VERSION = 39; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -505,7 +505,7 @@ function setupProductLook(doc, top, bar) {
 #atsJump{position:sticky;top:0;z-index:20;background:#485156;border-bottom:1px solid #5d666b}
 #atsJump .wrap{display:flex;justify-content:flex-end;gap:0;overflow-x:auto;scrollbar-width:none}
 #atsJump .wrap::-webkit-scrollbar{display:none}
-#atsJump a{flex:none;padding:13px 14px 11px;color:#fff;text-decoration:none;font:600 15px/1 "Futura","Jost","Futura PT",sans-serif;letter-spacing:.05em;text-transform:uppercase;border-bottom:3px solid transparent;white-space:nowrap}
+#atsJump a{flex:none;padding:13px 14px 11px;color:#fff;text-decoration:none;font:600 18px/1 "Rotis Sans Serif","Rotis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.05rem;text-transform:uppercase;border-bottom:3px solid transparent;white-space:nowrap}
 #atsJump a+a{position:relative}#atsJump a+a::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:#6f777b}
 #atsJump a:hover{color:#ff3b45}
 #atsJump a.on{color:#fff;border-bottom-color:#e30613}
