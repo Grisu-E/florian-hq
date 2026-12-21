@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 61; // gleich wie in sw.js
+const VERSION = 62; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -1033,9 +1033,8 @@ function setupHook() {
     let G = sc.getObjectByName("atsLoadSign"); if (key === signKey && G) return; signKey = key; if (G) G.parent.remove(G); if (!gs.length || !kg) return;
     G = new T.Group(); G.name = "atsLoadSign";
     const cv = doc.createElement("canvas"); cv.width = 512; cv.height = 200; const c = cv.getContext("2d");
-    c.fillStyle = "#ffd200"; c.fillRect(0, 0, 512, 200); c.strokeStyle = "#1a1a1a"; c.lineWidth = 14; c.strokeRect(10, 10, 492, 180);
-    c.fillStyle = "#1a1a1a"; c.font = '700 112px Futura, Jost, "Futura PT", Arial, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(Number(kg).toLocaleString("de-DE") + " kg", 256, 106);
-    const tx = new T.CanvasTexture(cv); tx.anisotropy = 4; const mat = new T.MeshStandardMaterial({ map: tx, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 });
+    c.fillStyle = "#15191b"; c.font = '700 112px Futura, Jost, "Futura PT", Arial, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(Number(kg).toLocaleString("de-DE") + " kg", 256, 106);
+    const tx = new T.CanvasTexture(cv); tx.anisotropy = 4; const mat = new T.MeshStandardMaterial({ map: tx, transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 });
     gs.forEach(b => { const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, zc = (b.min.z + b.max.z) / 2;
       [1, -1].forEach(sd => { const m = new T.Mesh(new T.PlaneGeometry(.3, .117), mat); m.position.set(x, y, zc + sd * ((b.max.z - b.min.z) / 2 + .003)); m.rotation.y = sd > 0 ? 0 : Math.PI; G.add(m); }); });
     sc.add(G);
