@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 54; // gleich wie in sw.js
+const VERSION = 55; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -394,7 +394,7 @@ html body .wrap{max-width:none}
     try { return new Response(JSON.stringify(fixKtsParts(await res.json())), { status: 200, headers: { "Content-Type": "application/json" } }); } catch (e) { console.warn("kts-parts", e); return fileFn(n); } };
   $("#app").innerHTML = `<iframe id="frame" title="KranWerk – ATS-120 Konfigurator"></iframe>`; setTimeout(() => $("#frame")?.classList.add("ready"), 15000);
   $("#frame").srcdoc = html;
-  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
+  $("#frame").addEventListener("load", () => { setTimeout(() => { CF.base = JSON.stringify(cfgData()); }, 1500); setupPrices(); setupAR(); setupDimHi(); setupLocks(); setupHook(); setupCollapse(); /* Haftung + Impressum laufen über die VETTER-Webseite (Nutzer 20.12.2026): setupHaftung(); setupImpressum(); */ setupBar(); $("#frame")?.classList.add("ready"); }, { once: true });
   renderCfg();
 }
 
@@ -825,6 +825,66 @@ function setupLocks() {
     const cb = doc.getElementById("custOn"); const upd = () => { sm.hidden = !(inp.disabled && cb?.checked); }; upd(); new w.MutationObserver(upd).observe(inp, { attributes: true, attributeFilter: ["disabled"] }); cb?.addEventListener("change", () => setTimeout(upd, 0));
     fld.querySelector(".inp")?.addEventListener("click", () => { if (!inp.disabled) return; sm.classList.remove("flash"); void sm.offsetWidth; sm.classList.add("flash"); });
   });
+}
+/* Hakenhöhe (21.12.2026): entweder Höhe oder Hakenhöhe eingeben. Hakenhöhe = Höhe minus 1000 mm (Vorgabe Nutzer 21.12.2026)
+   Dazu Fernbedienung immer 1 m über Boden: Steuerschalter verschieben, Kabel strecken. */
+const HK_OFF = 1000;
+function setupHook() {
+  const fr = $("#frame"), doc = fr?.contentDocument, w = fr?.contentWindow; if (!doc || !w || doc.__atsHook) return; doc.__atsHook = 1;
+  const H = doc.getElementById("H"), hf = H?.closest(".fld"); if (!hf) return;
+  const st = doc.createElement("style");
+  st.textContent = `.atsMode{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.atsMode input{accent-color:#e30613;margin:0;width:15px;height:15px}
+.fld .inp:has(input.atsRo){background:#f1f2f2}.fld input.atsRo{color:#6b7378;cursor:pointer}`;
+  doc.head.appendChild(st);
+  const f = doc.createElement("div"); f.className = "fld";
+  f.innerHTML = `<label class="atsMode"><input type="radio" name="atsHm" value="k"> Hakenhöhe</label><div class="inp"><input id="atsHk" type="number" inputmode="numeric" step="10" min="${1500 - HK_OFF}" max="${5010 - HK_OFF}"><span>mm</span></div><small class="hint">Unterkante Haken über Boden</small>`;
+  hf.after(f);
+  const lb = hf.querySelector("label"); lb.removeAttribute("for"); lb.classList.add("atsMode"); lb.innerHTML = `<input type="radio" name="atsHm" value="h"> Höhe`;
+  const K = doc.getElementById("atsHk"), R = [...doc.querySelectorAll('input[name="atsHm"]')];
+  let mode = localStorage.getItem("ats-hkmode") === "k" ? "k" : "h";
+  const sync = () => { if (doc.activeElement !== K || mode !== "k") K.value = H.value === "" ? "" : Math.round(+H.value - HK_OFF); };
+  const apply = () => { R.forEach(r => r.checked = r.value === mode); H.readOnly = mode === "k"; K.readOnly = mode !== "k"; H.classList.toggle("atsRo", mode === "k"); K.classList.toggle("atsRo", mode !== "k"); sync(); };
+  const setMode = m => { mode = m; localStorage.setItem("ats-hkmode", m); apply(); (m === "k" ? K : H).focus(); };
+  R.forEach(r => { r.addEventListener("change", e => { e.stopPropagation(); setMode(r.value); }); r.addEventListener("input", e => e.stopPropagation()); });
+  [[H, "k"], [K, "h"]].forEach(([el, m]) => el.closest(".inp").addEventListener("click", () => { if (mode === m) setMode(m === "k" ? "h" : "k"); }));
+  const push = typ => { if (K.value === "") return; H.value = Math.round(+K.value + HK_OFF); H.dispatchEvent(new w.Event(typ, { bubbles: true })); };
+  K.addEventListener("input", e => { e.stopPropagation(); if (mode === "k") push("input"); });
+  K.addEventListener("change", e => { e.stopPropagation(); if (mode === "k") { push("change"); setTimeout(() => { K.value = Math.round(+H.value - HK_OFF); }, 0); } });
+  H.addEventListener("input", sync); H.addEventListener("change", () => setTimeout(sync, 0));
+  apply();
+  const prev = w.__atsAfter; let busy = false;
+  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); } catch (e) { console.warn("hook", e); } busy = false; };
+  /* Fernbedienung: im Teil ktsHoist (Material dark) Steuerschalter y < -1,8022 m, Kabel von -0,5 bis -1,8022 m (lokal, Meter) */
+  const PB = -2.0795, PT = -1.8022, CT = -0.5;
+  const pendant = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; let hit = null;
+    sc.traverse(o => { if (hit || !o.isMesh || o.isInstancedMesh) return; const g = o.geometry, a = g?.attributes?.position; if (!a) return;
+      if (!g.userData.atsPend) { if (g.userData.atsNo || a.count < 100) return; let mn = 1e9; for (let i = 1; i < a.array.length; i += 3) if (a.array[i] < mn) mn = a.array[i];
+        if (Math.abs(mn - PB) > 0.002) { g.userData.atsNo = 1; return; } g.userData.atsPend = { o: Float32Array.from(a.array), dy: 0 }; }
+      hit = o; });
+    if (!hit) { pPos = null; return; } const g = hit.geometry, u = g.userData.atsPend, v = new T.Vector3(0, PB, 0); hit.updateMatrixWorld(true);
+    const c = hit.localToWorld(new T.Vector3(-0.109, 0, -0.095)); pPos = [c.x, c.z];
+    const base = hit.localToWorld(v).y - 0;
+    let dy = 1.0 - base; const k = Math.max(0.05, (PT + dy - CT) / (PT - CT)); dy = CT + k * (PT - CT) - PT;
+    if (Math.abs(dy - u.dy) < 1e-4) return; u.dy = dy;
+    const A = g.attributes.position.array, O = u.o;
+    for (let i = 1; i < A.length; i += 3) { const y = O[i]; A[i] = y <= PT ? y + dy : y < CT ? CT + (y - CT) * k : y; }
+    g.attributes.position.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere();
+    if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  /* Person 1,80 m als Größenvergleich, steht an der Fernbedienung (Nutzer 21.12.2026) */
+  let pPos = null;
+  const person = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return;
+    let P = sc.getObjectByName("atsPerson");
+    if (!P) { P = new T.Group(); P.name = "atsPerson"; const m = new T.MeshStandardMaterial({ color: 0x2b3236, roughness: .7 });
+      const add = (geo, x, y, z, rz = 0, sx = 1, sz = 1) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.scale.set(sx, 1, sz); o.castShadow = true; P.add(o); };
+      [-1, 1].forEach(s => { add(new T.CylinderGeometry(.068, .055, .86, 14), s * .095, .43, 0); add(new T.SphereGeometry(.068, 12, 8), s * .095, .86, 0);
+        add(new T.CylinderGeometry(.048, .04, .66, 12), s * .245, 1.18, 0, s * .1); add(new T.SphereGeometry(.048, 10, 8), s * .21, 1.5, 0); });
+      add(new T.CylinderGeometry(.2, .17, .66, 18), 0, 1.2, 0, 0, 1, .55); add(new T.SphereGeometry(.2, 18, 10), 0, 1.5, 0, 0, 1, .55);
+      add(new T.CylinderGeometry(.05, .055, .1, 10), 0, 1.6, 0); add(new T.SphereGeometry(.105, 18, 14), 0, 1.695, 0);
+      sc.add(P); }
+    const B = +(doc.getElementById("B")?.value || 0) / 1000, L = +(doc.getElementById("L")?.value || 0) / 1000;
+    const [x, z] = pPos || [B / 2, L / 2]; P.position.set(x + .5, 0, z + .3); P.rotation.y = Math.atan2(-.5, -.3); };
+  pendant(); person();
+  if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam);
 }
 /* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
    des Konfigurators, alle anderen Maße werden aus Stützen und Eingaben berechnet (Szene in Metern, x quer, z Fahrrichtung, y oben). */
