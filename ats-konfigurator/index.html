@@ -51,6 +51,11 @@ header nav button[aria-current="page"]{background:#fff;color:var(--navy)}
 header nav .dot{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:6px;padding:0 5px}
 main{flex:1;display:flex;flex-direction:column;min-height:0}
 #frame{flex:1;border:0;width:100%;min-height:0;background:var(--bg);opacity:0;transition:opacity .15s}#frame.ready{opacity:1}
+#atsLoad{display:none;position:fixed;inset:0;z-index:50;background:#f1f2f2;align-items:center;justify-content:center;flex-direction:column;gap:18px;transition:opacity .35s}body.inapp #atsLoad{display:flex}#atsLoad.off{opacity:0;pointer-events:none}
+#atsLoad .hk,#atsLoad .rp{animation:atsLift 1.7s cubic-bezier(.45,0,.3,1) infinite}#atsLoad .rp{transform-origin:0 22px;animation-name:atsRope}
+@keyframes atsLift{0%{transform:translateY(120px)}70%,100%{transform:translateY(0)}}@keyframes atsRope{0%{transform:scaleY(1)}70%,100%{transform:scaleY(.13)}}
+#atsLoad b{font:700 28px Futura,Jost,"Futura PT",sans-serif;letter-spacing:.06em;color:#e30613}#atsLoad small{font:400 16px "Rotis Sans Serif",Rotis,"Ropa Sans",sans-serif;color:#485156;letter-spacing:.9px;text-transform:uppercase;margin-top:-12px}
+@media (prefers-reduced-motion:reduce){#atsLoad .hk,#atsLoad .rp{animation:none}}
 .page{width:100%;max-width:980px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left)) 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
 .auth{max-width:420px;margin:7vh auto 40px;width:calc(100% - 32px)}
@@ -120,6 +125,10 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 </head>
 <body>
 <script>if(/[?&]k=/.test(location.search))document.body.classList.add("inapp")</script>
+<div id="atsLoad" aria-label="Lädt"><svg width="120" height="210" viewBox="-60 0 120 210" aria-hidden="true"><rect x="-56" y="8" width="112" height="14" fill="#485156"/><rect x="-14" y="18" width="28" height="10" fill="#6b757b"/><rect class="rp" x="-1.5" y="22" width="3" height="138" fill="#485156"/><g class="hk"><rect x="-11" y="40" width="22" height="16" rx="3" fill="#485156"/><path d="M0 56 V66 A13 13 0 1 1 -13 79 L-13 73" fill="none" stroke="#e30613" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>KRANWERK</b><small>Konfigurator wird geladen</small></div>
+<script>(function(){var L=document.getElementById("atsLoad"),t0=Date.now();if(!document.body.classList.contains("inapp")){L.remove();return}
+function off(){if(L.classList.contains("off"))return;L.classList.add("off");setTimeout(function(){L.remove()},400)}
+var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.classList.contains("ready")&&Date.now()-t0>1700)||(!f&&Date.now()-t0>6000)||Date.now()-t0>20000||!document.body.classList.contains("inapp")){clearInterval(iv);off()}},120)})()</script>
 <header>
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="kwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6496"/><stop offset="1" stop-color="#123754"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#kwg)"/><line x1="21.4" y1="40.96" x2="21.4" y2="14.56" stroke="#8fb4d6" stroke-width="3" stroke-linecap="round"/><line x1="51.4" y1="43.84" x2="51.4" y2="17.44" stroke="#8fb4d6" stroke-width="3" stroke-linecap="round"/><line x1="20.2" y1="14.44" x2="52.6" y2="17.56" stroke="#8fb4d6" stroke-width="3" stroke-linecap="round"/><line x1="14.8" y1="23.6" x2="25.6" y2="16.4" stroke="#dfe8f1" stroke-width="2.2" stroke-linecap="round"/><line x1="36.4" y1="25.68" x2="47.2" y2="18.48" stroke="#dfe8f1" stroke-width="2.2" stroke-linecap="round"/><line x1="19.81" y1="20.91" x2="43.81" y2="23.21" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/><line x1="32.56" y1="22.37" x2="32.56" y2="32.93" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M32.56 32.93v3a3.6 3.6 0 1 1-3.6 3.6" fill="none" stroke="#e4002b" stroke-width="2.8" stroke-linecap="round"/><line x1="10.6" y1="48.16" x2="10.6" y2="21.76" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="40.6" y1="51.04" x2="40.6" y2="24.64" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><line x1="9.4" y1="21.64" x2="41.8" y2="24.76" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><line x1="19.099999999999998" y1="40.96" x2="23.7" y2="40.96" stroke="#8fb4d6" stroke-width="2.2" stroke-linecap="round"/><line x1="49.1" y1="43.84" x2="53.699999999999996" y2="43.84" stroke="#8fb4d6" stroke-width="2.2" stroke-linecap="round"/><line x1="8.3" y1="48.16" x2="12.899999999999999" y2="48.16" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><line x1="38.300000000000004" y1="51.04" x2="42.9" y2="51.04" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
   <h1 class="kw">Kran<span>Werk</span></h1>
@@ -134,7 +143,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 57; // gleich wie in sw.js
+const VERSION = 58; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
