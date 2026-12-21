@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 63; // gleich wie in sw.js
+const VERSION = 64; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -970,7 +970,7 @@ function setupHook() {
   H.addEventListener("input", sync); H.addEventListener("change", () => setTimeout(sync, 0));
   apply();
   const prev = w.__atsAfter; let busy = false;
-  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); feed(); red(); sign(); } catch (e) { console.warn("hook", e); } busy = false; };
+  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); feed(); red(); sign(); area(); } catch (e) { console.warn("hook", e); } busy = false; };
   /* Fernbedienung: im Teil ktsHoist (Material dark) Steuerschalter y < -1,8022 m, Kabel von -0,5 bis -1,8022 m (lokal, Meter) */
   const PB = -2.0795, PT = -1.8022, CT = -0.5;
   const pendant = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; let hit = null;
@@ -1058,7 +1058,30 @@ function setupHook() {
       [1, -1].forEach(sd => { const m = new T.Mesh(new T.PlaneGeometry(.3, .117), mat); m.position.set(x, y, zc + sd * ((b.max.z - b.min.z) / 2 + .003)); m.rotation.y = sd > 0 ? 0 : Math.PI; G.add(m); }); });
     sc.add(G);
     if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
-  pendant(); person(); feed(); red(); sign();
+  /* Hakenbereich am Boden (Nutzer 21.12.2026): Fahrwerk und Katze fahren bis an die Puffer, der Haken hängt mittig.
+     Anschlag = Endkappe ragt 27 mm ins Profil + halbe Fahrwerks-/Katzlänge bis Puffer (113,5 / 116,5 mm, aus den Bauteildaten). */
+  let areaKey = "";
+  const area = () => { const sc = w.__atsScene, T = w.THREE, C = window.__ktsCnt; if (!sc || !T || !C) return;
+    const rails = [], girders = [], cars = [], hz = []; let par = null;
+    sc.traverse(o => { if (!o.isMesh || o.userData.atsArea) return; const gt = o.geometry?.type;
+      if (gt === "ExtrudeGeometry") { const b = new T.Box3().setFromObject(o), dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
+        if (dy > .16 && dy < .2 && dz > 1 && dx < .13) { rails.push(b); par = o.parent; } else if (dy > .16 && dy < .2 && dx > 1 && dz < .13) girders.push(b); return; }
+      const nm = C.get(o.geometry?.attributes?.position?.count); if (nm === "ktsCar") cars.push(o.position.z); else if (nm === "ktsHoist") hz.push([o.position.x, o.position.z]); });
+    if (!rails.length || !girders.length || !cars.length || !hz.length) { const A = sc.getObjectByName("atsArea"); if (A) A.parent.remove(A); areaKey = ""; return; }
+    const z0 = Math.min(...rails.map(b => b.min.z)), z1 = Math.max(...rails.map(b => b.max.z)), g = girders[0], [hx, hzz] = hz[0];
+    const cmin = Math.min(...cars), cmax = Math.max(...cars), ST = .027;
+    const za = z0 + ST + .1135 + (hzz - cmin), zb = z1 - ST - .1165 - (cmax - hzz);
+    const xa = g.min.x + ST + .1135 + .009, xb = g.max.x - ST - .1165 + .009;
+    const key = [za, zb, xa, xb].map(v => v.toFixed(3)).join(); let A = sc.getObjectByName("atsArea"); if (key === areaKey && A && A.parent === par) return; areaKey = key; if (A) A.parent.remove(A);
+    if (!(zb > za && xb > xa)) return;
+    A = new T.Group(); A.name = "atsArea"; A.userData.atsArea = 1;
+    const pl = new T.Mesh(new T.PlaneGeometry(xb - xa, zb - za), new T.MeshBasicMaterial({ color: 0xe30613, transparent: true, opacity: .09, depthWrite: false }));
+    pl.rotation.x = -Math.PI / 2; pl.position.set((xa + xb) / 2, .004, (za + zb) / 2); pl.userData.atsArea = 1; pl.renderOrder = 1; A.add(pl);
+    const lg = new T.BufferGeometry().setFromPoints([[xa, za], [xb, za], [xb, zb], [xa, zb], [xa, za]].map(([x, z]) => new T.Vector3(x, .005, z)));
+    const ln = new T.Line(lg, new T.LineBasicMaterial({ color: 0xe30613, transparent: true, opacity: .55 })); ln.userData.atsArea = 1; A.add(ln);
+    (par || sc).add(A); window.__atsHookArea = { x: Math.round((xb - xa) * 1000), z: Math.round((zb - za) * 1000) };
+    if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  pendant(); person(); feed(); red(); sign(); area();
   if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam);
 }
 /* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
