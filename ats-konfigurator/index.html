@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 47; // gleich wie in sw.js
+const VERSION = 48; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -843,22 +843,37 @@ function setupDimHi() {
       return Math.abs(dz) < .005 ? [{ a: V(xo, 0, z), b: V(xo, 0, z), t, dot: 1 }] : [{ a: V(xo, 0, z), b: V(xo, dz, z), t }]; }
     return [];
   };
+  // Etikett außerhalb des Gerüsts, mit Strich zum Bauteil (Nutzer 21.12.2026)
+  let mbox = [];
   const place = () => { const cam = w.__atsCam, cv = view?.querySelector("canvas"), T = w.THREE; if (!lab) return;
-    if (!cur || !cam || !cv || !T) { lab.innerHTML = ""; return; } const W = cv.clientWidth, Hh = cv.clientHeight, ox = cv.offsetLeft, oy = cv.offsetTop;
-    lab.innerHTML = labs.map(([p, t]) => { const q = p.clone().project(cam); if (q.z > 1) return ""; return `<span style="left:${(ox + (q.x + 1) / 2 * W).toFixed(0)}px;top:${(oy + (1 - q.y) / 2 * Hh).toFixed(0)}px">${esc(t)}</span>`; }).join(""); };
+    if (!cur || !cam || !cv || !T || !labs.length) { lab.innerHTML = ""; return; } const W = cv.clientWidth, Hh = cv.clientHeight, ox = cv.offsetLeft, oy = cv.offsetTop;
+    const sp = p => { const q = p.clone().project(cam); return q.z > 1 ? null : [ox + (q.x + 1) / 2 * W, oy + (1 - q.y) / 2 * Hh]; };
+    const cs = mbox.map(sp).filter(Boolean); if (!cs.length) return;
+    const m = 26, bx0 = Math.min(...cs.map(c => c[0])) - m, bx1 = Math.max(...cs.map(c => c[0])) + m, by0 = Math.min(...cs.map(c => c[1])) - m, by1 = Math.max(...cs.map(c => c[1])) + m;
+    const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2; let svg = "", html = "", k = 0;
+    labs.forEach(([p, t]) => { const a = sp(p); if (!a) return;
+      let dx = a[0] - cx, dy = a[1] - cy; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (Math.abs(dx) < .05 && Math.abs(dy) < .05) { dx = -.7; dy = -.7; }
+      const tx = dx > 0 ? (bx1 - a[0]) / dx : dx < 0 ? (bx0 - a[0]) / dx : 1e9, ty = dy > 0 ? (by1 - a[1]) / dy : dy < 0 ? (by0 - a[1]) / dy : 1e9;
+      let t2 = Math.max(40, Math.min(tx, ty)), lx = a[0] + dx * t2, ly = a[1] + dy * t2 + k * 30; k++;
+      lx = Math.min(Math.max(lx, ox + 80), ox + W - 80); ly = Math.min(Math.max(ly, oy + 16), oy + Hh - 16);
+      svg += `<line x1="${a[0].toFixed(0)}" y1="${a[1].toFixed(0)}" x2="${lx.toFixed(0)}" y2="${ly.toFixed(0)}" stroke="#e30613" stroke-width="1.6"/><circle cx="${a[0].toFixed(0)}" cy="${a[1].toFixed(0)}" r="3.5" fill="#e30613"/>`;
+      html += `<span style="left:${lx.toFixed(0)}px;top:${ly.toFixed(0)}px">${esc(t)}</span>`; });
+    lab.innerHTML = `<svg width="100%" height="100%" style="position:absolute;inset:0;overflow:visible">${svg}</svg>${html}`; };
   w.__atsAfter = place;
   const clear = () => { if (obj) { obj.parent?.remove(obj); obj.traverse(o => o.geometry?.dispose()); obj = null; } labs = []; };
   const draw = () => {
     const T = w.THREE, sc = w.__atsScene, ren = w.__atsRen, cam = w.__atsCam; clear(); mark();
     if (T && sc && cur) {
       const mat = new T.MeshBasicMaterial({ color: 0xe30613, depthTest: false }); const g = new T.Group(); g.name = "atsHi";
+      { const { zs } = columns(sc, T), Bm = num("B") / 1000, Hm = num("H") / 1000, za = (zs[0] ?? 0) - .06, zb = (zs[zs.length - 1] ?? num("L") / 1000) + .06;
+        mbox = []; [0, Bm].forEach(x => [0, Hm + .12].forEach(y => [za, zb].forEach(z => mbox.push(new T.Vector3(x, y, z))))); }
       segs(sc, T).forEach(({ a, b, t, dot }) => {
         if (dot) { const s = new T.Mesh(new T.SphereGeometry(.07, 16, 12), mat); s.position.copy(a); g.add(s); }
         else { const dir = b.clone().sub(a), len = dir.length(); if (len < .005) return; dir.normalize();
           const hl = Math.min(.35, len * .35), rs = .045, rc = .14;
           if (len > 2 * hl + .01) { const sh = new T.Mesh(new T.CylinderGeometry(rs, rs, len - 2 * hl, 10), mat); sh.position.copy(a.clone().add(b).multiplyScalar(.5)); sh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir); g.add(sh); }
           [[b, dir], [a, dir.clone().negate()]].forEach(([p, d]) => { const c = new T.Mesh(new T.ConeGeometry(rc, hl, 16), mat); c.position.copy(p.clone().sub(d.clone().multiplyScalar(hl / 2))); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); g.add(c); }); }
-        if (t) labs.push([a.clone().add(b).multiplyScalar(.5).add(new T.Vector3(0, dot ? .25 : .12, 0)), t]);
+        if (t) labs.push([a.clone().add(b).multiplyScalar(.5), t]);
       });
       g.traverse(o => { o.renderOrder = 999; }); sc.add(g); obj = g;
     }
