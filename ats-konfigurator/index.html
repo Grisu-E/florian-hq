@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 43; // gleich wie in sw.js
+const VERSION = 44; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -902,8 +902,57 @@ label:has(#showCrane){display:none!important}.atsKs{display:inline-flex;border:1
 }
 /* Preisseite ans Druckblatt-PDF hängen (nicht an den Montageplan) */
 const loadLib = (u, g) => window[g] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+/* STEP: Bibliotheksteile, die in dieser Konfiguration nicht verbaut sind (z. B. Längsträger-Verbinder Mitte bei 2 Portalen,
+   Stoßverbinder bei kurzer Kranbahn), blieben als lose Baugruppe am Nullpunkt in der Datei. Hier werden sie entfernt (21.12.2026). */
+function cleanStep(txt) {
+  const d0 = txt.indexOf("DATA;"), d1 = txt.lastIndexOf("ENDSEC;"); if (d0 < 0 || d1 < 0) return txt;
+  const E = new Map(), re = /#(\d+)\s*=\s*([\s\S]*?);\s*(?=#\d+\s*=|$)/g, body = txt.slice(d0 + 5, d1);
+  let m; while ((m = re.exec(body))) E.set(+m[1], m[2]);
+  const R = new Map(), refd = new Set(); for (const [id, t] of E) { const a = [...t.matchAll(/#(\d+)/g)].map(x => +x[1]); R.set(id, a); a.forEach(j => refd.add(j)); }
+  const ty = t => t.trimStart().slice(0, 60);
+  const PD = [], NA = [], PDS = new Map(), SDR = new Map(), CDSR = new Map(), SRR = [];
+  for (const [id, t] of E) { const s0 = ty(t), r0 = R.get(id);
+    if (s0.startsWith("PRODUCT_DEFINITION(")) PD.push(id);
+    else if (s0.startsWith("NEXT_ASSEMBLY_USAGE_OCCURRENCE(")) NA.push(id);
+    else if (s0.startsWith("PRODUCT_DEFINITION_SHAPE(")) { const k = r0[0]; if (!PDS.has(k)) PDS.set(k, []); PDS.get(k).push(id); }
+    else if (s0.startsWith("SHAPE_DEFINITION_REPRESENTATION(")) { if (!SDR.has(r0[0])) SDR.set(r0[0], []); SDR.get(r0[0]).push(id); }
+    else if (s0.startsWith("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(")) { if (!CDSR.has(r0[1])) CDSR.set(r0[1], []); CDSR.get(r0[1]).push(id); }
+    else if (s0.startsWith("SHAPE_REPRESENTATION_RELATIONSHIP(")) SRR.push(id); }
+  const nr = id => R.get(id) || [];
+  const par = new Set(NA.map(n => nr(n)[0])), chi = new Set(NA.map(n => nr(n)[1]));
+  const cand = PD.filter(p => par.has(p) && !chi.has(p)); if (!cand.length) return txt;
+  const nKids = p => NA.filter(n => nr(n)[0] === p).length; // Wurzel = oberste Baugruppe mit den meisten direkt verbauten Teilen
+  const fn = (txt.slice(0, d0).match(/FILE_NAME\(\s*'([^']*?)(?:\.ste?p)?'/i) || [])[1];
+  const prodName = p => { const f = E.get(nr(p)[0]); const pr = f && E.get((f.match(/#(\d+)/) || [])[1] * 1); return pr ? (pr.match(/^\s*PRODUCT\('([^']*)'/) || [])[1] : null; };
+  const byName = fn ? cand.filter(p => prodName(p) === fn) : [];
+  const roots = [byName.length === 1 ? byName[0] : cand.reduce((a, b) => nKids(b) > nKids(a) ? b : a)];
+  const livePD = new Set(roots), q = [...roots]; while (q.length) { const p = q.pop(); NA.forEach(n => { const [a, b] = nr(n); if (a === p && !livePD.has(b)) { livePD.add(b); q.push(b); } }); }
+  if (livePD.size === PD.length) return txt; // nichts Loses drin
+  const L = new Set(), add = id => { const st = [id]; while (st.length) { const i = st.pop(); if (L.has(i) || !E.has(i)) continue; L.add(i); nr(i).forEach(j => st.push(j)); } };
+  livePD.forEach(p => (PDS.get(p) || []).forEach(s1 => { add(s1); (SDR.get(s1) || []).forEach(add); }));
+  NA.forEach(n => { if (!livePD.has(nr(n)[0])) return; (PDS.get(n) || []).forEach(s1 => (CDSR.get(s1) || []).forEach(add)); });
+  for (let ch = true; ch;) { ch = false; for (const id of SRR) if (!L.has(id) && nr(id).some(j => L.has(j))) { add(id); ch = true; } }
+  const out = new Map();
+  for (const [id, t] of E) {
+    if (L.has(id)) { out.set(id, t); continue; }
+    if (refd.has(id)) continue; // wird nur von anderen gebraucht: kommt über deren Hülle
+    const rs = nr(id); if (!rs.length) { out.set(id, t); continue; }
+    const s0 = ty(t);
+    if (/^(NEXT_ASSEMBLY|PRODUCT_DEFINITION_SHAPE|SHAPE_DEFINITION_REP|CONTEXT_DEPENDENT|SHAPE_REPRESENTATION_REL)/.test(s0)) continue;
+    const ok = j => L.has(j) || (E.has(j) && /STYLED_ITEM\(/.test(ty(E.get(j))) && L.has(nr(j).slice(-1)[0]));
+    const lm = t.match(/\(((?:\s*#\d+\s*,?)+)\)/); // erste Liste
+    if (lm) { const ids = [...lm[1].matchAll(/#(\d+)/g)].map(x => +x[1]), keep = ids.filter(ok);
+      const rest = rs.filter(j => !ids.includes(j)); if (!keep.length || !rest.every(j => L.has(j) || E.has(j) && !/PRODUCT|SHAPE|BREP/.test(ty(E.get(j))))) continue;
+      out.set(id, t.replace(lm[0], "(" + keep.map(j => "#" + j).join(",") + ")")); keep.forEach(add); rest.forEach(add); continue; }
+    if (rs.every(j => L.has(j))) out.set(id, t);
+  }
+  for (const id of L) if (!out.has(id)) out.set(id, E.get(id));
+  const lines = [...out.keys()].sort((a, b) => a - b).map(id => `#${id}=${out.get(id)};`);
+  return txt.slice(0, d0 + 5) + "\n" + lines.join("\n") + "\n" + txt.slice(d1);
+}
 window.__atsSaveHook = async x => {
   const nm = String(x.filename || "");
+  if (/\.step$/i.test(nm) && x.data && typeof x.data.text === "function") { try { return { ...x, data: new Blob([cleanStep(await x.data.text())], { type: "application/step" }) }; } catch (e) { console.warn("STEP-Bereinigung", e); return x; } }
   if (!/\.pdf$/i.test(nm) || !(x.data && typeof x.data.arrayBuffer === "function")) return x; // Blob kommt aus dem iframe, daher kein instanceof
   const plan = /Montageplan/i.test(nm);
   const doc = $("#frame")?.contentDocument; if (!doc) return x;
