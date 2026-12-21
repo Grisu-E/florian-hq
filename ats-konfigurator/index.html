@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 49; // gleich wie in sw.js
+const VERSION = 50; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -799,11 +799,10 @@ function setupLocks() {
   const st = doc.createElement("style"); st.textContent = `.atsLock{display:block;color:#e30613;font-size:13px;line-height:1.35;margin-top:4px}.atsLock a{color:inherit;text-decoration:underline;cursor:pointer}.atsLock.flash{animation:atsFl .9s}@keyframes atsFl{0%,100%{background:transparent}30%{background:rgba(227,6,19,.15)}}.fld .inp:has(input:disabled){cursor:not-allowed}`; doc.head.appendChild(st);
   const goCust = e => { e?.preventDefault(); const c = doc.getElementById("custOn"); const d = c?.closest("details"); if (d) d.open = true; c?.closest("label,.chk,div")?.scrollIntoView({ behavior: "smooth", block: "center" }); };
   const goPv = e => { e?.preventDefault(); doc.getElementById("pv")?.focus(); };
-  const L = [["L", "Gesperrt: Die Länge ergibt sich aus den einzeln eingestellten Stützenabständen.", "Stützenabstände anpassen ausschalten", goCust],
-    ["ue", "Gesperrt: Bei Portalvariante 1 (Stützen außen) ist der Überhang fest 80 mm.", "Portalvariante ändern", goPv]];
+  const L = [["L", "Gesperrt: Die Länge ergibt sich aus den einzeln eingestellten Stützenabständen.", "Stützenabstände anpassen ausschalten", goCust]];
   L.forEach(([id, txt, lt, fn]) => { const inp = doc.getElementById(id), fld = inp?.closest(".fld"); if (!fld) return;
     const sm = doc.createElement("small"); sm.className = "atsLock"; sm.innerHTML = `${esc(txt)} <a>${esc(lt)}</a>`; sm.querySelector("a").onclick = fn; fld.appendChild(sm);
-    const upd = () => { sm.hidden = !inp.disabled; }; upd(); new w.MutationObserver(upd).observe(inp, { attributes: true, attributeFilter: ["disabled"] });
+    const cb = doc.getElementById("custOn"); const upd = () => { sm.hidden = !(inp.disabled && cb?.checked); }; upd(); new w.MutationObserver(upd).observe(inp, { attributes: true, attributeFilter: ["disabled"] }); cb?.addEventListener("change", () => setTimeout(upd, 0));
     fld.querySelector(".inp")?.addEventListener("click", () => { if (!inp.disabled) return; sm.classList.remove("flash"); void sm.offsetWidth; sm.classList.add("flash"); });
   });
 }
