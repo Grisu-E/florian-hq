@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 50; // gleich wie in sw.js
+const VERSION = 51; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -796,7 +796,7 @@ function setupHaftung() {
 /* Gesperrte Felder: Hinweis darunter, warum sie gesperrt sind (Nutzer 21.12.2026) */
 function setupLocks() {
   const doc = $("#frame")?.contentDocument, w = $("#frame")?.contentWindow; if (!doc || !w || doc.__atsLocks) return; doc.__atsLocks = 1;
-  const st = doc.createElement("style"); st.textContent = `.atsLock{display:block;color:#e30613;font-size:13px;line-height:1.35;margin-top:4px}.atsLock a{color:inherit;text-decoration:underline;cursor:pointer}.atsLock.flash{animation:atsFl .9s}@keyframes atsFl{0%,100%{background:transparent}30%{background:rgba(227,6,19,.15)}}.fld .inp:has(input:disabled){cursor:not-allowed}`; doc.head.appendChild(st);
+  const st = doc.createElement("style"); st.textContent = `.atsLock[hidden]{display:none!important}.atsLock{display:block;color:#e30613;font-size:13px;line-height:1.35;margin-top:4px}.atsLock a{color:inherit;text-decoration:underline;cursor:pointer}.atsLock.flash{animation:atsFl .9s}@keyframes atsFl{0%,100%{background:transparent}30%{background:rgba(227,6,19,.15)}}.fld .inp:has(input:disabled){cursor:not-allowed}`; doc.head.appendChild(st);
   const goCust = e => { e?.preventDefault(); const c = doc.getElementById("custOn"); const d = c?.closest("details"); if (d) d.open = true; c?.closest("label,.chk,div")?.scrollIntoView({ behavior: "smooth", block: "center" }); };
   const goPv = e => { e?.preventDefault(); doc.getElementById("pv")?.focus(); };
   const L = [["L", "Gesperrt: Die Länge ergibt sich aus den einzeln eingestellten Stützenabständen.", "Stützenabstände anpassen ausschalten", goCust]];
