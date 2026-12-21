@@ -134,7 +134,7 @@ header nav button[aria-current="page"]{background:none;color:#fff;border-bottom-
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 56; // gleich wie in sw.js
+const VERSION = 57; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -879,27 +879,39 @@ function setupHook() {
     let P = sc.getObjectByName("atsPerson");
     if (!P) { P = new T.Group(); P.name = "atsPerson";
       const mat = c => new T.MeshStandardMaterial({ color: c, roughness: .72, metalness: 0 });
-      const mSkin = mat(0xa8755a), mJack = mat(0xa50d1f), mPants = mat(0x1d252d), mShoe = mat(0x15191c), mHelm = mat(0xf2f2f2), mStripe = mat(0xe8eaec);
+      const mSkin = mat(0xa8755a), mShirt = mat(0x1f2629), mPants = mat(0x1d252d), mShoe = mat(0x15191c), mHelm = new T.MeshStandardMaterial({ color: 0xf0f0f0, roughness: .35 });
       const V = (x, y, z) => new T.Vector3(x, y, z), up = V(0, 1, 0);
       const mesh = (geo, m, pos, sc) => { const o = new T.Mesh(geo, m); if (pos) o.position.copy(pos); if (sc) o.scale.set(...sc); o.castShadow = true; P.add(o); return o; };
       const ball = (m, pos, r, sc) => mesh(new T.SphereGeometry(r, 20, 14), m, pos, sc);
-      const limb = (m, a, b, ra, rb) => { const d = b.clone().sub(a), o = mesh(new T.CylinderGeometry(rb, ra, d.length(), 20, 1, true), m, a.clone().add(b).multiplyScalar(.5));
-        o.quaternion.setFromUnitVectors(up, d.normalize()); ball(m, a, ra); ball(m, b, rb); };
-      const lathe = (pts, m, y, sz) => { const o = mesh(new T.LatheGeometry(pts.map(([r, h]) => new T.Vector2(r, h)), 28), m, V(0, y, 0), [1, 1, sz]); return o; };
+      const limb = (m, a, b, ra, rb, caps = true) => { const d = b.clone().sub(a), o = mesh(new T.CylinderGeometry(rb, ra, d.length(), 20, 1, true), m, a.clone().add(b).multiplyScalar(.5));
+        o.quaternion.setFromUnitVectors(up, d.normalize()); if (caps) { ball(m, a, ra); ball(m, b, rb); } return o; };
+      const lathe = (pts, m, y, sz) => mesh(new T.LatheGeometry(pts.map(([r, h]) => new T.Vector2(r, h)), 32), m, V(0, y, 0), [1, 1, sz]);
       [-1, 1].forEach(sd => { const x = sd * .085;
         ball(mShoe, V(x, .045, .045), .06, [1, .75, 1.9]);
         limb(mPants, V(x, .1, 0), V(x * 1.02, .5, .01), .05, .062);
         limb(mPants, V(x * 1.02, .5, .01), V(x, .9, 0), .062, .075); });
-      lathe([[0, 0], [.17, 0], [.172, .06], [.16, .16], [.152, .25], [.162, .36], [.175, .45], [.178, .5], [.15, .55], [.1, .58], [.055, .6], [0, .6]], mJack, .86, .6);
-            [1.0, 1.05].forEach(y => lathe([[.158, 0], [.161, 0], [.161, .014], [.158, .014]], mStripe, y, .61));
-      limb(mSkin, V(0, 1.44, 0), V(0, 1.56, .005), .048, .045);
+      lathe([[0, 0], [.168, 0], [.17, .05], [.16, .16], [.152, .25], [.162, .36], [.175, .45], [.178, .5], [.15, .55], [.1, .58], [.055, .6], [0, .6]], mShirt, .86, .6);
+      /* Schriftzug KRANWERK auf dem Rücken: gebogene Fläche, die der Rückenrundung folgt */
+      { const cv = doc.createElement("canvas"); cv.width = 512; cv.height = 96; const cx = cv.getContext("2d");
+        cx.fillStyle = "#e30613"; cx.font = '700 76px Futura, Jost, "Futura PT", Arial, sans-serif'; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("KRANWERK", 256, 52);
+        const tx = new T.CanvasTexture(cv); tx.anisotropy = 4;
+        const g = new T.PlaneGeometry(.25, .047, 24, 1), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), r = .17; pa.setZ(i, .6 * Math.sqrt(Math.max(0, r * r - x * x)) + .004); }
+        g.computeVertexNormals(); const o = mesh(g, new T.MeshStandardMaterial({ map: tx, transparent: true, roughness: .8, depthWrite: false }), V(0, 1.31, 0)); o.rotation.y = Math.PI; o.castShadow = false; }
+      limb(mSkin, V(0, 1.44, 0), V(0, 1.56, .005), .06, .055);
       ball(mSkin, V(0, 1.655, .008), .1, [.92, 1.12, 1.02]);
-      lathe([[0, .1], [.05, .095], [.09, .075], [.112, .04], [.12, 0], [.0, 0]], mHelm, 1.69, 1.08);
-      lathe([[.12, 0], [.14, 0], [.14, .008], [.12, .008]], mHelm, 1.688, 1.12);
-      limb(mJack, V(-.18, 1.39, 0), V(-.215, 1.13, -.01), .055, .045);
-      limb(mJack, V(-.215, 1.13, -.01), V(-.22, .9, .035), .045, .038); ball(mSkin, V(-.22, .86, .04), .04, [.8, 1.2, 1]);
-      limb(mJack, V(.18, 1.39, 0), V(.235, 1.15, .08), .055, .045);
-      limb(mJack, V(.235, 1.15, .08), V(.21, 1.13, .29), .045, .038); ball(mSkin, V(.205, 1.125, .325), .042, [1, .9, 1.2]);
+      ball(mSkin, V(0, 1.648, .1), .018, [.8, 1.3, 1]);
+      [-1, 1].forEach(sd => ball(mSkin, V(sd * .092, 1.655, .005), .02, [.5, 1.1, .8]));
+      /* Schutzhelm: Kuppe, Mittelrippe, umlaufender Rand und Schirm vorne */
+      const hy = 1.695;
+      mesh(new T.SphereGeometry(.112, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), mHelm, V(0, hy, .005), [1, .86, 1.1]);
+      mesh(new T.SphereGeometry(.116, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mHelm, V(0, hy, .005), [.2, .88, 1.13]);
+      const rim = mesh(new T.TorusGeometry(.113, .006, 8, 40), mHelm, V(0, hy, .005), [1, 1.1, 1]); rim.rotation.x = Math.PI / 2;
+      mesh(new T.CylinderGeometry(.113, .113, .006, 28, 1, false, -Math.PI / 2, Math.PI), mHelm, V(0, hy - .002, .01), [1, 1, 1.5]);
+      [-1, 1].forEach(sd => { const sl = Math.min(1, 1); const sh = V(sd * .18, 1.39, 0);
+        const el = sd < 0 ? V(-.215, 1.13, -.01) : V(.235, 1.15, .08), wr = sd < 0 ? V(-.22, .9, .035) : V(.21, 1.13, .29), hd = sd < 0 ? V(-.22, .86, .04) : V(.205, 1.125, .325);
+        limb(mSkin, sh, el, .046, .042); limb(mSkin, el, wr, .042, .035);
+        const mid = sh.clone().lerp(el, .5 * sl); limb(mShirt, sh, mid, .062, .056, false); ball(mShirt, sh, .062);
+        ball(mSkin, hd, .042, sd < 0 ? [.8, 1.2, 1] : [1, .9, 1.2]); });
       sc.add(P); }
     const B = +(doc.getElementById("B")?.value || 0) / 1000, L = +(doc.getElementById("L")?.value || 0) / 1000;
     const [x, z] = pPos || [B / 2, L / 2]; const th = Math.atan2(-.5, -.3), v = new T.Vector3(.205, 0, .325).applyAxisAngle(new T.Vector3(0, 1, 0), th); P.position.set(x - v.x, 0, z - v.z); P.rotation.y = th; };
