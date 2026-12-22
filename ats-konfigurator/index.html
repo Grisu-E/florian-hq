@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 66; // gleich wie in sw.js
+const VERSION = 67; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -970,7 +970,7 @@ function setupHook() {
   H.addEventListener("input", sync); H.addEventListener("change", () => setTimeout(sync, 0));
   apply();
   const prev = w.__atsAfter; let busy = false;
-  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); pendant(); person(); feed(); red(); sign(); area(); } catch (e) { console.warn("hook", e); } busy = false; };
+  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { sync(); crane(); pendant(); person(); feed(); red(); sign(); area(); crane(); } catch (e) { console.warn("hook", e); } busy = false; };
   /* Fernbedienung: im Teil ktsHoist (Material dark) Steuerschalter y < -1,8022 m, Kabel von -0,5 bis -1,8022 m (lokal, Meter) */
   const PB = -2.0795, PT = -1.8022, CT = -0.5;
   const pendant = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; let hit = null;
@@ -1048,15 +1048,17 @@ function setupHook() {
   const sign = () => { const sc = w.__atsScene, T = w.THREE; if (!sc || !T) return; const kg = doc.getElementById("kg")?.value || "";
     const gs = []; sc.traverse(o => { if (!o.isMesh || o.geometry?.type !== "ExtrudeGeometry") return; const b = new T.Box3().setFromObject(o), dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
       if (dx > 1 && dz < .13 && dy > .16 && dy < .2) gs.push(b); });
-    const key = kg + "|" + gs.map(b => [b.min.x, b.max.x, b.min.y, b.min.z].map(v => v.toFixed(3)).join()).join(";");
-    let G = sc.getObjectByName("atsLoadSign"); if (key === signKey && G) return; signKey = key; if (G) G.parent.remove(G); if (!gs.length || !kg) return;
+    const oz0 = sc.getObjectByName("atsBridge")?.position.z || 0;
+    const key = kg + "|" + gs.map(b => [b.min.x, b.max.x, b.min.y, b.min.z - oz0].map(v => v.toFixed(3)).join()).join(";");
+    let G = sc.getObjectByName("atsLoadSign"); if (G && G.parent !== (sc.getObjectByName("atsBridge") || sc)) signKey = ""; if (key === signKey && G) return; signKey = key; if (G) G.parent.remove(G); if (!gs.length || !kg) return;
     G = new T.Group(); G.name = "atsLoadSign";
     const cv = doc.createElement("canvas"); cv.width = 512; cv.height = 200; const c = cv.getContext("2d");
     c.fillStyle = "#15191b"; c.font = '700 112px Futura, Jost, "Futura PT", Arial, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(Number(kg).toLocaleString("de-DE") + " kg", 256, 106);
     const tx = new T.CanvasTexture(cv); tx.anisotropy = 4; const mat = new T.MeshStandardMaterial({ map: tx, transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 });
-    gs.forEach(b => { const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, zc = (b.min.z + b.max.z) / 2;
+    const BR = sc.getObjectByName("atsBridge"), oz = BR ? BR.position.z : 0;
+    gs.forEach(b => { const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, zc = (b.min.z + b.max.z) / 2 - oz;
       [1, -1].forEach(sd => { const m = new T.Mesh(new T.PlaneGeometry(.3, .117), mat); m.position.set(x, y, zc + sd * ((b.max.z - b.min.z) / 2 + .003)); m.rotation.y = sd > 0 ? 0 : Math.PI; G.add(m); }); });
-    sc.add(G);
+    (BR || sc).add(G);
     if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
   /* Hakenbereich am Boden (Nutzer 21.12.2026): Fahrwerk und Katze fahren bis an die Puffer, der Haken hängt mittig.
      Anschlag = Endkappe ragt 27 mm ins Profil + halbe Fahrwerks-/Katzlänge bis Puffer (113,5 / 116,5 mm, aus den Bauteildaten). */
@@ -1067,21 +1069,48 @@ function setupHook() {
       if (gt === "ExtrudeGeometry") { const b = new T.Box3().setFromObject(o), dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z;
         if (dy > .16 && dy < .2 && dz > 1 && dx < .13) { rails.push(b); par = o.parent; } else if (dy > .16 && dy < .2 && dx > 1 && dz < .13) girders.push(b); return; }
       const nm = C.get(o.geometry?.attributes?.position?.count); if (nm === "ktsCar") cars.push(o.position.z); else if (nm === "ktsHoist") hz.push([o.position.x, o.position.z]); });
-    if (!rails.length || !girders.length || !cars.length || !hz.length) { const A = sc.getObjectByName("atsArea"); if (A) A.parent.remove(A); areaKey = ""; return; }
+    if (!rails.length || !girders.length || !cars.length || !hz.length) { const A = sc.getObjectByName("atsArea"); if (A) A.parent.remove(A); areaKey = ""; rng = null; ui(); return; }
     const z0 = Math.min(...rails.map(b => b.min.z)), z1 = Math.max(...rails.map(b => b.max.z)), g = girders[0], [hx, hzz] = hz[0];
     const cmin = Math.min(...cars), cmax = Math.max(...cars), ST = .027;
     const za = z0 + ST + .1135 + (hzz - cmin), zb = z1 - ST - .1165 - (cmax - hzz);
     const xa = g.min.x + ST + .1135 + .009, xb = g.max.x - ST - .1165 + .009;
     const key = [za, zb, xa, xb].map(v => v.toFixed(3)).join(); let A = sc.getObjectByName("atsArea"); if (key === areaKey && A && A.parent === par) return; areaKey = key; if (A) A.parent.remove(A);
-    if (!(zb > za && xb > xa)) return;
+    if (!(zb > za && xb > xa)) { rng = null; ui(); return; }
     A = new T.Group(); A.name = "atsArea"; A.userData.atsArea = 1;
     const pl = new T.Mesh(new T.PlaneGeometry(xb - xa, zb - za), new T.MeshBasicMaterial({ color: 0xe30613, transparent: true, opacity: .09, depthWrite: false }));
     pl.rotation.x = -Math.PI / 2; pl.position.set((xa + xb) / 2, .004, (za + zb) / 2); pl.userData.atsArea = 1; pl.renderOrder = 1; A.add(pl);
     const lg = new T.BufferGeometry().setFromPoints([[xa, za], [xb, za], [xb, zb], [xa, zb], [xa, za]].map(([x, z]) => new T.Vector3(x, .005, z)));
     const ln = new T.Line(lg, new T.LineBasicMaterial({ color: 0xe30613, transparent: true, opacity: .55 })); ln.userData.atsArea = 1; A.add(ln);
-    (par || sc).add(A); window.__atsHookArea = { x: Math.round((xb - xa) * 1000), z: Math.round((zb - za) * 1000) };
+    (par || sc).add(A); window.__atsHookArea = { x: Math.round((xb - xa) * 1000), z: Math.round((zb - za) * 1000) }; rng = { z: [za - hzz, zb - hzz], x: [xa - hx - .009, xb - hx - .009] }; ui();
     if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
-  pendant(); person(); feed(); red(); sign(); area();
+  /* Brücke und Kettenzug verschieben (Nutzer 22.12.2026): Brückenteile in Gruppe atsBridge (z), Kettenzug in atsTrolley (x) darin */
+  let rng = null; const mv = { z: null, x: null };
+  const crane = () => { const sc = w.__atsScene, T = w.THREE, C = window.__ktsCnt; if (!sc || !T || !C) return;
+    const bridge = [], trol = []; let cp = null;
+    sc.traverse(o => { if (!o.isMesh || o.userData.atsArea) return; const p = o.parent; if (p && (p.name === "atsBridge" || p.name === "atsTrolley")) return;
+      const nm = C.get(o.geometry?.attributes?.position?.count);
+      if (nm === "ktsCar") { bridge.push(o); cp = p; }
+      else if ((nm === "ktsEnd" || nm === "ktsFeed") && Math.abs(Math.abs(o.rotation.y) - Math.PI / 2) < 1e-3) bridge.push(o);
+      else if (nm === "ktsHoist") trol.push(o);
+      else if (o.geometry?.type === "ExtrudeGeometry") { const b = new T.Box3().setFromObject(o), dx = b.max.x - b.min.x, dy = b.max.y - b.min.y, dz = b.max.z - b.min.z; if (dx > 1 && dz < .13 && dy > .16 && dy < .2) bridge.push(o); } });
+    let BR = sc.getObjectByName("atsBridge");
+    if (bridge.length && cp) { if (!BR || BR.parent !== cp) { BR = new T.Group(); BR.name = "atsBridge"; const TR = new T.Group(); TR.name = "atsTrolley"; BR.add(TR); cp.add(BR); }
+      const TR = BR.getObjectByName("atsTrolley"); bridge.forEach(o => BR.add(o)); trol.forEach(o => TR.add(o)); }
+    if (!BR) return; const TR = BR.getObjectByName("atsTrolley");
+    const oz = rng && mv.z != null ? rng.z[0] + mv.z * (rng.z[1] - rng.z[0]) : 0, ox = rng && mv.x != null ? rng.x[0] + mv.x * (rng.x[1] - rng.x[0]) : 0;
+    if (Math.abs(BR.position.z - oz) > 1e-6 || Math.abs(TR.position.x - ox) > 1e-6) { BR.position.z = oz; TR.position.x = ox; BR.updateMatrixWorld(true); } };
+  /* Schieberegler über der 3D-Ansicht */
+  const view = doc.querySelector(".main>.right .view") || doc.getElementById("dims")?.parentNode;
+  const pan = doc.createElement("div"); pan.id = "atsMove"; pan.hidden = true;
+  pan.innerHTML = `<label>Brücke <input type="range" min="0" max="1000" data-k="z" aria-label="Brücke entlang der Kranbahn verschieben"></label><label>Kettenzug <input type="range" min="0" max="1000" data-k="x" aria-label="Kettenzug entlang der Brücke verschieben"></label>`;
+  const st2 = doc.createElement("style"); st2.textContent = `#atsMove{position:absolute;left:12px;top:12px;z-index:7;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.88);padding:8px 12px;border:1px solid #d8dde0;font:500 14px "Rotis Sans Serif","Rotis","Ropa Sans",sans-serif;color:#485156;text-transform:uppercase;letter-spacing:.6px}#atsMove[hidden]{display:none!important}#atsMove label{display:grid;grid-template-columns:92px 160px;align-items:center;gap:8px}#atsMove input{accent-color:#e30613;width:160px;margin:0}`;
+  doc.head.appendChild(st2); view?.appendChild(pan);
+  const ui = () => { const show = !!rng && doc.getElementById("showCrane")?.checked !== false; pan.hidden = !show; if (!show) return;
+    pan.querySelectorAll("input").forEach(i => { const k = i.dataset.k, r = rng[k], f = mv[k] != null ? mv[k] : (0 - r[0]) / (r[1] - r[0]); if (doc.activeElement !== i) i.value = Math.round(Math.max(0, Math.min(1, f)) * 1000); }); };
+  pan.addEventListener("input", e => { const i = e.target; if (!i.dataset?.k) return; e.stopPropagation(); mv[i.dataset.k] = +i.value / 1000; crane(); if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam); });
+  ["pointerdown", "mousedown", "touchstart", "wheel"].forEach(t => pan.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  doc.getElementById("showCrane")?.addEventListener("change", () => setTimeout(ui, 0));
+  crane(); pendant(); person(); feed(); red(); sign(); area(); crane();
   if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam);
 }
 /* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
