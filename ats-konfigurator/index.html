@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 64; // gleich wie in sw.js
+const VERSION = 65; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -1562,9 +1562,10 @@ async function buildUSDZ(mode = "ecke") {
   const T3 = await import("three"), BGU = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js");
   scene.updateMatrixWorld(true);
   const isFloor = m => m.roughness >= 0.9 && m.color && m.color.getHex() === 0xd9dcdf;
-  const keep = o => o.isMesh && o.material && o.material.isMeshStandardMaterial && !isFloor(o.material) && o.geometry && o.geometry.attributes.position;
+  const keep = o => o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.material.map && !isFloor(o.material) && o.geometry && o.geometry.attributes.position; /* Schriften (Textur) passen nicht zum Exporter, weglassen */
   // Für das Handy leicht halten: Schrauben und Endkappen weglassen, Strangprofile als Quader, gleiche Teile nur einmal
-  const skip = m => [0x5d6369, 0x1d1d1d].includes(m.color?.getHex());
+  const skip = m => [0x5d6369].includes(m.color?.getHex()); /* Endkappen bleiben drin: schwarze Haube und Kettenspeicher des Kettenzugs liegen im selben Material */
+  const vcMat = new T.MeshStandardMaterial({ color: 0x222222, metalness: .4, roughness: .6 });
   const geoCache = new Map(), boxCache = new Map();
   const sig = g => { g.computeBoundingBox(); const b = g.boundingBox; return [g.attributes.position.count, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => Math.round(v * 1e4)).join(","); };
   const light = g => {
@@ -1581,7 +1582,7 @@ async function buildUSDZ(mode = "ecke") {
     }
     return geoCache.get(k);
   };
-  const add = (o, mat4) => { if (skip(o.material)) return; const m = new T.Mesh(light(o.geometry), o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); };
+  const add = (o, mat4) => { if (skip(o.material)) return; const m = new T.Mesh(light(o.geometry), o.material.vertexColors ? vcMat : o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); };
   scene.traverseVisible(o => {
     if (!keep(o)) return;
     if (o.isInstancedMesh) { const im = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); add(o, new T.Matrix4().multiplyMatrices(o.matrixWorld, im)); } }
