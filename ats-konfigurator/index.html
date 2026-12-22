@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 68; // gleich wie in sw.js
+const VERSION = 69; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -1115,7 +1115,7 @@ function setupHook() {
   let drag = null;
   const ray = e => { const T = w.THREE, cam = w.__atsCam, ctl = w.__atsCtl; const el = ctl?.domElement || doc.querySelector(".view canvas"); if (!T || !cam || !el) return null;
     const r = el.getBoundingClientRect(); const rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam); return { rc, el }; };
-  const hitPerson = e => { const sc = w.__atsScene, P = sc?.getObjectByName("atsPerson"); if (!P || !P.visible || !rng) return false; const q = ray(e); if (!q || e.target !== q.el) return false; return q.rc.intersectObject(P, true).length > 0; };
+  const hitPerson = e => { const sc = w.__atsScene, P = sc?.getObjectByName("atsPerson"); if (!P || !P.visible || !rng) return false; const q = ray(e); if (!q || e.target !== q.el) return false; if (q.rc.intersectObject(P, true).length) return true; const b = new w.THREE.Box3().setFromObject(P).expandByScalar(e.pointerType === "touch" ? .35 : .08); return q.rc.ray.intersectsBox(b); }; /* mit dem Finger großzügiger treffen */
   const floorPt = e => { const T = w.THREE, q = ray(e); if (!q) return null; const v = new T.Vector3(); return q.rc.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), v) ? v : null; };
   const hook = () => { const BR = w.__atsScene?.getObjectByName("atsBridge"), TR = BR?.getObjectByName("atsTrolley"); return { x: rng.hx + (TR?.position.x || 0), z: rng.hz + (BR?.position.z || 0) }; };
   doc.addEventListener("pointerdown", e => { if (e.button > 0 || !hitPerson(e)) return; const p = floorPt(e); if (!p) return;
@@ -1127,6 +1127,9 @@ function setupHook() {
     crane(); ui(); if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam); }, true);
   const end = e => { if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return; e.stopPropagation(); try { drag.el.releasePointerCapture(drag.id); } catch (_) {} drag.el.style.cursor = ""; drag = null; };
   doc.addEventListener("pointerup", end, true); doc.addEventListener("pointercancel", end, true);
+  /* iPhone/Android: OrbitControls dreht bei Touch über eigene touch-Ereignisse, die beim Ziehen sperren */
+  ["touchstart", "touchmove"].forEach(t => doc.addEventListener(t, e => { if (drag) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false }));
+  doc.addEventListener("touchend", e => { if (drag) e.stopPropagation(); }, true);
   if (w.__atsRen && w.__atsCam && w.__atsScene) w.__atsRen.render(w.__atsScene, w.__atsCam);
 }
 /* Klick in ein Maßfeld: rote Maßpfeile in der 3D-Ansicht + rotes Etikett (21.12.2026). Länge/Breite/Höhe nutzen die Maßlinien
