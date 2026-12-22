@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 65; // gleich wie in sw.js
+const VERSION = 66; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -1582,7 +1582,7 @@ async function buildUSDZ(mode = "ecke") {
     }
     return geoCache.get(k);
   };
-  const add = (o, mat4) => { if (skip(o.material)) return; const m = new T.Mesh(light(o.geometry), o.material.vertexColors ? vcMat : o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); };
+  const add = (o, mat4) => { if (skip(o.material) || (o.isInstancedMesh && o.material.color?.getHex() === 0x1d1d1d)) return; /* Profil-Endkappen weglassen, schwarze Kettenzugteile behalten */ const m = new T.Mesh(light(o.geometry), o.material.vertexColors ? vcMat : o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); };
   scene.traverseVisible(o => {
     if (!keep(o)) return;
     if (o.isInstancedMesh) { const im = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); add(o, new T.Matrix4().multiplyMatrices(o.matrixWorld, im)); } }
@@ -1599,7 +1599,10 @@ async function buildUSDZ(mode = "ecke") {
   else if (mode !== "mitte") { out = new T.Group(); out.rotation.y = Math.PI; out.add(root); } // S1 vorne rechts, Anlage geht vom Betrachter weg nach links hinten
   out.updateMatrixWorld(true);
   const { USDZExporter } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/USDZExporter.js");
-  const data = await new USDZExporter().parse(out, { quickLookCompatible: true });
+  /* kürzere Zahlen in der Datei (0,1 mm genau statt 7 Stellen): Datei wird deutlich kleiner, AR startet schneller */
+  const tp = Number.prototype.toPrecision; let data;
+  Number.prototype.toPrecision = function (n) { if (n !== 7) return tp.call(this, n); const v = +this; if (!isFinite(v)) return tp.call(this, n); const s = v.toFixed(4).replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+  try { data = await new USDZExporter().parse(out, { quickLookCompatible: true }); } finally { Number.prototype.toPrecision = tp; }
   return new Blob([data], { type: "model/vnd.usdz+zip" });
 }
 let arBusy = false;
