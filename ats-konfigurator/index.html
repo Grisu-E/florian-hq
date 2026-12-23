@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 72; // gleich wie in sw.js
+const VERSION = 73; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -442,7 +442,7 @@ const linkPost = (o) => fetch(FN_URL, { method: "POST", headers: { "Content-Type
 const linkFile = (f) => linkPost({ f });
 
 /* ---------- Konfigurationen: automatisch unter einem Code speichern ---------- */
-const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2", "ats-mr", "ats-afs"];
+const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2", "ats-mr", "ats-afs", "ats-hs"];
 const CF = { code: null, state: "", t: null, base: null, inited: false, busy: null };
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => ABC[x % ABC.length]).join("");
@@ -973,6 +973,14 @@ function setupAfs() {
     G.userData.atsAfs = 1; sc.add(G); if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
   /* Hauptschalter ATS-HS-120 (Nutzer 23.12.2026): 1 je Krananlage, Anbauplatte 100 × 300 × 3 an der Stütze neben der Einspeisung der Kranbahn, Griff ca. 1.500 mm (Annahme) */
   let hsKey = "", hsM = null;
+  const hsBox = doc.createElement("div"); hsBox.className = "fld w2"; hsBox.style.gridColumn = "1/-1";
+  hsBox.innerHTML = `<label for="atsHsCol">Hauptschalter an Stütze</label><div class="inp"><select id="atsHsCol"><option value="0">Automatisch, an der Einspeisung</option></select></div><small class="hint">Anbauplatte mit Hauptschalter, Griff ca. 1.500 mm über Boden</small>`;
+  box.after(hsBox); const HS = doc.getElementById("atsHsCol");
+  ["input", "change"].forEach(t => HS.addEventListener(t, e => e.stopPropagation()));
+  HS.addEventListener("change", () => { localStorage.setItem("ats-hs", HS.value); hsKey = ""; hs(); });
+  let hsN = -1; const hsOpts = n => { if (n === hsN) return; hsN = n; const v = +(localStorage.getItem("ats-hs") || 0);
+    HS.innerHTML = `<option value="0">Automatisch, an der Einspeisung</option>` + Array.from({ length: n }, (_, i) => `<option value="${i + 1}">S${i + 1}</option>`).join(""); HS.value = v >= 1 && v <= n ? String(v) : "0"; };
+  const hsUi = () => { hsBox.style.display = doc.getElementById("showCrane")?.checked === false ? "none" : ""; }; hsUi();
   const hs = () => { const sc = w.__atsScene, T = T0(), CN = window.__ktsCnt; if (!sc || !T) return;
     let fd = null; const cols = [];
     sc.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.atsAfs) return; const nm = CN && CN.get(o.geometry?.attributes?.position?.count);
@@ -980,8 +988,13 @@ function setupAfs() {
       const b = new T.Box3().setFromObject(o), sx = b.max.x - b.min.x, sz = b.max.z - b.min.z;
       if (b.max.y - b.min.y > 1 && sx > .09 && sx < .14 && sz > .09 && sz < .14 && b.min.y < .45) cols.push([(b.min.x + b.max.x) / 2, b.min.y - .01, (b.min.z + b.max.z) / 2]); });
     const crane = doc.getElementById("showCrane")?.checked !== false;
-    let c = null; if (fd && crane && cols.length) c = cols.reduce((a, q) => Math.hypot(q[0] - fd.x, q[2] - fd.z) < Math.hypot(a[0] - fd.x, a[2] - fd.z) ? q : a);
-    const k = c ? c.map(v => v.toFixed(3)).join() + (fd.z > c[2] ? "+" : "-") : "none";
+    /* Stützen wie in 3D und Montageplan nummeriert: portalweise in Fahrrichtung, Seite A vor Seite B */
+    cols.sort((a, b) => Math.abs(a[2] - b[2]) > .05 ? a[2] - b[2] : a[0] - b[0]); hsOpts(cols.length);
+    const sel = +(localStorage.getItem("ats-hs") || 0), xs = cols.map(q => q[0]), xm = (Math.min(...xs) + Math.max(...xs)) / 2;
+    let c = null, rot = 0;
+    if (crane && cols.length && sel >= 1 && sel <= cols.length) { c = cols[sel - 1]; rot = c[0] < xm ? -Math.PI / 2 : Math.PI / 2; } /* gewählte Stütze: Schalter nach außen */
+    else if (fd && crane && cols.length) { c = cols.reduce((a, q) => Math.hypot(q[0] - fd.x, q[2] - fd.z) < Math.hypot(a[0] - fd.x, a[2] - fd.z) ? q : a); rot = fd.z > c[2] ? 0 : Math.PI; }
+    const k = c ? c.map(v => v.toFixed(3)).join() + "r" + rot.toFixed(2) : "none";
     let G = sc.getObjectByName("atsHs"); if (k === hsKey && (c ? G && G.parent === sc : !G)) return; hsKey = k; if (G) G.parent?.remove(G); if (!c) return;
     if (!hsM) { const S = o => new T.MeshStandardMaterial(Object.assign({ roughness: .5, metalness: .1 }, o));
       hsM = { plate: S({ color: 0x7d868c, metalness: .5, roughness: .45 }), body: S({ color: 0xe9ebe8 }), back: S({ color: 0x1b1d1f }), yel: S({ color: 0xf2c200 }), red: S({ color: 0xd0141b }), bolt: S({ color: 0xd6dade, metalness: .7, roughness: .3 }), lab: S({ color: 0xf6f6f4 }) }; }
@@ -995,9 +1008,9 @@ function setupAfs() {
     const gr = add(new T.CylinderGeometry(.03, .032, .014, 32), hsM.red, 0, sy - .03, .139); gr.rotation.x = Math.PI / 2;
     const bar = add(new T.BoxGeometry(.016, .056, .016), hsM.red, 0, sy - .03, .152); bar.rotation.z = 0;
     G.traverse(o => { o.userData.atsAfs = 1; });
-    G.position.set(c[0], c[1], c[2]); G.rotation.y = fd.z > c[2] ? 0 : Math.PI; sc.add(G);
+    G.position.set(c[0], c[1], c[2]); G.rotation.y = rot; sc.add(G);
     if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
-  doc.getElementById("showCrane")?.addEventListener("change", () => setTimeout(() => { hsKey = ""; try { hs(); } catch (e) {} }, 50));
+  doc.getElementById("showCrane")?.addEventListener("change", () => setTimeout(() => { hsKey = ""; hsUi(); try { hs(); } catch (e) {} }, 50));
   const prev = w.__atsAfter; let busy = false;
   w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { build(); hs(); } catch (e) { console.warn("afs", e); } busy = false; };
   build(); hs();
