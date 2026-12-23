@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 71; // gleich wie in sw.js
+const VERSION = 72; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -404,7 +404,7 @@ function mount(html, allowed, verboten, fileFn) {
     .replace(/((\w+)=\w+\['ov'\],\w+=-\2,\w+=\w+)\+0x2\*\2,/, "$1+$2+__ov2($2),")
     .replace(/'bom':(\w+),/, "'bom':__afsBom($1),"); /* Anfahrschutz in die Stückliste (Nutzer 23.12.2026) */
   const hide = verboten.flatMap(([, , ids]) => ids).map(i => "#" + i).join(",");
-  const prelude = `<script>(function(){window.__afsBom=function(b){try{if(localStorage.getItem("ats-afs")==="0")return b;var f=b.find(function(r){return /^Standfu/.test(r[0])}),n=f?+f[1]:0;if(!n)return b;return b.concat([["Anfahrschutz ATS-AS-120, gekantete Platte 6 mm, gelb-schwarz beklebt",4*n,"4 je Stütze, Außenmaß 262 × 262 mm, Höhe 255 mm"],["Verbundwinkel Anfahrschutz 50 × 50 × 50",4*n,"4 je Stütze in den Ecken"],["Verbus Ripp M8 × 16 (Anfahrschutz an Stütze)",20*n,"5 je Platte, mit Nutenstein M8"],["Nutenstein M8 (Anfahrschutz)",20*n,"Annahme, im Modell nicht enthalten"],["Verbus Ripp M8 × 20 (Platte an Winkel)",16*n,"4 je Platte"],["Mutter M8 (Anfahrschutz)",16*n,"Annahme, im Modell nicht enthalten"]])}catch(e){return b}};window.__ov2=function(o){try{var c=document.getElementById("atsOvOn"),i=document.getElementById("atsOv2");if(c&&c.checked&&i&&i.value!=="")return Math.min(1000,Math.max(0,Math.round(+i.value||0)))}catch(e){}return o};var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
+  const prelude = `<script>(function(){window.__hsBom=function(b){try{var n=b.filter(function(r){return /^(KTS|KBK |Kettenzug|Hubwerk)/.test(r[0])&&!/^KBK Deckenlasche/.test(r[0])&&+r[1]>0}).length;if(!n)return b;return b.concat([["Hauptschalterset ATS-HS-120",1,"1 je Krananlage: Anbauplatte 100 × 300 × 3 mm + Hauptschalter Eaton T0-2-1/I1/SVB (207147), 20 A, 3-polig, abschließbar"],["Hauptschalter: Schraube M8 (Platte an Stützennut)",4,"Länge und Nutensteine offen"],["Hauptschalter: Schraube Schalter an Platte",2,"Bohrung Ø 4,5, Schraube offen"]])}catch(e){return b}};window.__afsBom=function(b){b=__hsBom(b);try{if(localStorage.getItem("ats-afs")==="0")return b;var f=b.find(function(r){return /^Standfu/.test(r[0])}),n=f?+f[1]:0;if(!n)return b;return b.concat([["Anfahrschutz ATS-AS-120, gekantete Platte 6 mm, gelb-schwarz beklebt",4*n,"4 je Stütze, Außenmaß 262 × 262 mm, Höhe 255 mm"],["Verbundwinkel Anfahrschutz 50 × 50 × 50",4*n,"4 je Stütze in den Ecken"],["Verbus Ripp M8 × 16 (Anfahrschutz an Stütze)",20*n,"5 je Platte, mit Nutenstein M8"],["Nutenstein M8 (Anfahrschutz)",20*n,"Annahme, im Modell nicht enthalten"],["Verbus Ripp M8 × 20 (Platte an Winkel)",16*n,"4 je Platte"],["Mutter M8 (Anfahrschutz)",16*n,"Annahme, im Modell nicht enthalten"]])}catch(e){return b}};window.__ov2=function(o){try{var c=document.getElementById("atsOvOn"),i=document.getElementById("atsOv2");if(c&&c.checked&&i&&i.value!=="")return Math.min(1000,Math.max(0,Math.round(+i.value||0)))}catch(e){}return o};var A=${JSON.stringify(allowed)},P=window.parent,of=window.fetch.bind(window);
 window.fetch=function(u,o){var n=typeof u==="string"?u.replace(/^\\.\\//,""):"";if(A.indexOf(n)>=0)return P.__atsFile(n);if(n==="step-lib.txt")return Promise.resolve(new Response("",{status:403}));return of(u,o)};
 var save=async function(x){try{if(P.__atsSaveHook)x=await P.__atsSaveHook(x)}catch(e){}var b=x.data instanceof Blob?x.data:new Blob([x.data]),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=x.filename||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)};
 window.claude={use:async function(k){return k==="downloads"?{save:save}:null}};
@@ -761,7 +761,7 @@ async function loadPrices() {
 const eur = n => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const deNum = t => { const x = String(t).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return parseFloat(x) || 0; };
 /* Kran-Teile (KTS/KBK-Kran, Hubwerk) getrennt vom Traggerüst; KBK-Deckenlasche gehört zur Aufhängung */
-const isKranTeil = n => /^(KTS|Kettenzug|Hubwerk)/.test(n) || (/^KBK /.test(n) && !/^KBK Deckenlasche/.test(n));
+const isKranTeil = n => /^(KTS|Kettenzug|Hubwerk|Hauptschalter)/.test(n) || (/^KBK /.test(n) && !/^KBK Deckenlasche/.test(n));
 const mitKran = doc => doc.getElementById("showCrane")?.checked !== false;
 function calcPrice(doc) {
   const L = PR.list || [], rows = [], kran = mitKran(doc);
@@ -971,9 +971,36 @@ function setupAfs() {
     one.traverse(o => { o.userData.atsAfs = 1; if (o.isMesh) o.receiveShadow = true; });
     cols.forEach(([x, y, z]) => { const c = one.clone(); c.position.set(x, y, z); G.add(c); });
     G.userData.atsAfs = 1; sc.add(G); if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  /* Hauptschalter ATS-HS-120 (Nutzer 23.12.2026): 1 je Krananlage, Anbauplatte 100 × 300 × 3 an der Stütze neben der Einspeisung der Kranbahn, Griff ca. 1.500 mm (Annahme) */
+  let hsKey = "", hsM = null;
+  const hs = () => { const sc = w.__atsScene, T = T0(), CN = window.__ktsCnt; if (!sc || !T) return;
+    let fd = null; const cols = [];
+    sc.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.atsAfs) return; const nm = CN && CN.get(o.geometry?.attributes?.position?.count);
+      if (!fd && nm === "ktsFeed" && !o.userData.atsFeed && Math.abs(o.rotation.y) < 1e-3) { let v = true; for (let q = o; q; q = q.parent) if (q.visible === false) v = false; if (v) fd = o.getWorldPosition(new T.Vector3()); }
+      const b = new T.Box3().setFromObject(o), sx = b.max.x - b.min.x, sz = b.max.z - b.min.z;
+      if (b.max.y - b.min.y > 1 && sx > .09 && sx < .14 && sz > .09 && sz < .14 && b.min.y < .45) cols.push([(b.min.x + b.max.x) / 2, b.min.y - .01, (b.min.z + b.max.z) / 2]); });
+    const crane = doc.getElementById("showCrane")?.checked !== false;
+    let c = null; if (fd && crane && cols.length) c = cols.reduce((a, q) => Math.hypot(q[0] - fd.x, q[2] - fd.z) < Math.hypot(a[0] - fd.x, a[2] - fd.z) ? q : a);
+    const k = c ? c.map(v => v.toFixed(3)).join() + (fd.z > c[2] ? "+" : "-") : "none";
+    let G = sc.getObjectByName("atsHs"); if (k === hsKey && (c ? G && G.parent === sc : !G)) return; hsKey = k; if (G) G.parent?.remove(G); if (!c) return;
+    if (!hsM) { const S = o => new T.MeshStandardMaterial(Object.assign({ roughness: .5, metalness: .1 }, o));
+      hsM = { plate: S({ color: 0x7d868c, metalness: .5, roughness: .45 }), body: S({ color: 0xe9ebe8 }), back: S({ color: 0x1b1d1f }), yel: S({ color: 0xf2c200 }), red: S({ color: 0xd0141b }), bolt: S({ color: 0xd6dade, metalness: .7, roughness: .3 }), lab: S({ color: 0xf6f6f4 }) }; }
+    G = new T.Group(); G.name = "atsHs"; const add = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; G.add(o); return o; };
+    const yc = 1.5 + .0665 - .015; /* Plattenmitte; Griff (Schaltermitte −66,5, Griff etwas darüber) bei ca. 1,50 m */
+    add(new T.BoxGeometry(.1, .3, .003), hsM.plate, 0, yc, .0615);
+    [[-.04, .14], [.04, .14], [-.04, -.14], [.04, -.14]].forEach(([x, y]) => { const h = add(new T.CylinderGeometry(.0075, .0075, .0056, 6), hsM.bolt, x, yc + y, .066); h.rotation.x = Math.PI / 2; });
+    add(new T.BoxGeometry(.06, .035, .0006), hsM.lab, 0, yc + .045, .0634);
+    const sy = yc - .0665; add(new T.BoxGeometry(.08, .137, .035), hsM.back, 0, sy, .063 + .0175); add(new T.BoxGeometry(.084, .14, .03), hsM.body, 0, sy - .01, .098 + .015);
+    add(new T.BoxGeometry(.066, .066, .004), hsM.yel, 0, sy - .03, .1305);
+    const gr = add(new T.CylinderGeometry(.03, .032, .014, 32), hsM.red, 0, sy - .03, .139); gr.rotation.x = Math.PI / 2;
+    const bar = add(new T.BoxGeometry(.016, .056, .016), hsM.red, 0, sy - .03, .152); bar.rotation.z = 0;
+    G.traverse(o => { o.userData.atsAfs = 1; });
+    G.position.set(c[0], c[1], c[2]); G.rotation.y = fd.z > c[2] ? 0 : Math.PI; sc.add(G);
+    if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); };
+  doc.getElementById("showCrane")?.addEventListener("change", () => setTimeout(() => { hsKey = ""; try { hs(); } catch (e) {} }, 50));
   const prev = w.__atsAfter; let busy = false;
-  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { build(); } catch (e) { console.warn("afs", e); } busy = false; };
-  build();
+  w.__atsAfter = () => { try { prev && prev(); } catch (e) {} if (busy) return; busy = true; try { build(); hs(); } catch (e) { console.warn("afs", e); } busy = false; };
+  build(); hs();
 }
 /* Überstand Kranbahn unterschiedlich (21.12.2026): Haken setzen, dann eigenes Feld für das Ende (letztes Portal) */
 function setupOv2() {
@@ -1155,7 +1182,8 @@ function setupHook() {
       const TR = BR.getObjectByName("atsTrolley"); bridge.forEach(o => BR.add(o)); trol.forEach(o => TR.add(o)); }
     if (!BR) return; const TR = BR.getObjectByName("atsTrolley");
     const oz = rng && mv.z != null ? rng.z[0] + mv.z * (rng.z[1] - rng.z[0]) : 0, ox = rng && mv.x != null ? rng.x[0] + mv.x * (rng.x[1] - rng.x[0]) : 0;
-    if (Math.abs(BR.position.z - oz) > 1e-6 || Math.abs(TR.position.x - ox) > 1e-6) { BR.position.z = oz; TR.position.x = ox; BR.updateMatrixWorld(true); } };
+    if (Math.abs(BR.position.z - oz) > 1e-6 || Math.abs(TR.position.x - ox) > 1e-6) { BR.position.z = oz; TR.position.x = ox; BR.updateMatrixWorld(true); }
+    w.__atsMv = rng ? { rng, oz, ox, par: BR.parent } : null; };
   /* Schieberegler über der 3D-Ansicht */
   const view = doc.querySelector(".main>.right .view") || doc.getElementById("dims")?.parentNode;
   const pan = doc.createElement("div"); pan.id = "atsMove"; pan.hidden = true;
@@ -1670,6 +1698,8 @@ async function buildUSDZ(mode = "ecke") {
   const keep = o => o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.material.map && !isFloor(o.material) && o.geometry && o.geometry.attributes.position; /* Schriften (Textur) passen nicht zum Exporter, weglassen */
   // Für das Handy leicht halten: Schrauben und Endkappen weglassen, Strangprofile als Quader, gleiche Teile nur einmal
   const skip = m => [0x5d6369].includes(m.color?.getHex()); /* Endkappen bleiben drin: schwarze Haube und Kettenspeicher des Kettenzugs liegen im selben Material */
+  /* Kranfahrt in AR (Nutzer 23.12.2026): Brücke, Kettenzug und Person fahren von selbst durch den Hakenbereich und zurück */
+  const anim = new Map(), animTag = o => { for (let q = o; q; q = q.parent) { if (q.name === "atsTrolley" || q.name === "atsPerson") return "t"; if (q.name === "atsBridge") return "b"; } return null; };
   const vcMat = new T.MeshStandardMaterial({ color: 0x222222, metalness: .4, roughness: .6 });
   const geoCache = new Map(), boxCache = new Map();
   const sig = g => { g.computeBoundingBox(); const b = g.boundingBox; return [g.attributes.position.count, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map(v => Math.round(v * 1e4)).join(","); };
@@ -1687,7 +1717,14 @@ async function buildUSDZ(mode = "ecke") {
     }
     return geoCache.get(k);
   };
-  const add = (o, mat4) => { if (skip(o.material) || (o.isInstancedMesh && o.material.color?.getHex() === 0x1d1d1d)) return; /* Profil-Endkappen weglassen, schwarze Kettenzugteile behalten */ const m = new T.Mesh(light(o.geometry), o.material.vertexColors ? vcMat : o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); };
+  const add = (o, mat4) => { if (skip(o.material) || (o.isInstancedMesh && o.material.color?.getHex() === 0x1d1d1d)) return; /* Profil-Endkappen weglassen, schwarze Kettenzugteile behalten */ const m = new T.Mesh(light(o.geometry), o.material.vertexColors ? vcMat : o.material); m.matrixAutoUpdate = false; m.matrix.copy(mat4); root.add(m); const tg = animTag(o); if (tg) anim.set(m.id, tg); };
+  /* Hakenbereich am Boden auch in AR (Nutzer 23.12.2026): rot durchscheinend, Rand als schmale Streifen */
+  const arA = new T.MeshStandardMaterial({ color: 0xe30613, transparent: true, opacity: .28, roughness: 1, metalness: 0 }), arL = new T.MeshStandardMaterial({ color: 0xe30613, roughness: .8, metalness: 0 });
+  scene.traverseVisible(o => { if (!o.isMesh || !o.userData.atsArea || !o.geometry?.parameters) return; const { width: aw, height: ah } = o.geometry.parameters, mw = o.matrixWorld;
+    const put = (g, m, x, z) => { const r = new T.Mesh(g, m); r.matrixAutoUpdate = false; r.matrix.copy(mw).multiply(new T.Matrix4().makeTranslation(x, z, 0)); root.add(r); };
+    put(new T.PlaneGeometry(aw, ah), arA, 0, 0); const b = .02;
+    put(new T.BoxGeometry(aw, b, .002), arL, 0, ah / 2 - b / 2); put(new T.BoxGeometry(aw, b, .002), arL, 0, -ah / 2 + b / 2);
+    put(new T.BoxGeometry(b, ah, .002), arL, aw / 2 - b / 2, 0); put(new T.BoxGeometry(b, ah, .002), arL, -aw / 2 + b / 2, 0); });
   scene.traverseVisible(o => {
     if (!keep(o)) return;
     if (o.isInstancedMesh) { const im = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); add(o, new T.Matrix4().multiplyMatrices(o.matrixWorld, im)); } }
@@ -1708,7 +1745,32 @@ async function buildUSDZ(mode = "ecke") {
   const tp = Number.prototype.toPrecision; let data;
   Number.prototype.toPrecision = function (n) { if (n !== 7) return tp.call(this, n); const v = +this; if (!isFinite(v)) return tp.call(this, n); const s = v.toFixed(4).replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
   try { data = await new USDZExporter().parse(out, { quickLookCompatible: true }); } finally { Number.prototype.toPrecision = tp; }
+  try { data = await arDrive(data, anim, w, out, T); } catch (e) { console.warn("AR-Fahrt", e); }
   return new Blob([data], { type: "model/vnd.usdz+zip" });
+}
+/* Fahrt als Zeitspur in model.usda: je bewegtem Teil ein zusätzliches xformOp:translate mit timeSamples. Quick Look spielt sie in Schleife ab. */
+async function arDrive(data, anim, w, out, T) {
+  const M = w.__atsMv; if (!M || !anim.size) return data;
+  const { rng, oz, ox, par } = M, z0 = rng.z[0], z1 = rng.z[1], x0 = rng.x[0], x1 = rng.x[1];
+  if (!(z1 - z0 > .05 || x1 - x0 > .05)) return data;
+  /* Weg: aktuelle Stellung, Ecke Anfang, Brücke ans Ende, Katze rüber, Brücke zurück, Katze zurück, aktuelle Stellung; 0,5 m/s, kurze Pausen */
+  const pts = [[oz, ox], [oz, x0], [z0, x0], [z1, x0], [z1, x1], [z0, x1], [z0, x0], [oz, x0], [oz, ox]];
+  const fps = 24, v = .5, keys = [[0, oz, ox]]; let t = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); if (d < 1e-4) continue; t += d / v * fps; keys.push([Math.round(t), ...pts[i]]); t += fps * .6; keys.push([Math.round(t), ...pts[i]]); }
+  t += fps * 1.5; keys.push([Math.round(t), oz, ox]);
+  /* Verschiebung im Kran-Koordinatensystem in die Lage der Datei umrechnen (Drehung bzw. Maßstab 1:20) */
+  par.updateMatrixWorld(true); const L = new T.Matrix3().setFromMatrix4(new T.Matrix4().multiplyMatrices(out.matrixWorld, par.matrixWorld));
+  const f = n => (Math.abs(n) < 5e-6 ? 0 : n).toFixed(5);
+  const samp = tg => "{ " + keys.map(([k, z, x]) => { const d = new T.Vector3(tg === "t" ? x - ox : 0, 0, z - oz).applyMatrix3(L); return `${k}: (${f(d.x)}, ${f(d.y)}, ${f(d.z)})`; }).join(", ") + " }";
+  const S = { b: samp("b"), t: samp("t") };
+  const F = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/fflate.module.js");
+  const files = F.unzipSync(data); let u = F.strFromU8(files["model.usda"]);
+  u = u.replace('upAxis = "Y"', `upAxis = "Y"\n\tstartTimeCode = 0\n\tendTimeCode = ${Math.round(t)}\n\ttimeCodesPerSecond = ${fps}`);
+  u = u.replace(/def Xform "Object_(\d+)"([\s\S]*?)uniform token\[\] xformOpOrder = \["xformOp:transform"\]/g, (all, id, mid) => { const tg = anim.get(+id); if (!tg) return all;
+    return `def Xform "Object_${id}"${mid}double3 xformOp:translate:drive.timeSamples = ${S[tg]}\n\tuniform token[] xformOpOrder = ["xformOp:translate:drive", "xformOp:transform"]`; });
+  const out2 = {}; out2["model.usda"] = F.strToU8(u); for (const k in files) if (k !== "model.usda") out2[k] = files[k];
+  let off = 0; for (const fn in out2) { const file = out2[fn], base = off + 30 + fn.length + 4, pad = (64 - (base & 63)) & 63; out2[fn] = [file, { extra: { 12345: new Uint8Array(pad) } }]; off = base + pad + file.length; } /* Daten jeder Datei auf 64 Byte ausgerichtet */
+  return F.zipSync(out2, { level: 0 });
 }
 let arBusy = false;
 function openAR(btn) {
