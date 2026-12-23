@@ -143,7 +143,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 70; // gleich wie in sw.js
+const VERSION = 71; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -936,7 +936,7 @@ function setupAfs() {
     const tex = (diag, mir) => { const cv = doc.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d"); c.fillStyle = "#f2c200"; c.fillRect(0, 0, 64, 64); c.fillStyle = "#121212";
       if (!diag) c.fillRect(32, 0, 32, 64); else { c.beginPath(); for (let k = -64; k < 128; k += 64) { c.moveTo(k, 0); c.lineTo(k + 32, 0); c.lineTo(k + 32 + 64, 64); c.lineTo(k + 64, 64); c.closePath(); } c.fill(); }
       const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; if (mir) { t.repeat.x = -1; } return t; };
-    mats = { steel: new T.MeshStandardMaterial({ color: 0xb4bcc2, metalness: .55, roughness: .38 }), st: {} };
+    mats = { steel: new T.MeshStandardMaterial({ color: 0xb4bcc2, metalness: .55, roughness: .38 }), bolt: new T.MeshStandardMaterial({ color: 0xd6dade, metalness: .7, roughness: .3 }), st: {} };
     [false, true].forEach(d => [false, true].forEach(m => { mats.st[`${d}${m}`] = (rx, ry) => { const t = tex(d, false); t.repeat.set((m ? -1 : 1) * rx, ry); return new T.MeshStandardMaterial({ map: t, roughness: .55, metalness: .05, side: T.DoubleSide }); }; }));
     return mats; };
   /* Platte aus der STEP: unten 240 breit (außen 125–131 mm), Schräge verjüngt sich auf ca. 110, oben 90 breit an der Stütze (60–66 mm) */
@@ -950,6 +950,7 @@ function setupAfs() {
     if (!on || !cols.length) { if (w.__atsRen && w.__atsCam) w.__atsRen.render(sc, w.__atsCam); return; }
     const M = mk(); G = new T.Group(); G.name = "atsAfs";
     const one = new T.Group();
+    const HX = new T.CylinderGeometry(.0075, .0075, .0056, 6); HX.rotateZ(Math.PI / 2); const NT = new T.CylinderGeometry(.0075, .0075, .007, 6); NT.rotateZ(Math.PI / 2);
     const slopeGeo = new T.ExtrudeGeometry(trap(.118, .055, SL, 0), { depth: .006, bevelEnabled: false });
     const basis = (out) => { const m = new T.Matrix4(); const X = new T.Vector3(0, 0, out ? -1 : 1), Y = new T.Vector3(DX, DY, 0), Z = new T.Vector3().crossVectors(X, Y); m.makeBasis(X, Y, Z); return m; };
     for (let i = 0; i < 4; i++) { const side = new T.Group(); side.rotation.y = i * Math.PI / 2; const mir = i % 2 === 1;
@@ -963,6 +964,9 @@ function setupAfs() {
       /* Eckwinkel 50 × 50 × 50, innen in der Ecke zwischen zwei Platten */
       const a1 = new T.Mesh(new T.BoxGeometry(.006, .05, .05), M.steel); a1.position.set(.122, .0425, .095); side.add(a1);
       const a2 = new T.Mesh(new T.BoxGeometry(.05, .05, .006), M.steel); a2.position.set(.095, .0425, .122); side.add(a2);
+      /* Schrauben wie in der STEP: oben 5 × M8 × 16 an der Stütze (±40 in 170/240, Mitte 205), unten 4 × M8 × 20 durch Platte und Winkel (±90 in 30/55), innen Muttern */
+      [[-.04, .17], [.04, .17], [0, .205], [-.04, .24], [.04, .24]].forEach(([z, y]) => { const h = new T.Mesh(HX, M.bolt); h.position.set(.0662 + .0028, y, z); side.add(h); });
+      [[-.09, .03], [-.09, .055], [.09, .03], [.09, .055]].forEach(([z, y]) => { const h = new T.Mesh(HX, M.bolt); h.position.set(.1312 + .0028, y, z); side.add(h); const n = new T.Mesh(NT, M.bolt); n.position.set(.119 - .0035, y, z); side.add(n); });
       one.add(side); }
     one.traverse(o => { o.userData.atsAfs = 1; if (o.isMesh) o.receiveShadow = true; });
     cols.forEach(([x, y, z]) => { const c = one.clone(); c.position.set(x, y, z); G.add(c); });
