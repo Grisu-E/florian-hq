@@ -54,7 +54,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #atsAdm{position:fixed;inset:0;z-index:60;background:#f1f2f2;overflow:auto;padding:0 0 40px}#atsAdm[hidden]{display:none}body.atsAdmOn{overflow:hidden}
 #atsAdm .admTop{display:flex;align-items:center;gap:16px;background:#485156;color:#fff;padding:14px 24px;position:sticky;top:0;z-index:2}#atsAdm .admTop b{color:#e30613;font:700 22px Futura,Jost,sans-serif;letter-spacing:.06em}#atsAdm .admTop span{font:400 16px "Ropa Sans",sans-serif;text-transform:uppercase;letter-spacing:.9px}#atsAdm .admX{margin-left:auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);padding:8px 14px;cursor:pointer;font:inherit}
 #atsAdm .admCard{background:#fff;max-width:980px;margin:22px auto 0;padding:20px 22px;border-top:4px solid #e30613}#atsAdm .admLogin{max-width:420px}#atsAdm h2{color:#e30613;text-transform:uppercase;font-size:20px;margin:0 0 8px}#atsAdm .tag{font-size:12px;color:#485156;background:#f1f2f2;padding:2px 8px;margin-left:8px;vertical-align:middle}
-#atsAdm .scroll{overflow-x:auto}#atsAdm .admT{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}#atsAdm .admT th{text-align:left;color:#485156;font-size:12px;padding:6px}#atsAdm .admT td{padding:4px 6px;border-top:1px solid #e3e6e8}#atsAdm .admT input,#atsAdm .admT select{width:100%;padding:7px 9px;border:1px solid #d3d8db;font:inherit;background:#fff}#atsAdm .admDel{border:0;background:none;color:#e30613;font-size:20px;cursor:pointer}
+#atsAdm .scroll{overflow-x:auto}#atsAdm .admT{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}#atsAdm .admT th{text-align:left;color:#485156;font-size:12px;padding:6px}#atsAdm .admT td{padding:4px 6px;border-top:1px solid #e3e6e8}#atsAdm .admT input,#atsAdm .admT select{width:100%;padding:7px 9px;border:1px solid #d3d8db;font:inherit;background:#fff}#atsAdm .admT input[data-k=preis]:placeholder-shown{border-color:#e30613;background:#fff5f5}#atsAdm .admG{color:#485156;text-transform:uppercase;font-size:16px;margin:18px 0 4px;letter-spacing:.5px}#atsAdm .admDel{border:0;background:none;color:#e30613;font-size:20px;cursor:pointer}
 #atsAdm .admUp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}#atsAdm .admUp label.btn{cursor:pointer}#atsAdm .admImp{background:#fff7d6;border-left:4px solid #f2c200;padding:10px 14px;margin:0 0 14px;font-size:14px}
 .atsF{display:block;margin:0 0 10px}.atsF span{display:block;font-size:13px;color:#485156;margin-bottom:4px}.atsF input,.atsF textarea{width:100%;padding:10px 12px;border:1px solid #d3d8db;font:inherit;box-sizing:border-box;background:#fff}.atsErr{color:#e30613;font-size:14px;margin:6px 0 0}.atsErr[hidden]{display:none}
 .atsOfferF{min-width:min(460px,86vw)}
@@ -150,7 +150,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 79; // gleich wie in sw.js
+const VERSION = 81; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -784,11 +784,11 @@ const isKranTeil = n => /^(KTS|Kettenzug|Hubwerk|Hauptschalter)/.test(n) || (/^K
 const mitKran = doc => doc.getElementById("showCrane")?.checked !== false;
 function calcPrice(doc) {
   const L = PR.list || [], rows = [], kran = mitKran(doc);
-  const alu = L.find(p => p.einheit === "alu_m"), cut = L.find(p => p.einheit === "schnitt");
+  const alu = L.find(p => p.einheit === "alu_m"), cut = L.find(p => p.einheit === "schnitt"), pz = v => v == null || v === "" ? null : +v;
   let m = 0, cuts = 0;
   doc.querySelectorAll("#saw tbody tr").forEach(tr => { const c = tr.cells; if (c.length < 3) return; const len = deNum(c[1].textContent), n = deNum(c[2].textContent); m += len * n / 1000; if (len > 0 && len < 6000) cuts += n; });
-  if (alu && m) rows.push({ t: alu.bezeichnung, q: m, u: "m", p: +alu.preis, kind: "alu" });
-  if (cut && cuts) rows.push({ t: cut.bezeichnung, q: cuts, u: "Stk", p: +cut.preis, kind: "schnitt" });
+  if (alu && m) rows.push({ t: alu.bezeichnung, q: m, u: "m", p: pz(alu.preis), kind: "alu" });
+  if (cut && cuts) rows.push({ t: cut.bezeichnung, q: cuts, u: "Stk", p: pz(cut.preis), kind: "schnitt" });
   const muster = L.filter(p => (p.einheit === "Stk" || p.einheit === "m") && p.muster).sort((a, b) => b.muster.length - a.muster.length);
   doc.querySelectorAll("#bom tbody tr").forEach(tr => {
     const c = tr.cells; if (c.length < 3) return;
@@ -797,8 +797,8 @@ function calcPrice(doc) {
     if (alu && alu.muster && name.startsWith(alu.muster)) return; // Alu läuft über die Sägeliste
     const p = muster.find(x => name.startsWith(x.muster));
     if (!p) { rows.push({ t: name, q: n, u: "Stk", p: null, k }); return; }
-    if (p.einheit === "m") { const all = [...name.matchAll(/(\d+(?:,\d+)?)\s*m(?![m\w])/g)], len = all.length ? deNum(all[all.length - 1][1]) : 0; rows.push({ t: name, q: n * len, u: "m", p: +p.preis, x: `${n} × ${String(len).replace(".", ",")} m`, k }); }
-    else rows.push({ t: name, q: n, u: "Stk", p: +p.preis, k });
+    if (p.einheit === "m") { const all = [...name.matchAll(/(\d+(?:,\d+)?)\s*m(?![m\w])/g)], len = all.length ? deNum(all[all.length - 1][1]) : 0; rows.push({ t: name, q: n * len, u: "m", p: pz(p.preis), x: `${n} × ${String(len).replace(".", ",")} m`, k }); }
+    else rows.push({ t: name, q: n, u: "Stk", p: pz(p.preis), k });
   });
   rows.sort((a, b) => (a.k ? 1 : 0) - (b.k ? 1 : 0));
   const sum = l => l.reduce((s, r) => s + (r.p == null ? 0 : r.q * r.p), 0);
@@ -1724,13 +1724,13 @@ function renderPreise() {
     <td style="padding:6px"><input type="text" data-pr="bezeichnung" data-id="${p.id}" value="${esc(p.bezeichnung)}" style="padding:7px 9px"></td>
     <td style="padding:6px"><input type="text" data-pr="muster" data-id="${p.id}" value="${esc(p.muster)}" style="padding:7px 9px" ${p.einheit === "schnitt" ? "disabled" : ""}></td>
     <td style="padding:6px"><select data-pr="einheit" data-id="${p.id}" style="padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--soft)">${EINHEITEN.map(([v, l]) => `<option value="${v}" ${p.einheit === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
-    <td style="padding:6px;width:110px"><input type="text" inputmode="decimal" data-pr="preis" data-id="${p.id}" value="${String(p.preis).replace(".", ",")}" style="padding:7px 9px;text-align:right"></td>
+    <td style="padding:6px;width:110px"><input type="text" inputmode="decimal" data-pr="preis" data-id="${p.id}" value="${p.preis == null ? "" : String(p.preis).replace(".", ",")}" placeholder="fehlt" style="padding:7px 9px;text-align:right"></td>
     <td style="padding:6px;width:40px"><button class="btn small danger" data-act="prdel" data-id="${p.id}" aria-label="Zeile löschen">×</button></td></tr>`).join("")}
   </tbody></table><div class="btns" style="margin:10px 0 6px"><button class="btn small primary" data-act="pradd">+ Zeile</button><button class="btn small" data-go="">Zum Konfigurator</button></div></div></div>`;
 }
 async function savePrice(el) {
   const id = +el.dataset.id, k = el.dataset.pr; let v = el.value;
-  if (k === "preis") { v = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); if (!(v >= 0)) { toast("Bitte eine Zahl eingeben"); return; } }
+  if (k === "preis") { if (!String(v).trim()) v = null; else { v = parseFloat(String(v).replace(/\s/g, "").replace(",", ".")); if (!(v >= 0)) { toast("Bitte eine Zahl eingeben"); return; } } }
   const { error } = await sb.from("ats_prices").update({ [k]: v, updated_at: new Date().toISOString() }).eq("id", id);
   toast(error ? "Hat nicht geklappt: " + error.message : "Gespeichert");
   await loadPrices(); if (k === "einheit") render();
@@ -1797,6 +1797,7 @@ async function admKpSave(tr, std) {
   const r = await admCall({ a: "profsave", rows: [row] }); if (!r.ok) { toast(r.j.error || "Hat nicht geklappt"); admDraw(); return; }
   admKpDone(r.j); if (std) admDraw(); toast("Gespeichert");
 }
+const admGrp = p => isKranTeil(String(p.muster || "").trim() || String(p.bezeichnung || "").trim()) ? "kran" : "ats";
 const EINH_L = { Stk: "Stück", m: "Meter", alu_m: "Alu je m (Sägeliste)", schnitt: "je Sägeschnitt" };
 function admDraw() {
   const el = $("#atsAdm"); if (!el) return;
@@ -1810,13 +1811,14 @@ function admDraw() {
   const imp = ADM.imp;
   el.innerHTML = head + `<div class="admCard"><h2>Preisliste <span class="tag">${ADM.list.length} Positionen</span></h2>
     <p class="sub">Änderungen gelten sofort für alle, die den Konfigurator öffnen. „Muster“ ist der Anfang des Bauteilnamens aus der Stückliste.</p>
-    <div class="admUp"><label class="btn"><input type="file" accept=".csv,.xlsx,.xls,text/csv" data-adm="file" hidden>Preisliste hochladen (Excel oder CSV)</label><button type="button" class="btn" data-adm="tpl">Aktuelle Liste als Excel-Vorlage</button><span class="sub" style="font-size:13px">Spalten: Bezeichnung, Muster, Einheit, Preis</span></div>
+    <div class="admUp"><label class="btn"><input type="file" accept=".csv,.xlsx,.xls,text/csv" data-adm="file" hidden>Preisliste hochladen (Excel oder CSV)</label><button type="button" class="btn" data-adm="tpl">Aktuelle Liste als Excel-Vorlage</button><span class="sub" style="font-size:13px">Spalten: Bezeichnung, Muster, Einheit, Preis (Gruppe nur zur Info)</span></div>
     ${imp ? `<div class="admImp"><b>Vorschau aus „${esc(imp.name)}“:</b> ${imp.neu} neu, ${imp.geaendert} geändert, ${imp.gleich} unverändert${imp.fehler ? `, <span style="color:#e30613">${imp.fehler} Zeilen übersprungen</span>` : ""}.
       ${imp.fehlen.length ? `<label style="display:block;margin-top:6px"><input type="checkbox" data-adm="impdel"> ${imp.fehlen.length} Positionen, die nicht in der Datei stehen, löschen (${esc(imp.fehlen.slice(0, 4).map(x => x.bezeichnung).join(", "))}${imp.fehlen.length > 4 ? " …" : ""})</label>` : ""}
       <div class="btns"><button type="button" class="btn primary" data-adm="impok">Übernehmen</button><button type="button" class="btn" data-adm="impno">Verwerfen</button></div></div>` : ""}
-    <div class="scroll"><table class="admT"><thead><tr><th>Bezeichnung</th><th>Muster</th><th>Einheit</th><th class="n">Preis €</th><th></th></tr></thead><tbody>
-    ${ADM.list.map(p => `<tr data-id="${p.id}"><td><input data-k="bezeichnung" value="${esc(p.bezeichnung)}"></td><td><input data-k="muster" value="${esc(p.muster || "")}"></td><td><select data-k="einheit">${Object.entries(EINH_L).map(([v, l]) => `<option value="${v}" ${p.einheit === v ? "selected" : ""}>${l}</option>`).join("")}</select></td><td><input data-k="preis" inputmode="decimal" value="${num(p.preis)}" style="text-align:right;width:100px"></td><td><button type="button" class="admDel" data-adm="del" title="Zeile löschen">×</button></td></tr>`).join("")}
-    </tbody></table></div><div class="btns"><button type="button" class="btn" data-adm="add">+ Zeile</button></div></div>
+    <p class="sub" style="font-size:13px">Die Gruppe ergibt sich aus dem Muster: KTS…, Kettenzug, Hubwerk, Hauptschalter und KBK (außer Deckenlasche) gehören zur Kranbahn, alles andere zum ATS. So wie bei Traggerüst und Kran in Stückliste und Preis.</p>
+    ${[["ats", "ATS (Traggerüst)"], ["kran", "Kranbahn (Kran)"]].map(([g, t]) => { const l = ADM.list.filter(p => admGrp(p) === g); return `<h3 class="admG">${t} <span class="tag">${l.length}</span></h3><div class="scroll"><table class="admT"><thead><tr><th>Bezeichnung</th><th>Muster</th><th>Einheit</th><th class="n">Preis €</th><th></th></tr></thead><tbody>
+    ${l.map(p => `<tr data-id="${p.id}"><td><input data-k="bezeichnung" value="${esc(p.bezeichnung)}"></td><td><input data-k="muster" value="${esc(p.muster || "")}"></td><td><select data-k="einheit">${Object.entries(EINH_L).map(([v, l]) => `<option value="${v}" ${p.einheit === v ? "selected" : ""}>${l}</option>`).join("")}</select></td><td><input data-k="preis" inputmode="decimal" value="${p.preis == null ? "" : num(p.preis)}" placeholder="fehlt" style="text-align:right;width:100px"></td><td><button type="button" class="admDel" data-adm="del" title="Zeile löschen">×</button></td></tr>`).join("")}
+    </tbody></table></div><div class="btns"><button type="button" class="btn" data-adm="add" data-g="${g}">+ Zeile ${g === "kran" ? "Kranbahn" : "ATS"}</button></div>`; }).join("")}</div>
     <div class="admCard"><h2>Kranprofile <span class="tag">${(ADM.kp || []).length}</span></h2>
     <p class="sub">Maß vom Profilende bis zur Hakenmitte, wenn Fahrwerk bzw. Katze am Endanschlag stehen. Daraus ergibt sich der rote Hakenbereich in 3D, AR und im Montageplan. Im Konfigurator wählt man das Profil unter „Kranprofil“; das Standardprofil ist vorausgewählt. Ein neues Profil ändert nur diese Maße, nicht das 3D-Modell, die Stückliste oder die Traglasten.</p>
     <div class="scroll"><table class="admT"><thead><tr><th>Profil</th><th class="n">Kranbahn mm</th><th class="n">Brücke mm</th><th>Standard</th><th></th></tr></thead><tbody>
@@ -1826,8 +1828,8 @@ function admDraw() {
     <form class="admCard" data-adm-form="pw"><h2>Passwort ändern</h2><label class="atsF"><span>Altes Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label><label class="atsF"><span>Neues Passwort</span><input name="neu" type="password" autocomplete="new-password" minlength="5" required></label><p class="sub" style="font-size:13px">Empfehlung: mindestens 14 Zeichen, nirgends sonst benutzt.</p><p class="atsErr" hidden></p><div class="btns"><button class="btn primary" type="submit">Passwort ändern</button><button class="btn" type="button" data-adm="logout">Abmelden</button></div></form>`;
 }
 async function admSaveRow(tr) {
-  const id = +tr.dataset.id, g = k => tr.querySelector(`[data-k=${k}]`).value, pr = parseFloat(g("preis").replace(/\s/g, "").replace(/\./g, "").replace(",", "."));
-  if (!(pr >= 0)) { toast("Bitte eine Zahl als Preis eingeben"); return; }
+  const id = +tr.dataset.id, g = k => tr.querySelector(`[data-k=${k}]`).value, leer = !g("preis").trim(), pr = leer ? null : parseFloat(g("preis").replace(/\s/g, "").replace(/\./g, "").replace(",", "."));
+  if (!leer && !(pr >= 0)) { toast("Bitte eine Zahl als Preis eingeben (leer = noch ohne Preis)"); return; }
   const old = ADM.list.find(x => x.id === id) || {}; const row = { id, bezeichnung: g("bezeichnung"), muster: g("muster"), einheit: g("einheit"), preis: pr, sort: old.sort ?? 1000 };
   const r = await admCall({ a: "save", rows: [row] }); if (!r.ok) { toast(r.status === 401 ? "Bitte neu anmelden" : "Hat nicht geklappt"); admDraw(); return; }
   Object.assign(old, row); toast("Gespeichert"); admPricesChanged();
@@ -1849,16 +1851,16 @@ async function admFile(file) {
   const byName = new Map(ADM.list.map(p => [p.bezeichnung.trim().toLowerCase(), p])), seen = new Set(), out = []; let fehler = 0, neu = 0, geaendert = 0, gleich = 0;
   rows.slice(start).forEach((r, i) => {
     const b = String(r[iB] ?? "").trim(); if (!b) return;
-    const pv = typeof r[iP] === "number" ? r[iP] : parseFloat(String(r[iP] ?? "").replace(/[€\s]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
-    if (!(pv >= 0)) { fehler++; return; }
-    const ex = byName.get(b.toLowerCase()); const row = { id: ex?.id || 0, bezeichnung: b, muster: iM >= 0 ? String(r[iM] ?? "").trim() : (ex?.muster || ""), einheit: iE >= 0 ? normE(r[iE]) : (ex?.einheit || "Stk"), preis: Math.round(pv * 100) / 100, sort: ex?.sort ?? (i + 1) * 10 };
-    if (ex) { seen.add(ex.id); if (ex.muster === row.muster && ex.einheit === row.einheit && +ex.preis === row.preis) { gleich++; return; } geaendert++; } else neu++;
+    const pE = String(r[iP] ?? "").trim() === "", pv = pE ? null : typeof r[iP] === "number" ? r[iP] : parseFloat(String(r[iP] ?? "").replace(/[€\s]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+    if (!pE && !(pv >= 0)) { fehler++; return; }
+    const ex = byName.get(b.toLowerCase()); const row = { id: ex?.id || 0, bezeichnung: b, muster: iM >= 0 ? String(r[iM] ?? "").trim() : (ex?.muster || ""), einheit: iE >= 0 ? normE(r[iE]) : (ex?.einheit || "Stk"), preis: pv == null ? null : Math.round(pv * 100) / 100, sort: ex?.sort ?? (i + 1) * 10 };
+    if (ex) { seen.add(ex.id); if (ex.muster === row.muster && ex.einheit === row.einheit && (ex.preis == null ? null : +ex.preis) === row.preis) { gleich++; return; } geaendert++; } else neu++;
     out.push(row);
   });
   ADM.imp = { name: file.name, rows: out, neu, geaendert, gleich, fehler, fehlen: ADM.list.filter(p => !seen.has(p.id)) }; admDraw();
 }
 function admTemplate() {
-  loadXLSX().then(X => { const ws = X.utils.aoa_to_sheet([["Bezeichnung", "Muster", "Einheit", "Preis"], ...ADM.list.map(p => [p.bezeichnung, p.muster || "", p.einheit, +p.preis])]); ws["!cols"] = [{ wch: 44 }, { wch: 30 }, { wch: 10 }, { wch: 10 }]; const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Preise"); X.writeFile(wb, "KranWerk-Preisliste.xlsx"); }).catch(() => toast("Vorlage konnte nicht erstellt werden"));
+  loadXLSX().then(X => { const ws = X.utils.aoa_to_sheet([["Bezeichnung", "Muster", "Einheit", "Preis", "Gruppe (nur Info)"], ...["ats", "kran"].flatMap(g => ADM.list.filter(p => admGrp(p) === g).map(p => [p.bezeichnung, p.muster || "", p.einheit, p.preis == null ? "" : +p.preis, g === "kran" ? "Kranbahn" : "ATS"]))]); ws["!cols"] = [{ wch: 44 }, { wch: 30 }, { wch: 10 }, { wch: 10 }, { wch: 16 }]; const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Preise"); X.writeFile(wb, "KranWerk-Preisliste.xlsx"); }).catch(() => toast("Vorlage konnte nicht erstellt werden"));
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-adm]"); if (!b || !b.closest("#atsAdm")) return; const a = b.dataset.adm;
@@ -1870,7 +1872,7 @@ document.addEventListener("click", async e => {
   else if (a === "kpadd") { const r = await admCall({ a: "profsave", rows: [{ name: "Neues Profil", bahn_mm: 142, bruecke_mm: 142, sort: 100 + (ADM.kp || []).length * 10 }] }); if (r.ok) { admKpDone(r.j); admDraw(); } else toast(r.j.error || "Hat nicht geklappt"); }
   else if (a === "kpstd") admKpSave(b.closest("tr"), true);
   else if (a === "kpdel") { const tr = b.closest("tr"), p = ADM.kp.find(x => x.id === +tr.dataset.kp); if (!p || !confirm(`Kranprofil „${p.name}“ löschen?`)) return; const r = await admCall({ a: "profsave", rows: [], del: [p.id] }); if (r.ok) { admKpDone(r.j); admDraw(); } else toast(r.j.error || "Hat nicht geklappt"); }
-  else if (a === "add") { const r = await admCall({ a: "save", rows: [{ bezeichnung: "Neues Bauteil", muster: "", einheit: "Stk", preis: 0, sort: 1000 }] }); if (r.ok) { ADM.list = null; admDraw(); } }
+  else if (a === "add") { const kr = b.dataset.g === "kran"; const r = await admCall({ a: "save", rows: [{ bezeichnung: kr ? "KTS Neues Bauteil" : "Neues Bauteil", muster: "", einheit: "Stk", preis: 0, sort: 1000 }] }); if (r.ok) { ADM.list = null; admDraw(); } }
   else if (a === "del") { const tr = b.closest("tr"), p = ADM.list.find(x => x.id === +tr.dataset.id); if (!p || !confirm(`„${p.bezeichnung}“ aus der Preisliste löschen?`)) return; const r = await admCall({ a: "save", rows: [], del: [p.id] }); if (r.ok) { ADM.list = ADM.list.filter(x => x.id !== p.id); admDraw(); admPricesChanged(); } }
 });
 document.addEventListener("change", e => {

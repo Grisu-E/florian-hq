@@ -35,12 +35,13 @@ Deno.serve(async (req) => {
   const { data: P } = await sb.from("ats_prices").select("bezeichnung, muster, einheit, preis");
   const L = P || [], alu = L.find((p) => p.einheit === "alu_m"), cut = L.find((p) => p.einheit === "schnitt");
   const muster = L.filter((p) => (p.einheit === "Stk" || p.einheit === "m") && p.muster).sort((x, y) => y.muster.length - x.muster.length);
+  const pz = (v: unknown) => (v == null || v === "" ? null : +v); // leerer Preis = noch ohne Preis
   const rowsIn = Array.isArray(b.rows) ? (b.rows as Record<string, unknown>[]).slice(0, 300) : [];
   const rows = rowsIn.map((r) => {
     const t = String(r.t ?? "").slice(0, 200), q = Math.max(0, Number(r.q) || 0), kind = String(r.kind ?? ""), k = !!r.k, x = String(r.x ?? "").slice(0, 60);
     let p: number | null = null, u = String(r.u ?? "Stk").slice(0, 4);
-    if (kind === "alu" && alu) { p = +alu.preis; u = "m"; } else if (kind === "schnitt" && cut) { p = +cut.preis; u = "Stk"; }
-    else { const m = muster.find((m) => t.startsWith(m.muster)); if (m) { p = +m.preis; u = m.einheit === "m" ? "m" : "Stk"; } }
+    if (kind === "alu" && alu) { p = pz(alu.preis); u = "m"; } else if (kind === "schnitt" && cut) { p = pz(cut.preis); u = "Stk"; }
+    else { const m = muster.find((m) => t.startsWith(m.muster)); if (m) { p = pz(m.preis); u = m.einheit === "m" ? "m" : "Stk"; } }
     return { t, q, u, p, k, x };
   }).filter((r) => r.t && r.q > 0);
   const sum = (l: typeof rows) => l.reduce((v, r) => v + (r.p == null ? 0 : r.q * r.p), 0);

@@ -63,8 +63,8 @@ Deno.serve(async (req) => {
     if (rows.length > 500) return json({ error: "zu viele Zeilen" }, 400);
     let neu = 0, geaendert = 0;
     for (const r of rows) {
-      const v = { bezeichnung: String(r.bezeichnung ?? "").trim().slice(0, 200), muster: String(r.muster ?? "").trim().slice(0, 200), einheit: EINH.includes(String(r.einheit)) ? String(r.einheit) : "Stk", preis: Math.round(Number(r.preis) * 100) / 100, sort: Number.isFinite(Number(r.sort)) ? Math.round(Number(r.sort)) : 1000, updated_at: new Date().toISOString() };
-      if (!v.bezeichnung || !(v.preis >= 0)) continue;
+      const v = { bezeichnung: String(r.bezeichnung ?? "").trim().slice(0, 200), muster: String(r.muster ?? "").trim().slice(0, 200), einheit: EINH.includes(String(r.einheit)) ? String(r.einheit) : "Stk", preis: r.preis == null || r.preis === "" ? null : Math.round(Number(r.preis) * 100) / 100, sort: Number.isFinite(Number(r.sort)) ? Math.round(Number(r.sort)) : 1000, updated_at: new Date().toISOString() };
+      if (!v.bezeichnung || (v.preis !== null && !(v.preis >= 0))) continue;
       const id = Number(r.id);
       if (id > 0) { const { error } = await sb.from("ats_prices").update(v).eq("id", id); if (!error) geaendert++; }
       else { const { error } = await sb.from("ats_prices").insert(v); if (!error) neu++; }
