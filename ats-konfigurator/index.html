@@ -150,7 +150,7 @@ var iv=setInterval(function(){var f=document.getElementById("frame");if((f&&f.cl
 const SB_URL = "https://kdqtfbhwjqymfbaunkwg.supabase.co";
 const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const APP = "atskonfig";
-const VERSION = 77; // gleich wie in sw.js
+const VERSION = 78; // gleich wie in sw.js
 const BUCKET = "ats-app";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "ats-auth" } });
 // Einzelrechte, die der App-Master pro Nutzer einstellt
@@ -450,7 +450,7 @@ const linkPost = (o) => fetch(FN_URL, { method: "POST", headers: { "Content-Type
 const linkFile = (f) => linkPost({ f });
 
 /* ---------- Konfigurationen: automatisch unter einem Code speichern ---------- */
-const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2", "ats-mr", "ats-afs", "ats-hs"];
+const CFG_KEYS = ["ats-in5", "ats-floor", "ats-cust", "ats-ov2", "ats-mr", "ats-afs", "ats-hs", "ats-kp"];
 const CF = { code: null, state: "", t: null, base: null, inited: false, busy: null };
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => ABC[x % ABC.length]).join("");
@@ -766,6 +766,17 @@ async function loadPrices() {
   } catch (_) { PR.list = []; }
   return PR.list;
 }
+/* Kranprofile (Nutzer 25.12.2026): je Profil Maß Profilende bis Hakenmitte für Kranbahn und Brücke, bestimmt den Hakenbereich. Pflege im Bereich „Preisliste verwalten“. */
+const KP = { list: null };
+const KP_STD = { id: 0, name: "KTS-180 (Standard)", bahn_mm: 142, bruecke_mm: 142, standard: true };
+async function loadProfiles() {
+  try {
+    if (LINK) { const r = await linkPost({ f: "profile" }); KP.list = r.ok ? await r.json() : []; }
+    else { const { data } = await sb.from("ats_kranprofile").select("*").order("sort").order("id"); KP.list = data || []; }
+  } catch (_) { KP.list = []; }
+  return KP.list;
+}
+const kpCur = () => { const l = KP.list && KP.list.length ? KP.list : [KP_STD], id = +(localStorage.getItem("ats-kp") || 0); return l.find(p => p.id === id) || l.find(p => p.standard) || l[0]; };
 const eur = n => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const deNum = t => { const x = String(t).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return parseFloat(x) || 0; };
 /* Kran-Teile (KTS/KBK-Kran, Hubwerk) getrennt vom Traggerüst; KBK-Deckenlasche gehört zur Aufhängung */
@@ -984,11 +995,21 @@ function setupAfs() {
   const hsBox = doc.createElement("div"); hsBox.className = "fld w2"; hsBox.style.gridColumn = "1/-1";
   hsBox.innerHTML = `<label for="atsHsCol">Hauptschalter an Stütze</label><div class="inp"><select id="atsHsCol"><option value="0">Automatisch, an der Einspeisung</option></select></div><small class="hint">Anbauplatte mit Hauptschalter, Griff ca. 1.500 mm über Boden</small>`;
   box.after(hsBox); const HS = doc.getElementById("atsHsCol");
+  const kpBox = doc.createElement("div"); kpBox.className = "fld w2"; kpBox.style.gridColumn = "1/-1";
+  kpBox.innerHTML = `<label for="atsKp">Kranprofil</label><div class="inp"><select id="atsKp"></select></div><small class="hint" id="atsKpHint"></small>`;
+  hsBox.before(kpBox); const KS = doc.getElementById("atsKp");
+  ["input", "change"].forEach(t => KS.addEventListener(t, e => e.stopPropagation()));
+  const kpFill = () => { const l = KP.list && KP.list.length ? KP.list : [KP_STD], c = kpCur();
+    KS.innerHTML = l.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join(""); KS.value = String(c.id);
+    const n = x => (+x).toLocaleString("de-DE"); doc.getElementById("atsKpHint").textContent = `Profilende bis Hakenmitte: Kranbahn ${n(c.bahn_mm)} mm, Brücke ${n(c.bruecke_mm)} mm`; };
+  window.__atsKpRefresh = () => { kpFill(); try { w.__atsAfter && w.__atsAfter(); } catch (e) {} };
+  KS.addEventListener("change", () => { localStorage.setItem("ats-kp", KS.value); window.__atsKpRefresh(); });
+  kpFill(); loadProfiles().then(() => window.__atsKpRefresh());
   ["input", "change"].forEach(t => HS.addEventListener(t, e => e.stopPropagation()));
   HS.addEventListener("change", () => { localStorage.setItem("ats-hs", HS.value); hsKey = ""; hs(); });
   let hsN = -1; const hsOpts = n => { if (n === hsN) return; hsN = n; const v = +(localStorage.getItem("ats-hs") || 0);
     HS.innerHTML = `<option value="0">Automatisch, an der Einspeisung</option>` + Array.from({ length: n }, (_, i) => `<option value="${i + 1}">S${i + 1}</option>`).join(""); HS.value = v >= 1 && v <= n ? String(v) : "0"; };
-  const hsUi = () => { hsBox.style.display = doc.getElementById("showCrane")?.checked === false ? "none" : ""; }; hsUi();
+  const hsUi = () => { hsBox.style.display = kpBox.style.display = doc.getElementById("showCrane")?.checked === false ? "none" : ""; }; hsUi();
   const hs = () => { const sc = w.__atsScene, T = T0(), CN = window.__ktsCnt; if (!sc || !T) return;
     let fd = null; const cols = [];
     sc.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.atsAfs) return; const nm = CN && CN.get(o.geometry?.attributes?.position?.count);
@@ -1176,9 +1197,10 @@ function setupHook() {
       const nm = C.get(o.geometry?.attributes?.position?.count); if (nm === "ktsCar") cars.push(o.position.z); else if (nm === "ktsHoist") hz.push([o.position.x, o.position.z]); });
     if (!rails.length || !girders.length || !cars.length || !hz.length) { const A = sc.getObjectByName("atsArea"); if (A) A.parent.remove(A); areaKey = ""; rng = null; ui(); return; }
     const z0 = Math.min(...rails.map(b => b.min.z)), z1 = Math.max(...rails.map(b => b.max.z)), g = girders[0], [hx, hzz] = hz[0];
-    const cmin = Math.min(...cars), cmax = Math.max(...cars), ST = .027;
-    const za = z0 + ST + .1135 + (hzz - cmin), zb = z1 - ST - .1165 - (cmax - hzz);
-    const xa = g.min.x + ST + .1135 + .009, xb = g.max.x - ST - .1165 + .009;
+    const cmin = Math.min(...cars), cmax = Math.max(...cars), kp = kpCur(), db = (+kp.bahn_mm || 0) / 1000, dk = (+kp.bruecke_mm || 0) / 1000;
+    /* Kranprofil: Profilende bis Hakenmitte, an beiden Enden gleich */
+    const za = z0 + db + (hzz - cmin), zb = z1 - db - (cmax - hzz);
+    const xa = g.min.x + dk, xb = g.max.x - dk;
     const key = [za, zb, xa, xb].map(v => v.toFixed(3)).join(); let A = sc.getObjectByName("atsArea"); if (key === areaKey && A && A.parent === par) return; areaKey = key; if (A) A.parent.remove(A);
     if (!(zb > za && xb > xa)) { rng = null; ui(); return; }
     A = new T.Group(); A.name = "atsArea"; A.userData.atsArea = 1;
@@ -1724,7 +1746,7 @@ function offerInfo(doc) {
   const v = id => doc.getElementById(id)?.value || "", mm = x => (+x || 0).toLocaleString("de-DE") + " mm", out = [];
   if (v("L")) out.push(["Länge", mm(v("L"))]); if (v("B")) out.push(["Breite", mm(v("B"))]); if (v("H")) out.push(["Höhe UK Querträger", mm(v("H"))]);
   const kg = doc.getElementById("kg"); if (kg) out.push(["Hublast", kg.selectedOptions?.[0]?.textContent || kg.value]);
-  out.push(["Kran", mitKran(doc) ? "mit Kran" : "ohne Kran"]); if (CF.code) out.push(["Projektnummer", CF.code]);
+  out.push(["Kran", mitKran(doc) ? "mit Kran" : "ohne Kran"]); if (mitKran(doc)) out.push(["Kranprofil", kpCur().name]); if (CF.code) out.push(["Projektnummer", CF.code]);
   return out;
 }
 function openOffer() {
@@ -1766,7 +1788,15 @@ function openAdm() {
   el.hidden = false; document.body.classList.add("atsAdmOn"); history.replaceState(null, "", location.pathname + location.search + "#preisliste"); admDraw();
 }
 function closeAdm() { const el = $("#atsAdm"); if (el) el.hidden = true; document.body.classList.remove("atsAdmOn"); if (location.hash === "#preisliste") history.replaceState(null, "", location.pathname + location.search); }
-async function admLoad() { const r = await admCall({ a: "prices" }); if (!r.ok) { admDraw(); return; } ADM.list = r.j.prices; ADM.set = r.j.settings || {}; admDraw(); }
+async function admLoad() { const r = await admCall({ a: "prices" }); if (!r.ok) { admDraw(); return; } const k = await admCall({ a: "profile" }); ADM.kp = k.ok && Array.isArray(k.j) ? k.j : []; ADM.list = r.j.prices; ADM.set = r.j.settings || {}; admDraw(); }
+const admKpDone = list => { ADM.kp = list; KP.list = list.slice(); try { window.__atsKpRefresh && window.__atsKpRefresh(); } catch (_) {} };
+async function admKpSave(tr, std) {
+  const id = +tr.dataset.kp, g = k => tr.querySelector(`[data-p=${k}]`).value, n = k => parseFloat(g(k).replace(/\s/g, "").replace(",", "."));
+  const old = ADM.kp.find(x => x.id === id) || {}, row = { id, name: g("name"), bahn_mm: n("bahn_mm"), bruecke_mm: n("bruecke_mm"), sort: old.sort ?? 100, standard: std || !!old.standard };
+  if (!row.name.trim() || !(row.bahn_mm >= 0) || !(row.bruecke_mm >= 0)) { toast("Bitte Name und beide Maße in mm eingeben"); return; }
+  const r = await admCall({ a: "profsave", rows: [row] }); if (!r.ok) { toast(r.j.error || "Hat nicht geklappt"); admDraw(); return; }
+  admKpDone(r.j); if (std) admDraw(); toast("Gespeichert");
+}
 const EINH_L = { Stk: "Stück", m: "Meter", alu_m: "Alu je m (Sägeliste)", schnitt: "je Sägeschnitt" };
 function admDraw() {
   const el = $("#atsAdm"); if (!el) return;
@@ -1787,6 +1817,11 @@ function admDraw() {
     <div class="scroll"><table class="admT"><thead><tr><th>Bezeichnung</th><th>Muster</th><th>Einheit</th><th class="n">Preis €</th><th></th></tr></thead><tbody>
     ${ADM.list.map(p => `<tr data-id="${p.id}"><td><input data-k="bezeichnung" value="${esc(p.bezeichnung)}"></td><td><input data-k="muster" value="${esc(p.muster || "")}"></td><td><select data-k="einheit">${Object.entries(EINH_L).map(([v, l]) => `<option value="${v}" ${p.einheit === v ? "selected" : ""}>${l}</option>`).join("")}</select></td><td><input data-k="preis" inputmode="decimal" value="${num(p.preis)}" style="text-align:right;width:100px"></td><td><button type="button" class="admDel" data-adm="del" title="Zeile löschen">×</button></td></tr>`).join("")}
     </tbody></table></div><div class="btns"><button type="button" class="btn" data-adm="add">+ Zeile</button></div></div>
+    <div class="admCard"><h2>Kranprofile <span class="tag">${(ADM.kp || []).length}</span></h2>
+    <p class="sub">Maß vom Profilende bis zur Hakenmitte, wenn Fahrwerk bzw. Katze am Endanschlag stehen. Daraus ergibt sich der rote Hakenbereich in 3D, AR und im Montageplan. Im Konfigurator wählt man das Profil unter „Kranprofil“; das Standardprofil ist vorausgewählt. Ein neues Profil ändert nur diese Maße, nicht das 3D-Modell, die Stückliste oder die Traglasten.</p>
+    <div class="scroll"><table class="admT"><thead><tr><th>Profil</th><th class="n">Kranbahn mm</th><th class="n">Brücke mm</th><th>Standard</th><th></th></tr></thead><tbody>
+    ${(ADM.kp || []).map(p => `<tr data-kp="${p.id}"><td><input data-p="name" value="${esc(p.name)}"></td><td><input data-p="bahn_mm" inputmode="decimal" value="${num(p.bahn_mm)}" style="text-align:right;width:100px"></td><td><input data-p="bruecke_mm" inputmode="decimal" value="${num(p.bruecke_mm)}" style="text-align:right;width:100px"></td><td style="text-align:center"><input type="radio" name="kpstd" data-adm="kpstd" ${p.standard ? "checked" : ""} aria-label="Standardprofil"></td><td><button type="button" class="admDel" data-adm="kpdel" title="Profil löschen">×</button></td></tr>`).join("")}
+    </tbody></table></div><div class="btns"><button type="button" class="btn" data-adm="kpadd">+ Profil</button></div></div>
     <form class="admCard" data-adm-form="mail"><h2>Kopie der Angebotsanfragen</h2><p class="sub">An diese Adresse geht eine Kopie jeder Anfrage, sobald der E-Mail-Versand eingerichtet ist. Besucher sehen sie nicht.</p><label class="atsF"><span>E-Mail-Adresse</span><input name="mail" type="email" value="${esc(ADM.set.mail_kopie || "")}" placeholder="leer = keine Kopie"></label><div class="btns"><button class="btn primary" type="submit">Speichern</button></div></form>
     <form class="admCard" data-adm-form="pw"><h2>Passwort ändern</h2><label class="atsF"><span>Altes Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label><label class="atsF"><span>Neues Passwort</span><input name="neu" type="password" autocomplete="new-password" minlength="5" required></label><p class="sub" style="font-size:13px">Empfehlung: mindestens 14 Zeichen, nirgends sonst benutzt.</p><p class="atsErr" hidden></p><div class="btns"><button class="btn primary" type="submit">Passwort ändern</button><button class="btn" type="button" data-adm="logout">Abmelden</button></div></form>`;
 }
@@ -1832,12 +1867,16 @@ document.addEventListener("click", async e => {
   else if (a === "tpl") admTemplate();
   else if (a === "impno") { ADM.imp = null; admDraw(); }
   else if (a === "impok") { const del = $("#atsAdm [data-adm=impdel]")?.checked ? ADM.imp.fehlen.map(x => x.id) : []; const r = await admCall({ a: "save", rows: ADM.imp.rows, del }); if (!r.ok) { toast("Hat nicht geklappt"); return; } toast(`Übernommen: ${r.j.neu} neu, ${r.j.geaendert} geändert${r.j.geloescht ? ", " + r.j.geloescht + " gelöscht" : ""}`); ADM.imp = null; ADM.list = null; admDraw(); admPricesChanged(); }
+  else if (a === "kpadd") { const r = await admCall({ a: "profsave", rows: [{ name: "Neues Profil", bahn_mm: 142, bruecke_mm: 142, sort: 100 + (ADM.kp || []).length * 10 }] }); if (r.ok) { admKpDone(r.j); admDraw(); } else toast(r.j.error || "Hat nicht geklappt"); }
+  else if (a === "kpstd") admKpSave(b.closest("tr"), true);
+  else if (a === "kpdel") { const tr = b.closest("tr"), p = ADM.kp.find(x => x.id === +tr.dataset.kp); if (!p || !confirm(`Kranprofil „${p.name}“ löschen?`)) return; const r = await admCall({ a: "profsave", rows: [], del: [p.id] }); if (r.ok) { admKpDone(r.j); admDraw(); } else toast(r.j.error || "Hat nicht geklappt"); }
   else if (a === "add") { const r = await admCall({ a: "save", rows: [{ bezeichnung: "Neues Bauteil", muster: "", einheit: "Stk", preis: 0, sort: 1000 }] }); if (r.ok) { ADM.list = null; admDraw(); } }
   else if (a === "del") { const tr = b.closest("tr"), p = ADM.list.find(x => x.id === +tr.dataset.id); if (!p || !confirm(`„${p.bezeichnung}“ aus der Preisliste löschen?`)) return; const r = await admCall({ a: "save", rows: [], del: [p.id] }); if (r.ok) { ADM.list = ADM.list.filter(x => x.id !== p.id); admDraw(); admPricesChanged(); } }
 });
 document.addEventListener("change", e => {
   const t = e.target; if (!t.closest?.("#atsAdm")) return;
   if (t.dataset.adm === "file") { const f = t.files?.[0]; if (f) admFile(f); t.value = ""; return; }
+  const kr = t.closest("tr[data-kp]"); if (kr && t.dataset.p) { admKpSave(kr, false); return; }
   const tr = t.closest("tr[data-id]"); if (tr && t.dataset.k) admSaveRow(tr);
 });
 document.addEventListener("submit", async e => {

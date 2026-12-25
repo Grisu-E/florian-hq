@@ -57,6 +57,10 @@ Deno.serve(async (req) => {
     const { data: p } = await sb.from("ats_prices").select("id, bezeichnung, muster, einheit, preis, sort").order("sort");
     return json(p || []);
   }
+  if (name === "profile") {
+    const { data: p } = await sb.from("ats_kranprofile").select("id, name, bahn_mm, bruecke_mm, standard, sort").order("sort").order("id");
+    return json(p || []);
+  }
   if (name === "info") {
     await sb.rpc("ats_link_hit", { t: token });
     return json({ rechte: link.rechte || {}, release: rel.id, dateien: have.filter((n: string) => n !== "index.html" && (n !== "step-lib.txt" || link.rechte?.step)) });

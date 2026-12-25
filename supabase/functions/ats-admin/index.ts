@@ -1,5 +1,5 @@
 // ATS-120 Konfigurator: gesicherter Bereich für die Preisliste (Benutzername + Passwort).
-// Prüfung nur hier auf dem Server. Dieser Zugang darf nur Preise, die Kopie-Adresse für Anfragen und das eigene Passwort ändern.
+// Prüfung nur hier auf dem Server. Dieser Zugang darf nur Preise, Kranprofile, die Kopie-Adresse für Anfragen und das eigene Passwort ändern.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -71,6 +71,34 @@ Deno.serve(async (req) => {
     }
     let geloescht = 0; if (del.length) { const { data } = await sb.from("ats_prices").delete().in("id", del).select("id"); geloescht = data?.length || 0; }
     return json({ neu, geaendert, geloescht });
+  }
+  // Kranprofile: Maß Profilende bis Hakenmitte für Kranbahn und Brücke (bestimmt den Hakenbereich)
+  if (act === "profile") {
+    const { data } = await sb.from("ats_kranprofile").select("id, name, bahn_mm, bruecke_mm, standard, sort").order("sort").order("id");
+    return json(data || []);
+  }
+  if (act === "profsave") {
+    const rows = Array.isArray(b.rows) ? b.rows as Record<string, unknown>[] : [], del = Array.isArray(b.del) ? (b.del as unknown[]).map(Number).filter((x) => x > 0) : [];
+    if (rows.length > 100) return json({ error: "zu viele Zeilen" }, 400);
+    const mm = (v: unknown) => { const n = Math.round(Number(v) * 10) / 10; return n >= 0 && n <= 2000 ? n : NaN; };
+    let std = 0;
+    for (const r of rows) {
+      const v = { name: String(r.name ?? "").trim().slice(0, 120), bahn_mm: mm(r.bahn_mm), bruecke_mm: mm(r.bruecke_mm), sort: Number.isFinite(Number(r.sort)) ? Math.round(Number(r.sort)) : 100, standard: r.standard === true, updated_at: new Date().toISOString() };
+      if (!v.name || !Number.isFinite(v.bahn_mm) || !Number.isFinite(v.bruecke_mm)) return json({ error: "Name und Maße (0 bis 2000 mm) prüfen" }, 400);
+      const id = Number(r.id);
+      if (id > 0) { const { error } = await sb.from("ats_kranprofile").update(v).eq("id", id); if (error) return json({ error: "speichern" }, 500); if (v.standard) std = id; }
+      else { const { data, error } = await sb.from("ats_kranprofile").insert(v).select("id").single(); if (error) return json({ error: "speichern" }, 500); if (v.standard) std = data.id; }
+    }
+    if (std) await sb.from("ats_kranprofile").update({ standard: false }).neq("id", std);
+    if (del.length) {
+      const { count } = await sb.from("ats_kranprofile").select("id", { count: "exact", head: true });
+      if ((count || 0) - del.length < 1) return json({ error: "Mindestens ein Profil muss bleiben" }, 400);
+      await sb.from("ats_kranprofile").delete().in("id", del);
+    }
+    const { data: l } = await sb.from("ats_kranprofile").select("id, standard").order("sort").order("id");
+    if (l && l.length && !l.some((x) => x.standard)) await sb.from("ats_kranprofile").update({ standard: true }).eq("id", l[0].id);
+    const { data } = await sb.from("ats_kranprofile").select("id, name, bahn_mm, bruecke_mm, standard, sort").order("sort").order("id");
+    return json(data || []);
   }
   if (act === "settings") {
     const mail = String(b.mail_kopie ?? "").trim();
