@@ -20,7 +20,7 @@
 :root{
   --bg:#F3F4F7; --surface:#FFFFFF; --sunken:#EBEDF2; --ink:#14161C; --muted:#646B7A; --line:#E2E5EB;
   --accent:#2E5BFF; --accent-ink:#FFFFFF; --accent-soft:#E6ECFF;
-  --c-car:#2E5BFF; --c-car-soft:#E6ECFF; --c-cal:#0E9F8E; --c-cal-soft:#DDF4F1; --c-bill:#E86A2C; --c-bill-soft:#FDEBDF; --c-bin:#5B6B2E; --c-bin-soft:#ECF0DD; --c-bday:#D63F7A; --c-bday-soft:#FCE3EE; --c-fix:#6A4CC7; --c-fix-soft:#EEE9FB;
+  --c-car:#2E5BFF; --c-car-soft:#E6ECFF; --c-cal:#0E9F8E; --c-cal-soft:#DDF4F1; --c-bill:#E86A2C; --c-bill-soft:#FDEBDF; --c-bin:#5B6B2E; --c-bin-soft:#ECF0DD; --c-bday:#D63F7A; --c-bday-soft:#FCE3EE; --c-fix:#6A4CC7; --c-fix-soft:#EEE9FB; --c-wed:#A8741A; --c-wed-soft:#F8EED9;
   --ok:#14874F; --ok-soft:#DCF3E7; --warn:#B26A00; --warn-soft:#FCEED6; --crit:#D02B36; --crit-soft:#FCE1E3;
   --shadow:0 1px 2px rgba(20,22,28,.04),0 8px 24px rgba(20,22,28,.06);
   --shadow-hi:0 2px 4px rgba(20,22,28,.06),0 18px 40px rgba(20,22,28,.10);
@@ -34,14 +34,14 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E1015; --surface:#171A21; --sunken:#1F232C; --ink:#EEF0F4; --muted:#9AA1B0; --line:#262B35;
   --accent:#7C9BFF; --accent-ink:#0B1020; --accent-soft:#1D2540;
-  --c-car:#7C9BFF; --c-car-soft:#1D2540; --c-cal:#3FD3BF; --c-cal-soft:#123331; --c-bill:#FF9A63; --c-bill-soft:#3A2418; --c-bin:#B9CC7A; --c-bin-soft:#262C17; --c-bday:#FF7FB0; --c-bday-soft:#3A1828; --c-fix:#AE98FF; --c-fix-soft:#261E40;
+  --c-car:#7C9BFF; --c-car-soft:#1D2540; --c-cal:#3FD3BF; --c-cal-soft:#123331; --c-bill:#FF9A63; --c-bill-soft:#3A2418; --c-bin:#B9CC7A; --c-bin-soft:#262C17; --c-bday:#FF7FB0; --c-bday-soft:#3A1828; --c-fix:#AE98FF; --c-fix-soft:#261E40; --c-wed:#E9B865; --c-wed-soft:#33270F;
   --ok:#4CD38C; --ok-soft:#13301F; --warn:#F2B24F; --warn-soft:#352812; --crit:#FF6B75; --crit-soft:#3A181C;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); --shadow-hi:0 2px 4px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.4);
   --plate:#F1F1EE; --plate-ink:#111111; --plate-eu:#2450D0; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1015; --surface:#171A21; --sunken:#1F232C; --ink:#EEF0F4; --muted:#9AA1B0; --line:#262B35;
   --accent:#7C9BFF; --accent-ink:#0B1020; --accent-soft:#1D2540;
-  --c-car:#7C9BFF; --c-car-soft:#1D2540; --c-cal:#3FD3BF; --c-cal-soft:#123331; --c-bill:#FF9A63; --c-bill-soft:#3A2418; --c-bin:#B9CC7A; --c-bin-soft:#262C17; --c-bday:#FF7FB0; --c-bday-soft:#3A1828; --c-fix:#AE98FF; --c-fix-soft:#261E40;
+  --c-car:#7C9BFF; --c-car-soft:#1D2540; --c-cal:#3FD3BF; --c-cal-soft:#123331; --c-bill:#FF9A63; --c-bill-soft:#3A2418; --c-bin:#B9CC7A; --c-bin-soft:#262C17; --c-bday:#FF7FB0; --c-bday-soft:#3A1828; --c-fix:#AE98FF; --c-fix-soft:#261E40; --c-wed:#E9B865; --c-wed-soft:#33270F;
   --ok:#4CD38C; --ok-soft:#13301F; --warn:#F2B24F; --warn-soft:#352812; --crit:#FF6B75; --crit-soft:#3A181C;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); --shadow-hi:0 2px 4px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.4);
   --plate:#F1F1EE; --plate-ink:#111111; --plate-eu:#2450D0; color-scheme:dark}
@@ -163,6 +163,15 @@ header.top .toolbar{flex:none}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row3 input,.row2 input{padding-left:8px;padding-right:8px}
+.chip.wed{background:var(--c-wed-soft);color:var(--c-wed)}
+.ev-box{padding:10px 14px;border-radius:12px;background:var(--sunken);color:var(--ink)!important;cursor:pointer}
+.ev-box input{width:20px;height:20px}
+.pill.ev{background:var(--c-wed-soft);color:var(--c-wed)}
+.pill.ev::before{display:none}
+.pers-row{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center}
+.pers-row .p-alter{width:72px}
+.pers-row button{min-height:38px;padding:4px 10px}
+.pers-row label.check{white-space:nowrap}
 .chip.hours{background:var(--c-bill-soft);color:var(--c-bill)}
 .chip.food{background:var(--c-cal-soft);color:var(--c-cal)}
 .week-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -408,6 +417,7 @@ const ICON = {
   plus:'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   back:'<svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
   bin:'<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 4h4a1 1 0 0 1 1 1v2H9V5a1 1 0 0 1 1-1zM6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>',
+  heart:'<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
   hours:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>',
   food:'<svg class="i" viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/></svg>',
   cart:'<svg class="i" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11h10.6L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
@@ -443,10 +453,10 @@ const SB_KEY = "sb_publishable_bEARbfjx56Xq7oUg9GQESA_BILmK_Jm";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 const S = { items: [], mode: "db", ready: false, auth: "loading", email: "" };
 let uid = null, member = null, members = [];
-const TILES = [["privattermine","Private Termine"],["essen","Essensplan"],["einkauf","Einkaufen"],["muell","Müllplan"],["geburtstage","Geburtstage"],["ausleihe","Ausleihliste"],["ideen","Ideen"],["fahrzeuge","Fahrzeuge"],["belege","Rechnungen H&E Tools"],["ablage","Wichtige Rechnungen"],["fixkosten","Miete & Versicherungen"],["forderungen","Offene Beträge"],["stunden","Baustellen-Stunden"]];
+const TILES = [["privattermine","Private Termine"],["essen","Essensplan"],["einkauf","Einkaufen"],["muell","Müllplan"],["geburtstage","Geburtstage"],["ausleihe","Ausleihliste"],["ideen","Ideen"],["fahrzeuge","Fahrzeuge"],["belege","Rechnungen H&E Tools"],["ablage","Wichtige Rechnungen"],["fixkosten","Miete & Versicherungen"],["forderungen","Offene Beträge"],["stunden","Baustellen-Stunden"],["hochzeit","Hochzeitsplanung"]];
 const LEVEL = { none: "Kein Zugriff", view: "Ansehen", edit: "Bearbeiten" };
 const me = { owner: false };
-const tileOf = it => ({ fahrzeug:"fahrzeuge", termin:"termine", fix:"fixkosten", muell:"muell", geburtstag:"geburtstage", ausleihe:"ausleihe", forderung:"forderungen", idee:"ideen", einkauf:"einkauf", privtermin:"privattermine", kalquelle:"privattermine", stunde:"stunden", essen:"essen" })[it.kind] || (it.kind === "beleg" ? (it.bereich === "H&E Tools" ? "belege" : "ablage") : "fahrzeuge");
+const tileOf = it => ({ hochzeit:"hochzeit", fahrzeug:"fahrzeuge", termin:"termine", fix:"fixkosten", muell:"muell", geburtstag:"geburtstage", ausleihe:"ausleihe", forderung:"forderungen", idee:"ideen", einkauf:"einkauf", privtermin:"privattermine", kalquelle:"privattermine", stunde:"stunden", essen:"essen" })[it.kind] || (it.kind === "beleg" ? (it.bereich === "H&E Tools" ? "belege" : "ablage") : "fahrzeuge");
 const lvl = t => me.owner ? "edit" : ((member?.tiles || {})[t] || "none");
 const visible = t => lvl(t) !== "none";
 const canWrite = t => lvl(t) === "edit";
@@ -675,7 +685,7 @@ const belegeJahr = (y, ber = belegBereich) => ofKind("beleg").filter(b => String
 const sum = arr => arr.reduce((s,b) => s + (Number(b.betrag)||0), 0);
 
 /* ---------- Ansichten ---------- */
-function route(){ const h = location.hash.slice(1); return ["fahrzeuge","belege","muell","geburtstage","fixkosten","ablage","ausleihe","forderungen","ideen","einkauf","privattermine","stunden","essen"].includes(h) ? h : ""; }
+function route(){ const h = location.hash.slice(1); return ["hochzeit","fahrzeuge","belege","muell","geburtstage","fixkosten","ablage","ausleihe","forderungen","ideen","einkauf","privattermine","stunden","essen"].includes(h) ? h : ""; }
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0,0); if (route() === "essen") setTimeout(() => document.querySelector(".meal-day.today")?.scrollIntoView({ block: "center" }), 50); });
 
 function render(){
@@ -685,7 +695,7 @@ function render(){
   if (!S.ready) { app.innerHTML = `<div class="empty">H&amp;E Hub wird geladen …</div>`; return; }
   let r = route(); if (r && !visible(r)) r = "";
   const hb = $("#homeBtn"); if (hb) { hb.classList.toggle("on", !r); hb.closest(".homebar").hidden = S.auth !== "ok"; }
-  app.innerHTML = r === "fahrzeuge" ? viewFahrzeuge() : r === "termine" ? viewTermine() : r === "belege" ? viewBelege() : r === "muell" ? viewMuell() : r === "geburtstage" ? viewGeburtstage() : r === "fixkosten" ? viewFix() : r === "ablage" ? viewAblage() : r === "ausleihe" ? viewAusleihe() : r === "forderungen" ? viewForderungen() : r === "ideen" ? viewIdeen() : r === "einkauf" ? viewEinkauf() : r === "privattermine" ? viewPriv() : r === "stunden" ? viewStunden() : r === "essen" ? viewEssen() : viewHome();
+  app.innerHTML = r === "fahrzeuge" ? viewFahrzeuge() : r === "termine" ? viewTermine() : r === "belege" ? viewBelege() : r === "muell" ? viewMuell() : r === "geburtstage" ? viewGeburtstage() : r === "fixkosten" ? viewFix() : r === "ablage" ? viewAblage() : r === "ausleihe" ? viewAusleihe() : r === "forderungen" ? viewForderungen() : r === "ideen" ? viewIdeen() : r === "einkauf" ? viewEinkauf() : r === "privattermine" ? viewPriv() : r === "hochzeit" ? viewHochzeit() : r === "stunden" ? viewStunden() : r === "essen" ? viewEssen() : viewHome();
 }
 
 const urlErr = (() => { const h = new URLSearchParams(location.hash.slice(1)); return h.get("error_code") || h.get("error") || ""; })();
@@ -770,6 +780,10 @@ function homeTile(k){
     if (nx.length) { const d0 = nx[0].d; const arts = [...new Set(nx.filter(x => +x.d === +d0).map(x => x.m.label || x.m.art))]; const n = Math.round((d0 - t)/86400000);
       main = arts.join(" + "); sub = `${dayLabelD(d0)} · ${d0.toLocaleDateString("de-DE",{ weekday:"short" })} ${dd(d0)}`; st = n === 0 ? "warn" : n === 1 ? "crit" : ""; }
     else { main = "Keine Termine"; sub = "Kalender " + (+AWA.bis.slice(0,4) + 1) + " fehlt"; }
+  } else if (k === "hochzeit") {
+    const g = hzOf("gast"), zu = g.filter(x => x.status === "zugesagt"); chip = ["wed", ICON.heart]; title = "Hochzeitsplanung";
+    if (g.length) { main = `${hzPers(g)} Gäste`; sub = `${hzPers(zu)} zugesagt · Standesamt ${hzPers(g.filter(x => x.standesamt))} / Party ${hzPers(g.filter(x => x.party))}`; }
+    else { main = "Noch leer"; sub = "Gäste, Location, Essen"; }
   } else if (k === "stunden") {
     const all = ofKind("stunde"); const ws = wocheStart(t); chip = ["hours", ICON.hours]; title = "Baustellen-Stunden";
     const wh = all.filter(e => parseDate(e.datum) >= ws).reduce((s,e) => s + stdDauer(e), 0); const off = all.filter(e => !e.abgerechnet).reduce((s,e) => s + stdBetrag(e), 0);
@@ -931,7 +945,7 @@ async function loadNames(ids){
   need.forEach(i => { if (!(i in names)) names[i] = ""; });
   namesPending = false; render();
 }
-const itemTitle = it => it.kind === "fahrzeug" ? (it.kennzeichen || it.name) : it.kind === "termin" ? it.titel : it.kind === "beleg" ? (it.haendler || "Rechnung") : it.kind === "fix" ? it.name : it.kind === "muell" ? it.art : it.kind === "geburtstag" ? it.name : it.kind === "ausleihe" ? it.gegenstand : it.kind === "forderung" ? `${it.kunde} – ${it.baustelle}` : it.kind === "idee" ? it.titel : it.kind === "einkauf" ? it.name : it.kind === "privtermin" ? it.titel : it.kind === "kalquelle" ? (it.name || "Kalender") : it.kind === "stunde" ? `${it.baustelle} (${hStr(stdDauer(it))})` : it.kind === "essen" ? it.gericht : "Eintrag";
+const itemTitle = it => it.kind === "fahrzeug" ? (it.kennzeichen || it.name) : it.kind === "termin" ? it.titel : it.kind === "beleg" ? (it.haendler || "Rechnung") : it.kind === "fix" ? it.name : it.kind === "muell" ? it.art : it.kind === "geburtstag" ? it.name : it.kind === "ausleihe" ? it.gegenstand : it.kind === "forderung" ? `${it.kunde} – ${it.baustelle}` : it.kind === "idee" ? it.titel : it.kind === "einkauf" ? it.name : it.kind === "privtermin" ? it.titel : it.kind === "kalquelle" ? (it.name || "Kalender") : it.kind === "stunde" ? `${it.baustelle} (${hStr(stdDauer(it))})` : it.kind === "essen" ? it.gericht : it.kind === "hochzeit" ? (it.name || it.titel) : "Eintrag";
 function neuigkeiten(){
   if (S.mode !== "db") return { tiles: [], changes: [] };
   const vis = TILES.map(([k]) => k).filter(visible);
@@ -1130,6 +1144,96 @@ function viewMuell(){
       </div>`).join("")}</div>`
       : `<div class="empty">Für zusätzliche Abholungen, z. B. Sperrmüll nach Anmeldung.</div>`}
   </section>`;
+}
+
+/* ---------- Hochzeitsplanung ---------- */
+const HZ = { gast:"Gast", location:"Location", essen:"Essen" };
+const HZ_TABS = [["gast","Gästeliste"],["location","Location"],["essen","Essen"]];
+const HZ_GAST_ST = { offen:["neutral","Offen"], zugesagt:["ok","Zugesagt"], abgesagt:["crit","Abgesagt"] };
+const HZ_LOC_ST = { idee:["neutral","Idee"], angefragt:["warn","Angefragt"], besichtigt:["warn","Besichtigt"], gebucht:["ok","Gebucht"], verworfen:["crit","Verworfen"] };
+const HZ_GANG = ["Aperitif","Vorspeise","Hauptgang","Dessert","Buffet","Hochzeitstorte","Getränke","Mitternachtssnack","Catering komplett","Sonstiges"];
+const HZ_EV = [["alle","Alle"],["standesamt","Standesamt"],["party","Party"],["ohne","Nicht zugeordnet"]];
+let hzTab = "gast", hzEv = "alle";
+const hzOf = t => ofKind("hochzeit").filter(i => i.teil === t);
+const hzMit = g => Array.isArray(g.mitglieder) && g.mitglieder.length ? g.mitglieder : null;
+const hzAdults = g => hzMit(g) ? hzMit(g).filter(p => !p.kind).length : (Number(g.personen)||1);
+const hzKidsOf = g => hzMit(g) ? hzMit(g).filter(p => p.kind).length : (Number(g.kinder)||0);
+const hzPers = arr => arr.reduce((s,g) => s + hzAdults(g) + hzKidsOf(g), 0);
+const hzKids = arr => arr.reduce((s,g) => s + hzKidsOf(g), 0);
+const hzPid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const hzPRow = (p = {}) => `<div class="pers-row" data-pid="${esc(p.id || hzPid())}"><input class="p-name" aria-label="Name" placeholder="${p.kind ? "Name des Kindes" : "Vor- und Nachname"}" value="${esc(p.name)}"><label class="check"><input type="checkbox" class="p-kid" ${p.kind ? "checked" : ""}>Kind</label><input class="p-alter" aria-label="Alter" placeholder="Alter" inputmode="numeric" value="${esc(p.alter)}" ${p.kind ? "" : "hidden"}><button type="button" class="ghost danger" data-act="hz-p-del" aria-label="Person entfernen">✕</button></div>`;
+const stPill = (map, v) => { const [c,l] = map[v] || Object.values(map)[0]; return `<span class="pill ${c}">${l}</span>`; };
+
+function viewHochzeit(){
+  const w = canWrite("hochzeit");
+  const tab = hzTab, gs = hzOf("gast"), zu = hzPers(gs.filter(x => x.status === "zugesagt")), zuK = hzKids(gs.filter(x => x.status === "zugesagt"));
+  const acts = it => `<div class="acts" style="align-items:center">${it.preis !== "" && it.preis != null ? `<span class="amount">${eur.format(Number(it.preis)||0)}${it.teil==="essen"?" p. P."+(it.kinderpreis!==""&&it.kinderpreis!=null?" · Kind "+eur.format(Number(it.kinderpreis)||0):""):""}</span>` : ""}${w ? `<button data-act="edit" data-id="${it.id}">Bearbeiten</button><button class="ghost danger" data-act="del" data-id="${it.id}">Löschen</button>` : ""}</div>`;
+  const note = it => it.notiz ? `<span class="muted" style="font-size:.9rem;overflow-wrap:anywhere">${esc(it.notiz)}</span>` : "";
+  const meta = parts => `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${parts.filter(Boolean).join("")}</div>`;
+  const m = s => `<span class="muted" style="font-size:.88rem">${s}</span>`;
+  let body = "";
+  if (tab === "gast") {
+    const gRank = s => !s ? 3 : /famil/i.test(s) ? 0 : /freund/i.test(s) ? 1 : 2;
+    const gv = gs.filter(g => hzEv === "alle" || (hzEv === "standesamt" ? g.standesamt : hzEv === "party" ? g.party : !g.standesamt && !g.party));
+    const groups = [...new Set(gv.map(g => (g.gruppe || "").trim()))].sort((a,b) => gRank(a) - gRank(b) || a.localeCompare(b, "de")).map(k => ({ k, items: gv.filter(g => (g.gruppe || "").trim() === k).sort((a,b) => String(a.name).localeCompare(String(b.name), "de")) }));
+    const n = st => hzPers(gs.filter(x => (x.status||"offen") === st));
+    const evSum = f => { const a = gs.filter(f); return `<span class="v num">${hzPers(a)}</span><span class="muted" style="font-size:.78rem">${hzPers(a.filter(x => x.status === "zugesagt"))} zugesagt · ${hzPers(a.filter(x => (x.status||"offen") === "offen"))} offen</span>`; };
+    body = gs.length ? `<div class="sums"><div class="sum total"><span class="k">Gäste gesamt</span><span class="v num">${hzPers(gs)}</span></div><div class="sum"><span class="k">davon Kinder</span><span class="v num">${hzKids(gs)}</span></div><div class="sum"><span class="k">Zugesagt</span><span class="v num">${n("zugesagt")}</span></div><div class="sum"><span class="k">Offen</span><span class="v num">${n("offen")}</span></div><div class="sum"><span class="k">Abgesagt</span><span class="v num">${n("abgesagt")}</span></div><div class="sum" style="border-color:var(--c-wed)"><span class="k">Standesamt</span>${evSum(x => x.standesamt)}</div><div class="sum" style="border-color:var(--c-wed)"><span class="k">Party</span>${evSum(x => x.party)}</div></div>
+      <div class="seg" role="tablist" aria-label="Anlass">${HZ_EV.map(([k,l]) => `<button class="${k===hzEv?"on":""}" role="tab" aria-selected="${k===hzEv}" data-act="hz-ev" data-e="${k}">${l}</button>`).join("")}</div>
+      ${gv.length ? "" : `<div class="empty">Keine Gäste in dieser Auswahl.</div>`}
+      ${groups.map(G => `<div class="konto-group"><div class="konto-head"><h3>${ICON.people}${esc(G.k || "Ohne Gruppe")}</h3><span class="muted">${hzPers(G.items)} Pers. · ${hzPers(G.items.filter(x => x.status === "zugesagt"))} zugesagt</span></div><div class="list">${G.items.map(g => `<div class="row"><span class="chip wed">${ICON.people}</span><div class="main"><span class="t">${esc(g.name)}</span>${meta([stPill(HZ_GAST_ST, g.status), g.standesamt ? `<span class="pill ev">Standesamt</span>` : "", g.party ? `<span class="pill ev">Party</span>` : "", m(`${hzAdults(g)===1?"1 Erwachsener":hzAdults(g)+" Erwachsene"}${hzKidsOf(g)>0?` · ${hzKidsOf(g)} Kind${hzKidsOf(g)>1?"er":""}`:""}`), !hzMit(g) && g.kinderInfo ? m("Kinder: " + esc(g.kinderInfo)) : ""])}${hzMit(g) ? `<div class="dates">${hzMit(g).map(p => `<span class="date-chip" style="color:var(--ink)">${esc(p.name || "Name fehlt")}${p.kind ? ` <span class="muted" style="font-weight:500">Kind${p.alter ? ", " + esc(p.alter) : ""}</span>` : ""}</span>`).join("")}</div>` : ""}${note(g)}</div>${acts(g)}</div>`).join("")}</div></div>`).join("")}`
+      : `<div class="empty">Noch keine Gäste. Trage Personen oder Familien ein – jede Person einzeln, mit Zusage und Anlass.</div>`;
+  } else if (tab === "location") {
+    const list = hzOf("location").slice().sort((a,b) => (b.status === "gebucht") - (a.status === "gebucht") || String(a.name).localeCompare(String(b.name), "de"));
+    body = list.length ? `<div class="list">${list.map(l => { const k = Number(l.kapazitaet)||0; return `<div class="row"><span class="chip wed">${ICON.fix}</span><div class="main"><span class="t">${esc(l.name)}</span>${meta([stPill(HZ_LOC_ST, l.status), l.ort ? m(esc(l.ort)) : "", k ? m(`bis ${k} Gäste`) : "", k && zu > k ? `<span class="pill warn">zu klein für ${zu} Zusagen</span>` : "", l.besichtigung ? m(`Besichtigung ${fmtDate(l.besichtigung)}`) : ""])}${note(l)}</div>${acts(l)}</div>`; }).join("")}</div>`
+      : `<div class="empty">Noch keine Location. Sammle Ideen und halte fest, was angefragt, besichtigt oder gebucht ist.</div>`;
+  } else {
+    const list = hzOf("essen").slice().sort((a,b) => HZ_GANG.indexOf(a.gang) - HZ_GANG.indexOf(b.gang));
+    const pp = list.reduce((s,e) => s + (Number(e.preis)||0), 0);
+    const kp = e => e.kinderpreis !== "" && e.kinderpreis != null ? Number(e.kinderpreis)||0 : Number(e.preis)||0;
+    const ppK = list.reduce((s,e) => s + kp(e), 0);
+    body = list.length ? `<div class="sums"><div class="sum total"><span class="k">Pro Erwachsener</span><span class="v num">${eur.format(pp)}</span></div><div class="sum"><span class="k">Pro Kind</span><span class="v num">${eur.format(ppK)}</span></div><div class="sum"><span class="k">Geschätzt für ${zu} Zusagen${zuK?` (davon ${zuK} Kind${zuK>1?"er":""})`:""}</span><span class="v num">${eur.format(pp*(zu-zuK) + ppK*zuK)}</span></div></div>
+      <div class="list">${list.map(e => `<div class="row"><span class="chip wed">${ICON.food}</span><div class="main"><span class="t">${esc(e.titel)}</span>${meta([`<span class="pill neutral">${esc(e.gang||"Sonstiges")}</span>`, e.anbieter ? m(esc(e.anbieter)) : ""])}${note(e)}</div>${acts(e)}</div>`).join("")}</div>`
+      : `<div class="empty">Noch nichts zum Essen geplant. Trage Gänge, Caterer und Preis pro Person ein.</div>`;
+  }
+  return `<section style="display:grid;gap:16px">
+    <div class="view-head">${backBtn}${w ? `<button class="primary" data-act="hz-new" data-t="${tab}">${ICON.plus}${HZ[tab]} hinzufügen</button>` : ""}</div>
+    <h2 class="page-title">Hochzeitsplanung</h2>
+    <div class="seg" role="tablist">${HZ_TABS.map(([k,l]) => `<button class="${k===tab?"on":""}" role="tab" aria-selected="${k===tab}" data-act="hz-tab" data-t="${k}">${l}</button>`).join("")}</div>
+    ${body}
+  </section>`;
+}
+function formHochzeit(it = {}, teil = it.teil || "gast"){
+  const opts = (map, sel) => Object.entries(map).map(([v,[,l]]) => `<option value="${v}" ${v===sel?"selected":""}>${l}</option>`).join("");
+  const money = v => v != null && v !== "" ? esc(String(v).replace(".",",")) : "";
+  const title = it.id ? `${HZ[teil]} bearbeiten` : teil === "gast" ? "Neuer Gast" : teil === "location" ? "Neue Location" : "Neuer Posten Essen";
+  const gruppen = [...new Set(["Familie","Freunde","Arbeit","Nachbarn","Verein", ...hzOf("gast").map(x => (x.gruppe || "").trim()).filter(Boolean)])];
+  const f = teil === "gast" ? `
+      <label class="f full">Name<input id="hz-name" name="name" required placeholder="z. B. Familie Müller" value="${esc(it.name)}"></label>
+      <label class="f">Zusage<select id="hz-st" name="status">${opts(HZ_GAST_ST, it.status||"offen")}</select></label>
+      <label class="f">Gruppe<input id="hz-gr" name="gruppe" list="hzGruppen" placeholder="z. B. Familie, Freunde" value="${esc(it.gruppe)}"><datalist id="hzGruppen">${gruppen.map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>
+      <div class="full" style="display:grid;gap:8px;font-size:.8rem;font-weight:700;color:var(--muted)"><span>Eingeladen zu</span><div style="display:flex;gap:10px;flex-wrap:wrap"><label class="check ev-box"><input type="checkbox" name="standesamt" ${it.standesamt ? "checked" : ""}>Standesamt</label><label class="check ev-box"><input type="checkbox" name="party" ${it.party ? "checked" : ""}>Party</label></div></div>
+      <div class="full" style="display:grid;gap:8px;font-size:.8rem;font-weight:700;color:var(--muted)"><span>Personen <span style="font-weight:500">– jede Person einzeln, für den späteren Sitzplan</span></span>
+        <div id="hz-plist" style="display:grid;gap:8px">${(hzMit(it) || [...Array(Math.max(1, Number(it.personen)||1))].map(() => ({})).concat([...Array(Number(it.kinder)||0)].map(() => ({ kind: true })))).map(p => hzPRow(p)).join("")}</div>
+        <div class="toolbar"><button type="button" data-act="hz-p-add">${ICON.plus}Person</button><button type="button" data-act="hz-p-add" data-kid="1">${ICON.plus}Kind</button></div>
+        ${!hzMit(it) && it.kinderInfo ? `<span style="font-weight:500">Bisher notiert: ${esc(it.kinderInfo)}</span>` : ""}</div>`
+    : teil === "location" ? `
+      <label class="f full">Name<input id="hz-name" name="name" required placeholder="z. B. Schloss Montfort" value="${esc(it.name)}"></label>
+      <label class="f">Ort<input id="hz-ort" name="ort" value="${esc(it.ort)}"></label>
+      <label class="f">Stand<select id="hz-st" name="status">${opts(HZ_LOC_ST, it.status||"idee")}</select></label>
+      <label class="f">Preis (€)<input id="hz-preis" name="preis" inputmode="decimal" placeholder="optional" value="${money(it.preis)}"></label>
+      <label class="f">Max. Gäste<input id="hz-kap" name="kapazitaet" type="number" min="0" value="${esc(it.kapazitaet)}"></label>
+      <label class="f full">Besichtigung<input id="hz-bes" name="besichtigung" type="date" value="${esc(it.besichtigung)}"></label>`
+    : `
+      <label class="f full">Bezeichnung<input id="hz-titel" name="titel" required placeholder="z. B. Rinderbraten mit Spätzle" value="${esc(it.titel)}"></label>
+      <label class="f">Gang<select id="hz-gang" name="gang">${HZ_GANG.map(g => `<option ${g===(it.gang||"Hauptgang")?"selected":""}>${g}</option>`).join("")}</select></label>
+      <label class="f">Preis pro Person (€)<input id="hz-preis" name="preis" inputmode="decimal" placeholder="optional" value="${money(it.preis)}"></label>
+      <label class="f">Kinderpreis p. P. (€)<input id="hz-kpreis" name="kinderpreis" inputmode="decimal" placeholder="wie Erwachsene" value="${money(it.kinderpreis)}"></label>
+      <label class="f">Anbieter / Caterer<input id="hz-anb" name="anbieter" value="${esc(it.anbieter)}"></label>`;
+  openModal(`<form id="frm" data-kind="hochzeit" data-id="${it.id||""}" style="display:grid;gap:14px">${head(title)}
+    <div class="fields">${f}
+      <label class="f full">Notiz<textarea id="hz-notiz" name="notiz">${esc(it.notiz)}</textarea></label>
+    </div><input type="hidden" name="teil" value="${teil}">${foot()}</form>`);
 }
 
 /* ---------- Baustellen-Stunden ---------- */
@@ -1743,6 +1847,17 @@ async function submitForm(form){
   try {
     let obj;
     if (kind === "fahrzeug") obj = { ...old, kind, kennzeichen: fd.kennzeichen.trim().toUpperCase(), name: fd.name.trim(), tuev: fd.tuev || "", km: fd.km ? parseInt(fd.km.replace(/\D/g,""),10) || "" : "", notiz: fd.notiz.trim() };
+    else if (kind === "hochzeit") {
+      const teil = fd.teil, num = v => { const x = parseAmount(v); return isFinite(x) ? Math.round(x*100)/100 : ""; }, notiz = (fd.notiz||"").trim();
+      if (teil === "gast") {
+        const mit = [...form.querySelectorAll(".pers-row")].map(r => { const k = r.querySelector(".p-kid").checked; return { id: r.dataset.pid, name: r.querySelector(".p-name").value.trim(), kind: k, alter: k ? r.querySelector(".p-alter").value.trim() : "" }; });
+        if (!mit.length) { btn.disabled = false; btn.textContent = "Speichern"; toast("Bitte mindestens eine Person eintragen."); return; }
+        obj = { ...old, kind, teil, name: fd.name.trim(), mitglieder: mit, personen: mit.filter(p => !p.kind).length, kinder: mit.filter(p => p.kind).length, gruppe: (fd.gruppe||"").trim(), standesamt: !!fd.standesamt, party: !!fd.party, status: fd.status, notiz };
+      }
+      else if (teil === "location") obj = { ...old, kind, teil, name: fd.name.trim(), ort: fd.ort.trim(), status: fd.status, preis: num(fd.preis), kapazitaet: parseInt(fd.kapazitaet,10)||"", besichtigung: fd.besichtigung||"", notiz };
+      else obj = { ...old, kind, teil: "essen", titel: fd.titel.trim(), gang: fd.gang, anbieter: fd.anbieter.trim(), preis: num(fd.preis), kinderpreis: num(fd.kinderpreis), notiz };
+      hzTab = obj.teil;
+    }
     else if (kind === "stunde") {
       const num = v => { const n = parseAmount(v); return isFinite(n) ? Math.round(n * 100) / 100 : ""; };
       obj = { ...old, kind, kunde: fd.kunde.trim(), baustelle: fd.baustelle.trim(), datum: fd.datum, von: fd.von || "", bis: fd.bis || "", pause: parseInt(fd.pause, 10) || 0, stunden: num(fd.stunden), satz: num(fd.satz), wer: fd.wer.trim(), maschine: fd.maschine.trim(), maschStd: num(fd.maschStd), maschSatz: num(fd.maschSatz), notiz: fd.notiz.trim(), abgerechnet: old.abgerechnet || "" };
@@ -1789,7 +1904,7 @@ async function submitForm(form){
 
 function confirmDelete(id){
   const it = S.items.find(i => i.id === id); if (!it) return;
-  const what = it.kind === "stunde" ? `den Eintrag ${fmtDate(it.datum)} (${hStr(stdDauer(it))})` : it.kind === "essen" ? `„${it.gericht}“ aus dem Essensplan` : it.kind === "kalquelle" ? `die Verbindung zu „${it.name || "Handy-Kalender"}“` : it.kind === "privtermin" ? `den Termin „${it.titel}“` : it.kind === "einkauf" ? `„${it.name}“` : it.kind === "idee" ? `die Idee „${it.titel}“` : it.kind === "forderung" ? `den Betrag ${eur.format(it.betrag||0)} von ${it.kunde}` : it.kind === "ausleihe" ? `„${it.gegenstand}“ aus der Ausleihliste` : it.kind === "fix" ? `die Zahlung „${it.name}“` : it.kind === "muell" ? `die Tonne „${it.art}“` : it.kind === "geburtstag" ? `den Geburtstag von ${it.name}` : it.kind === "fahrzeug" ? `das Fahrzeug ${it.kennzeichen}` : it.kind === "termin" ? `den Termin „${it.titel}“` : `die Rechnung von ${it.haendler || "–"} über ${eur.format(it.betrag||0)}`;
+  const what = it.kind === "hochzeit" ? `„${it.name || it.titel}“ aus der Hochzeitsplanung` : it.kind === "stunde" ? `den Eintrag ${fmtDate(it.datum)} (${hStr(stdDauer(it))})` : it.kind === "essen" ? `„${it.gericht}“ aus dem Essensplan` : it.kind === "kalquelle" ? `die Verbindung zu „${it.name || "Handy-Kalender"}“` : it.kind === "privtermin" ? `den Termin „${it.titel}“` : it.kind === "einkauf" ? `„${it.name}“` : it.kind === "idee" ? `die Idee „${it.titel}“` : it.kind === "forderung" ? `den Betrag ${eur.format(it.betrag||0)} von ${it.kunde}` : it.kind === "ausleihe" ? `„${it.gegenstand}“ aus der Ausleihliste` : it.kind === "fix" ? `die Zahlung „${it.name}“` : it.kind === "muell" ? `die Tonne „${it.art}“` : it.kind === "geburtstag" ? `den Geburtstag von ${it.name}` : it.kind === "fahrzeug" ? `das Fahrzeug ${it.kennzeichen}` : it.kind === "termin" ? `den Termin „${it.titel}“` : `die Rechnung von ${it.haendler || "–"} über ${eur.format(it.betrag||0)}`;
   openModal(`${head("Löschen?")}<p style="margin:0">Möchtest du ${esc(what)} wirklich löschen? Das lässt sich nicht rückgängig machen.</p>
     <div class="sheet-foot"><button class="ghost" data-act="close">Abbrechen</button><button class="primary" style="background:var(--crit);border-color:var(--crit)" data-act="del-yes" data-id="${id}">Löschen</button></div>`);
 }
@@ -1832,6 +1947,11 @@ document.addEventListener("click", e => {
   else if (act === "new-idee") formIdee();
   else if (act === "new-privtermin") formPriv();
   else if (act === "new-stunde") formStunde();
+  else if (act === "hz-new") formHochzeit({}, el.dataset.t);
+  else if (act === "hz-tab") { hzTab = el.dataset.t; render(); }
+  else if (act === "hz-ev") { hzEv = el.dataset.e; render(); }
+  else if (act === "hz-p-add") { const l = $("#hz-plist"); if (l) { l.insertAdjacentHTML("beforeend", hzPRow({ kind: !!el.dataset.kid })); l.lastElementChild.querySelector(".p-name").focus(); } }
+  else if (act === "hz-p-del") { const l = $("#hz-plist"); if (l && l.children.length > 1) el.closest(".pers-row").remove(); else toast("Mindestens eine Person bleibt stehen."); }
   else if (act === "std-filter") { stdFilter = el.dataset.f; render(); }
   else if (act === "std-abrechnen") stdAbrechnen(el.dataset.k, el);
   else if (act === "essen-woche") { essenWoche += Number(el.dataset.d); render(); if (essenWoche === 0) setTimeout(() => document.querySelector(".meal-day.today")?.scrollIntoView({ block: "center" }), 50); }
@@ -1867,7 +1987,7 @@ document.addEventListener("click", e => {
   else if (act === "new-geburtstag") formGeburtstag();
   else if (act === "new-beleg") formBeleg();
   else if (act === "new-ablage") formBeleg({}, ABLAGE);
-  else if (act === "edit") { const it = S.items.find(i => i.id === el.dataset.id); if (!it) return; ({fahrzeug:formFahrzeug, termin:formTermin, beleg:formBeleg, muell:formMuell, geburtstag:formGeburtstag, fix:formFix, ausleihe:formAusleihe, forderung:formForderung, idee:formIdee, privtermin:formPriv, stunde:formStunde, essen:formEssen})[it.kind]?.(it); }
+  else if (act === "edit") { const it = S.items.find(i => i.id === el.dataset.id); if (!it) return; ({fahrzeug:formFahrzeug, termin:formTermin, beleg:formBeleg, muell:formMuell, geburtstag:formGeburtstag, fix:formFix, ausleihe:formAusleihe, forderung:formForderung, idee:formIdee, privtermin:formPriv, stunde:formStunde, essen:formEssen, hochzeit:formHochzeit})[it.kind]?.(it); }
   else if (act === "del") confirmDelete(el.dataset.id);
   else if (act === "del-yes") { deleteItem(el.dataset.id).then(() => { closeModal(); toast("Gelöscht"); }, () => toast("Löschen hat nicht geklappt.")); }
   else if (act === "export") exportCsv();
@@ -1919,6 +2039,7 @@ document.addEventListener("submit", async e => {
 });
 document.addEventListener("input", e => { if (e.target.id === "es-gericht") { const x = window.__gerichte?.get(e.target.value.trim().toLowerCase()); const z = $("#es-zut"); if (x && z && !z.value.trim()) z.value = x.zutaten || ""; } if (e.target.id === "ideeQ") { ideeQ = e.target.value; $("#ideeList").innerHTML = ideeRows(); return; } if (e.target.id === "ablageQ") { ablageQ = e.target.value; $("#ablageList").innerHTML = ablageRows(); } });
 document.addEventListener("change", e => {
+  if (e.target.classList && e.target.classList.contains("p-kid")) { const r = e.target.closest(".pers-row"); r.querySelector(".p-alter").hidden = !e.target.checked; r.querySelector(".p-name").placeholder = e.target.checked ? "Name des Kindes" : "Vor- und Nachname"; }
   if (e.target.dataset && e.target.dataset.pushcat && PUSH.row) { const prefs = { ...(PUSH.row.prefs || {}), [e.target.dataset.pushcat]: e.target.checked }; sb.from("he_push_subs").update({ prefs }).eq("id", PUSH.row.id).then(({ error }) => { if (error) toast("Speichern hat nicht geklappt."); else { PUSH.row.prefs = prefs; toast(e.target.checked ? "Eingeschaltet" : "Ausgeschaltet"); } }); }
   if (e.target.id === "bl-foto" && e.target.files[0]) { pending?.ctl?.abort(); onPhoto(e.target.files[0]); }
   if (e.target.id === "bl-bereich") { const k = $("#bl-kat"); if (k) k.innerHTML = katOptions(e.target.value, k.value); const g = $("#bl-gar-wrap"); if (g) g.hidden = e.target.value !== ABLAGE; }
