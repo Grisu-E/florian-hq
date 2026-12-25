@@ -30,13 +30,16 @@ Deno.serve(async (req) => {
   if (act === "login") {
     const { data: ad } = await sb.from("ats_admin").select("*").eq("id", 1).maybeSingle();
     if (!ad) return json({ error: "aus" }, 403);
-    if (ad.gesperrt_bis && new Date(ad.gesperrt_bis) > new Date()) return json({ error: "gesperrt", bis: ad.gesperrt_bis }, 429);
+    // Schutz gegen Passwort-Raten: je Absender (IP) 5 Fehlversuche in 15 Minuten, insgesamt 30 je Stunde. So kann ein Fremder den Zugang nicht für alle sperren.
+    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?", ipk = "login:" + (await sha(ip)).slice(0, 32);
+    const { data: lim } = await sb.from("ats_rate").select("key, n, bis").in("key", [ipk, "login:alle"]);
+    const now = new Date(), voll = (k: string, max: number) => (lim || []).some((r) => r.key === k && r.n >= max && new Date(r.bis) > now);
+    if (voll(ipk, 5) || voll("login:alle", 30)) return json({ error: "gesperrt" }, 429);
     const ok = String(b.u ?? "").trim().toLowerCase() === String(ad.benutzer).toLowerCase() && await check(String(b.p ?? ""), ad.pw_hash);
     if (!ok) {
-      const fehl = (ad.fehl || 0) + 1, sperr = fehl >= 5;
-      await sb.from("ats_admin").update({ fehl: sperr ? 0 : fehl, gesperrt_bis: sperr ? new Date(Date.now() + 15 * 60e3).toISOString() : null }).eq("id", 1);
+      const { data: n1 } = await sb.rpc("ats_rate_hit", { k: ipk, sek: 900 }); await sb.rpc("ats_rate_hit", { k: "login:alle", sek: 3600 });
       await new Promise((r) => setTimeout(r, 600));
-      return json({ error: sperr ? "gesperrt" : "falsch" }, 401);
+      return json({ error: (n1 || 0) >= 5 ? "gesperrt" : "falsch" }, 401);
     }
     await sb.from("ats_admin").update({ fehl: 0, gesperrt_bis: null }).eq("id", 1);
     await sb.from("ats_admin_sessions").delete().lt("ablauf", new Date().toISOString());

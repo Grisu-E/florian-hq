@@ -23,6 +23,11 @@ Deno.serve(async (req) => {
   const s = (k: string, n = 200) => String(b[k] ?? "").trim().slice(0, n);
   const a = { firma: s("firma"), ansprechpartner: s("ansprechpartner"), strasse: s("strasse"), plz_ort: s("plz_ort"), email: s("email", 120), telefon: s("telefon", 60), nachricht: s("nachricht", 2000), code: s("code", 8).toUpperCase() };
   if (!a.firma || !a.strasse || !a.plz_ort || !MAIL.test(a.email)) return json({ error: "Bitte Firma, Anschrift und eine gültige E-Mail-Adresse angeben." }, 400);
+  // Schutz gegen massenhafte Anfragen: je Absender (IP) 10 je Stunde, insgesamt 200 je Tag
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
+  const ipk = "anf:" + Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip))), (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  const { data: n1 } = await sb.rpc("ats_rate_hit", { k: ipk, sek: 3600 }), { data: n2 } = await sb.rpc("ats_rate_hit", { k: "anf:alle", sek: 86400 });
+  if ((n1 || 0) > 10 || (n2 || 0) > 200) return json({ error: "Zu viele Anfragen in kurzer Zeit. Bitte später noch einmal." }, 429);
   const { count } = await sb.from("ats_anfragen").select("id", { count: "exact", head: true }).eq("email", a.email).gt("created_at", new Date(Date.now() - 3600e3).toISOString());
   if ((count || 0) >= 5) return json({ error: "Zu viele Anfragen in kurzer Zeit. Bitte später noch einmal." }, 429);
 
